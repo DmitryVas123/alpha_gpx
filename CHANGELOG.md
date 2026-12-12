@@ -4,8 +4,20 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
-## Unreleased
+## 0.5.0 --- 2026-12-12
 
+Phase 19: ALPHA as a library for other projects, three more published
+duration methods beside DIN 33466, and how each of them fits your
+hikes. Algorithm `0.3.0` (unchanged), report format `47` (from `44`:
+`method.label` and `method.description` in scenario reports, the
+baseline report's `duration_methods`, `tracks_de.csv` in the export; see
+DATA_MODEL.md), database schema `9` (unchanged: a 0.4.0 database is used
+as it is, without an upgrade). Rehearsed on a 0.4.0 database with notes,
+a carried weight, a plan link, a way back, and a trip: every stored row
+is unchanged. `alpha.library` is the interface for other projects; its
+names and parameters are pinned (ADR-045).
+
+-   **Release (19.5):** version `0.5.0`.
 -   **Small items from the reviews (19.4):** the data export also writes
     `tracks_de.csv`, the same rows with semicolons and decimal commas for
     Excel with German settings. Explanations and the page write every

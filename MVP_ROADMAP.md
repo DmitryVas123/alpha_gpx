@@ -40,10 +40,11 @@ has one place: the detailed record of finished phases is in
 | 16 Page fixes, climb performance, FIT import | ✅ | Phone layout (details first, list as a drawer), German labels; the same climb by shape on any activity, every walk up it (`alpha climbs`, Map & profile, Progress); FIT activity files with ALPHA's own reader; UX review of the changed views | 040, 041 |
 | 17 Release 0.3.0, data export, trips, activity sheet | ✅ | Release 0.3.0; `alpha export-data` and the ZIP download (tracks, trip days, reports; no coordinates); trips of several days (`alpha trip`, the Trips view, a trip sheet); the activity sheet; three independent UX reviews | 042 |
 | 18 German page, carried weight, relief, release 0.4.0 | ✅ | ALPHA's own texts and explanations in German on the German page; the weight carried per activity; shaded relief from the stored elevation tiles; UX review; release 0.4.0 | 043, 044 |
+| 19 Library interface, duration methods, release 0.5.0 | ✅ | `alpha.library` for other projects (pinned); Naismith–Langmuir, Tobler and the Swiss rule beside DIN 33466 (`--method`, the Scenarios tab); each method's error on your hikes (`alpha baseline`, Personal speeds); `tracks_de.csv`; one factor sign; release 0.5.0 | 045, 046 |
 
-Release `0.4.0` (CHANGELOG.md) has Phases 0 to 18.
+Release `0.5.0` (CHANGELOG.md) has Phases 0 to 19.
 Versions: algorithm `0.3.0`, report format `47`, database schema `9`.
-The test suite has about 1,850 tests, including architecture rules,
+The test suite has about 1,910 tests, including architecture rules,
 golden outputs, and the adversarial explanation set.
 
 Reference data: two planned routes and seven recorded activities, all in
@@ -51,32 +52,11 @@ Reference data: two planned routes and seven recorded activities, all in
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase: Phase 19 --- Ready for a dataset project: duration methods and a library interface
+## Next phase
 
-Goal: ALPHA can be benchmarked on hikes that are not the owner's. The
-owner has no new recorded activities, so the next evidence comes from
-public GPX collections, synthetic hikes, and benchmarks. That work lives
-in a **separate repository** (the dataset project), which uses ALPHA as
-a library; other people's hikes never enter ALPHA's repository, its
-database, or the owner's personal fit. This phase gives ALPHA what the
-dataset project needs, and is useful on its own.
-
--   **19.1 Library interface: done (2026-12-12; CHANGELOG, ADR-045).**
--   **19.2 More duration methods: done (2026-12-12; CHANGELOG, ADR-046).**
-    The Swiss hiking trails rule of thumb replaced "Munter", for which no
-    primary source was found.
--   **19.3 Which method fits your hikes: done (2026-12-12; CHANGELOG,
-    ADR-046).**
--   **19.4 Small items from the reviews: done (2026-12-12; CHANGELOG).**
--   **19.5 Release 0.5.0** so the dataset project can pin a version:
-    clean install, upgrade check, the tag after the owner's OK.
-
-Exit criteria: `alpha.library` documented and pinned by a test; three
-more methods with hand-checked tests and their sources in ADR-046;
-per-method errors shown with route counts; 0.5.0 tagged.
-
-Not in this phase (they belong to the dataset project): downloading or
-storing other people's hikes; the Garmin FIT SDK; benchmark reports.
+None planned yet. Unscheduled ideas are in
+[Project_Backlog.md](Project_Backlog.md), among them the dataset project
+that uses ALPHA 0.5.0 as a library.
 
 ## Open items
 
