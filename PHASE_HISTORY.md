@@ -1074,3 +1074,32 @@ no coordinates.
     activity per day; the trip and activity sheets print on A4; the
     review's findings are fixed; English and German for every new text;
     ADR-042.
+
+### Phase 18 --- German server texts, backpack weight, hillshade, release 0.4.0 (done, 2026-12-12)
+
+Goal: the German page is German throughout; carried weight can be noted;
+the offline map shows relief. Phases 17 and 18 are released together as
+0.4.0 at the end.
+
+-   **18.1 Server texts on the German page: done (2026-12-12, ADR-043;
+    CHANGELOG).**
+-   **18.2 German explanation templates: done (2026-12-12, ADR-043
+    addendum; CHANGELOG).**
+-   **18.3 Backpack weight: done (2026-12-12; CHANGELOG).** Stored in a
+    new table `track_loads` rather than a column, so the upgrade stays
+    additive (ADR-002).
+-   **18.4 Map hillshade: done (2026-12-12; CHANGELOG, ADR-044).** One
+    dataset is drawn (the coarsest stored); with DGM1 only, faint lines can
+    show at some tile edges in the filled area.
+-   **18.5 UX review: done (2026-12-12; CHANGELOG).**
+-   **18.6 Release 0.4.0: done (2026-12-12; CHANGELOG).** Clean install
+    and tests; a 0.3.0 database upgraded to schema 9 with its backup.
+
+Exit criteria: no English server text on the German page for the
+covered reports and errors (the tests check every template); German
+templates at 0/0 in the explanation evaluation; weight noted, exported,
+and filterable, never inferred; hillshade works offline from stored
+tiles; 0.4.0 tagged.
+
+Not planned: German CLI output; a fitted weight factor; hillshade from
+downloaded tiles; FIT courses as plans (no course file to test with).

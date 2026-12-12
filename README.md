@@ -16,7 +16,7 @@ from a watch) on your own computer. It shows:
 It explains its results in plain language, optionally reworded by a
 local language model.
 
-**Status:** release `0.3.0`; Phases 0–16 are done and released:
+**Status:** release `0.4.0`; Phases 0–18 are done and released:
 -   analysis, storage, comparison, duration scenarios, API and page;
 -   terrain models, personal speeds, and explanations;
 -   an offline map, and path type and surface from OpenStreetMap;
@@ -31,7 +31,11 @@ local language model.
     along the way; round trips, start and clock times, daylight, the
     plan against an activity point by point (Phase 15);
 -   every walk up the same climb, FIT files from watches, and a page
-    that works on a phone (Phase 16).
+    that works on a phone (Phase 16);
+-   a download of all values, trips of several days, and a printable
+    activity sheet (Phase 17);
+-   the German page in German throughout, the weight you carried, and
+    shaded relief on the map (Phase 18).
 
 See [MVP_ROADMAP.md](MVP_ROADMAP.md), [Project_Backlog.md](Project_Backlog.md),
 [CHANGELOG.md](CHANGELOG.md), and [PHASE_HISTORY.md](PHASE_HISTORY.md).

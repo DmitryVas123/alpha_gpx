@@ -6,6 +6,22 @@ with each release.
 
 ## Unreleased
 
+## 0.4.0 --- 2026-12-12
+
+Phases 17 and 18: data export, trips of several days, the activity
+sheet; the German page in German throughout, the weight you carried,
+and shaded relief on the map. Algorithm `0.3.0` (unchanged), report
+format `44` (from `39`; added fields and reports, see DATA_MODEL.md for
+each version; format `43` adds `template` to every explanation
+statement), database schema `9`. A database from 0.3.0 (schema 7) is
+upgraded automatically on first use, after a copy in `backups/`
+(`alpha-…-before-schema-9.db`); the upgrade only adds the tables
+`trips`, `trip_days`, and `track_loads`. Rehearsed on a 0.3.0 database
+with notes, a way back, and weather: everything is kept, and the backup
+holds the unchanged 0.3.0 data.
+
+-   **Release (18.6):** version `0.4.0`; `alpha trip` prints "1 day"
+    instead of "1 days".
 -   **UX review of the German page, the weight note and the relief
     (18.5):**
     -   the weight field accepts a decimal comma ("8,5"). Before, a

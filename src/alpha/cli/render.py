@@ -1965,7 +1965,8 @@ def trip_list(trips: Sequence[TripRecord], out: TextIO) -> None:
         return
     for t in trips:
         first = "" if t.first_date is None else f", from {t.first_date.isoformat()}"
-        print(f"#{t.id} {t.name} ({len(t.days)} days{first})", file=out)
+        days = _plural(len(t.days), "day", "days")
+        print(f"#{t.id} {t.name} ({days}{first})", file=out)
         for d in t.days:
             parts = []
             if d.planned_track_id is not None:
@@ -2058,7 +2059,8 @@ def trip(v: TripView, out: TextIO) -> None:
         speeds = f"your speeds ({v.personal.model}, {v.personal.n_routes} routes)"
     else:
         speeds = "the DIN 33466 standard speeds"
-    print(f"#{t.id} {t.name}: {len(t.days)} days{first}, times with {speeds}", file=out)
+    days = _plural(len(t.days), "day", "days")
+    print(f"#{t.id} {t.name}: {days}{first}, times with {speeds}", file=out)
     if v.params.elevation != "recorded":
         print(f"  elevation: {v.params.elevation}", file=out)
     for d in v.days:

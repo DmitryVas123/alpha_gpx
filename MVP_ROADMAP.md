@@ -18,7 +18,7 @@ has one place: the detailed record of finished phases is in
 -   A phase is planned here in full while it is open. When it is done, its
     record moves to PHASE_HISTORY.md and its row below stays.
 
-## Current state (2026-12-10)
+## Current state (2026-12-12)
 
 | Phase | Status | Delivered | ADRs |
 | 0 Foundation | ✅ | Package, tooling, `.gitignore`, architecture tests | 001, 008 |
@@ -39,11 +39,11 @@ has one place: the detailed record of finished phases is in
 | 15 Repeats, pacing, round trips, and planning | ✅ | Same line by shape (Progress, `alpha progress`); pacing by gradient band and along the way (`alpha pacing`, Overview); walks of one line stretch by stretch (`alpha same-line`, Overview); activities that follow a plan, on its page (`alpha suggest-activities`); Way back of a plan (the same way or another plan), snow or ice as one context note, clock times from a start time, daylight at the start, plan against activity per point, elevation along the way, UX review of the planning views | 032–039 |
 | 16 Page fixes, climb performance, FIT import | ✅ | Phone layout (details first, list as a drawer), German labels; the same climb by shape on any activity, every walk up it (`alpha climbs`, Map & profile, Progress); FIT activity files with ALPHA's own reader; UX review of the changed views | 040, 041 |
 | 17 Release 0.3.0, data export, trips, activity sheet | ✅ | Release 0.3.0; `alpha export-data` and the ZIP download (tracks, trip days, reports; no coordinates); trips of several days (`alpha trip`, the Trips view, a trip sheet); the activity sheet; three independent UX reviews | 042 |
+| 18 German page, carried weight, relief, release 0.4.0 | ✅ | ALPHA's own texts and explanations in German on the German page; the weight carried per activity; shaded relief from the stored elevation tiles; UX review; release 0.4.0 | 043, 044 |
 
-Release `0.3.0` (CHANGELOG.md) has Phases 0 to 16; Phase 17 is done on
-the branch `ph-17` and not yet released.
-Versions: algorithm `0.3.0`, report format `42`, database schema `8`.
-The test suite has about 1,790 tests, including architecture rules,
+Release `0.4.0` (CHANGELOG.md) has Phases 0 to 18.
+Versions: algorithm `0.3.0`, report format `44`, database schema `9`.
+The test suite has about 1,850 tests, including architecture rules,
 golden outputs, and the adversarial explanation set.
 
 Reference data: two planned routes and seven recorded activities, all in
@@ -51,35 +51,9 @@ Reference data: two planned routes and seven recorded activities, all in
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase: Phase 18 --- German server texts, backpack weight, hillshade, release 0.4.0
+## Next phase
 
-Goal: the German page is German throughout; carried weight can be noted;
-the offline map shows relief. Phases 17 and 18 are released together as
-0.4.0 at the end.
-
--   **18.1 Server texts on the German page: done (2026-12-12, ADR-043;
-    CHANGELOG).**
--   **18.2 German explanation templates: done (2026-12-12, ADR-043
-    addendum; CHANGELOG).**
--   **18.3 Backpack weight: done (2026-12-12; CHANGELOG).** Stored in a
-    new table `track_loads` rather than a column, so the upgrade stays
-    additive (ADR-002).
--   **18.4 Map hillshade: done (2026-12-12; CHANGELOG, ADR-044).** One
-    dataset is drawn (the coarsest stored); with DGM1 only, faint lines can
-    show at some tile edges in the filled area.
--   **18.5 UX review: done (2026-12-12; CHANGELOG).**
--   **18.6 Release 0.4.0** (Phases 17 and 18): version bump, CHANGELOG
-    section, clean install and tests, upgrade of a 0.3.0 database
-    (schema 7 → 9) with its backup; the tag only after your OK.
-
-Exit criteria: no English server text on the German page for the
-covered reports and errors (the tests check every template); German
-templates at 0/0 in the explanation evaluation; weight noted, exported,
-and filterable, never inferred; hillshade works offline from stored
-tiles; 0.4.0 tagged.
-
-Not planned: German CLI output; a fitted weight factor; hillshade from
-downloaded tiles; FIT courses as plans (no course file to test with).
+None planned yet; ideas wait in Project_Backlog.md.
 
 ## Open items
 
