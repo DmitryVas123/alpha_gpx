@@ -6,6 +6,15 @@ with each release.
 
 ## Unreleased
 
+-   **Shaded relief on the map (18.4, ADR-044):** a "Relief" button on
+    every map, off by default, draws the land from the elevation tiles
+    already stored (COP30, otherwise DGM1). ALPHA builds terrain-RGB tiles
+    locally (`GET /map/relief`, `GET /map/relief/{z}/{x}/{y}.png`; zoom 9
+    to 12 for COP30, to 15 for DGM1), caches them in `dem/_relief/`, and
+    never downloads for it. Without stored tiles the button is greyed out
+    and says why. Measured: 114 COP30 tiles in 6.2 s (median 51 ms), 6.6 MiB
+    cache. No report or schema change.
+
 -   **The weight you carried (18.3):** a note per activity in kg, your
     value only (0 to 100; anything else is refused, never clipped):
     `alpha edit ID --carried-kg 8.5` (`none` clears; several IDs at once),

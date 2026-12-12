@@ -25,11 +25,19 @@ from alpha.dem.provider import (
     Fetcher,
     TileUse,
 )
+from alpha.dem.relief import MINZOOM as RELIEF_MINZOOM
+from alpha.dem.relief import (
+    ReliefSource,
+    relief_dataset,
+    relief_sources,
+    relief_tile,
+)
 from alpha.domain.text import msg
 
 __all__ = [
     "DATASETS",
     "DEFAULT_DATASET",
+    "RELIEF_MINZOOM",
     "DemDataset",
     "DemDownloadError",
     "DemProvider",
@@ -38,12 +46,16 @@ __all__ = [
     "ElevationSampler",
     "LocalTileProvider",
     "MetalinkError",
+    "ReliefSource",
     "RemoteTile",
     "TileDownload",
     "TileUse",
     "download_tiles",
     "open_dem",
     "read_metalink",
+    "relief_dataset",
+    "relief_sources",
+    "relief_tile",
     "tiles_for_points",
     "verify_tile",
 ]

@@ -122,6 +122,7 @@ gpx_model/
 │   │   ├── provider.py            # cached-tile sampler, ElevationSampler
 │   │   ├── local.py               # local GeoTIFF tiles, footprint index
 │   │   ├── metalink.py            # metalink parsing and tile download
+│   │   ├── relief.py              # terrain-RGB map tiles from stored GeoTIFFs (ADR-044)
 │   │   └── sampling.py            # bilinear sampling
 │   ├── basemap/                   # tiles.py, extract.py (PMTiles), protomaps.py (ADR-023)
 │   ├── osm/                       # regions.py, geofabrik.py, reader.py (ADR-025)
@@ -288,6 +289,9 @@ All in `alpha.application`; each use case owns its transaction.
     -   the page asks `/tracks/{id}/geometry` for simplified
         coordinates, the only response with coordinates;
     -   it reads `/map/basemap.pmtiles` with range requests;
+    -   the "Relief" button draws `/map/relief/{z}/{x}/{y}.png`, which
+        `alpha.dem.relief` builds from the stored elevation tiles and
+        caches (ADR-044; never downloads);
     -   `alpha get-map --yes` cuts that file from a Protomaps build
         around the tracks of all profiles.
 -   **Paths (ADR-025):**
@@ -358,6 +362,7 @@ if transparent models stop being enough), and PostGIS.
 | `GET /llm/status` | Is the local Ollama server running with the model, and on the GPU? (asked on request) |
 | `GET /tracks/{id}/geometry` | Simplified coordinates for the local map: the only response with coordinates (ADR-022) |
 | `GET /map/info`, `GET /map/basemap.pmtiles` | Whether an offline basemap exists; the file itself (range requests) |
+| `GET /map/relief`, `GET /map/relief/{z}/{x}/{y}.png` | Which stored elevation dataset the relief is drawn from; a terrain-RGB tile, `204` where nothing is stored (ADR-044) |
 | `GET /alternatives?ids=1,2` | Two to four tracks side by side (not ranked) |
 | `GET /tracks/{id}/export.gpx` | A planned route as GPX with estimated times as waypoints (a download; ADR-031) |
 | `GET /data-check` | What to fix in the stored tracks, recording notes, activities not noted yet |

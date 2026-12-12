@@ -895,6 +895,18 @@ class MapInfo(Strict):
     build: str | None = Field(description="Protomaps build the file was cut from")
 
 
+class ReliefInfo(Strict):
+    """Shaded relief for the map (Phase 18.4, ADR-044); no coordinates."""
+
+    dataset: str | None = Field(
+        description="the DEM dataset drawn (the coarsest stored); null: no relief"
+    )
+    stored: list[str] = Field(description="every DEM dataset with stored tiles")
+    attribution: str
+    minzoom: int
+    maxzoom: int = Field(description="the map enlarges this level beyond it")
+
+
 class PathSummary(Strict):
     total_m: float
     matched_m: float

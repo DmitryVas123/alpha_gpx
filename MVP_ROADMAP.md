@@ -64,13 +64,9 @@ the offline map shows relief. Phases 17 and 18 are released together as
 -   **18.3 Backpack weight: done (2026-12-12; CHANGELOG).** Stored in a
     new table `track_loads` rather than a column, so the upgrade stays
     additive (ADR-002).
--   **18.4 Map hillshade (ADR-044).** Relief on the offline map from the
-    DEM tiles already stored (COP30, DGM1), with no download. Plan: a local
-    endpoint serves terrain-RGB tiles that `alpha.dem` builds from the
-    GeoTIFFs and caches in the profile; MapLibre draws a `hillshade`
-    layer from them, off by default, with a toggle. The ADR measures tile
-    build time, cache size, and the look against the basemap, and decides
-    the zoom range. Without stored tiles the toggle says so.
+-   **18.4 Map hillshade: done (2026-12-12; CHANGELOG, ADR-044).** One
+    dataset is drawn (the coarsest stored); with DGM1 only, faint lines can
+    show at some tile edges in the filled area.
 -   **18.5 UX review** of the German page (server texts and explanations),
     the weight note, and the hillshade; fix the findings.
 -   **18.6 Release 0.4.0** (Phases 17 and 18): version bump, CHANGELOG

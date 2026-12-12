@@ -1898,7 +1898,16 @@ user edits the track's kind or elevation source.
 
 DEM tiles themselves are cached as files in `<data dir>/dem/<dataset>/`
 with a JSON sidecar (bounds, retrieval time). Local tiles (`BY_DGM1`) are
-indexed in `_index.json` (ADR-013).
+indexed in `_index.json` (ADR-013). Relief tiles for the map (ADR-044)
+are built from them into `<data dir>/dem/_relief/<stamp>/<z>/<x>/<y>.png`
+(terrain-RGB, `height = -10000 + (R·65536 + G·256 + B) · 0.1` m; an
+`.empty` file where there is no data). The stamp changes with the stored
+GeoTIFFs, and an old folder is removed. The heights in these tiles are
+for drawing only; no reported value is read from them. `GET /map/relief`
+returns `{dataset, stored, attribution, minzoom, maxzoom}` (`dataset` is
+`null` without stored tiles); `GET /map/relief/{z}/{x}/{y}.png` returns
+the tile, `204` where nothing is stored, `404` for coordinates outside
+the grid.
 
 ### `scenarios` (deferred; not created, ADR-005)
 

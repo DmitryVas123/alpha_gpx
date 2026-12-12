@@ -28,6 +28,7 @@ from alpha.application.paths import PathComparisonView, PathView
 from alpha.application.plans import ActivitySuggestions, PlanSuggestions
 from alpha.application.profiles import Profile
 from alpha.application.progress import ProgressView
+from alpha.application.relief import ReliefInfo
 from alpha.application.same_line import SameLineView
 from alpha.application.scenarios import ObservedTime, PlanAgainstActivity
 from alpha.application.tracks import ProfilePreview, RouteInfo, TrackView
@@ -2338,4 +2339,16 @@ def trip_report(view: TripView) -> dict[str, Any]:
         "days": days,
         "totals": _trip_totals(view.totals, len(view.days)),
         "notes": list(TRIP_NOTES),
+    }
+
+
+def relief_report(info: ReliefInfo) -> dict[str, Any]:
+    """``GET /map/relief`` (Phase 18.4, ADR-044): which stored DEM datasets
+    the map's relief is drawn from; no coordinates."""
+    return {
+        "dataset": info.dataset,
+        "stored": list(info.stored),
+        "attribution": info.attribution,
+        "minzoom": info.minzoom,
+        "maxzoom": info.maxzoom,
     }

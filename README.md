@@ -438,8 +438,14 @@ It covers about 3 km around every stored track (`--margin-km`), cut from
 a Protomaps build of OpenStreetMap data (© OpenStreetMap contributors,
 ODbL). The server learns which 10 × 7 km areas are requested, never the
 tracks. Run it again after adding tracks elsewhere. Without the file the
-map shows the track on a plain background. The API has no authentication, so keep it on
-`127.0.0.1`.
+map shows the track on a plain background.
+
+The "Relief" button on the map shades the land from the elevation tiles
+you already have (COP30 from `alpha enrich`, or DGM1 from `alpha
+get-tiles`); nothing is downloaded for it. It is off by default, and
+greyed out until some tiles are stored.
+
+The API has no authentication, so keep it on `127.0.0.1`.
 
 ## Development
 

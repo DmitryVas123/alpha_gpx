@@ -109,4 +109,5 @@ nav:
       - adr/041-fit-activity-files.md
       - adr/042-trips-of-several-days.md
       - adr/043-server-texts-in-the-page-language.md
+      - adr/044-map-relief-from-stored-dem-tiles.md
   - For AI assistants: ai-assistants.md

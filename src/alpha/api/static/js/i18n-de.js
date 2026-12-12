@@ -73,6 +73,11 @@ export default {
   "Elevation: recorded (from the file).": "Höhe: aufgezeichnet (aus der Datei).",
   "Empty speeds use the DIN 33466 standard values (an average hiker, not you). Personal speeds are fitted from your normal-effort activities and need enough routes (see Personal speeds).": "Leere Felder nutzen die Standardwerte der DIN 33466 (ein durchschnittlicher Wanderer, nicht du). Persönliche Tempi werden aus deinen Aktivitäten mit normaler Anstrengung angepasst und brauchen genug Routen (siehe Persönliches Tempo).",
   "Equipment": "Ausrüstung",
+  // the map's relief (Phase 18.4)
+  "Relief": "Relief",
+  "no map tile {z}/{x}/{y}": "keine Kartenkachel {z}/{x}/{y}",
+  "No relief yet: it is drawn from stored elevation tiles. Check the elevation of a track with COP30 (or add local DGM1 tiles) and the relief appears around it.": "Noch kein Relief: Es wird aus gespeicherten Höhenkacheln gezeichnet. Prüfe die Höhe einer Tour mit COP30 (oder lege lokale DGM1-Kacheln ab), dann erscheint das Relief um sie herum.",
+  "Shaded relief from your stored elevation tiles ({datasets}), from zoom level {z}; nothing is downloaded.": "Schummerung aus deinen gespeicherten Höhenkacheln ({datasets}), ab Zoomstufe {z}; nichts wird heruntergeladen.",
   // the carried weight (Phase 18.3)
   "{kg} kg carried": "{kg} kg getragen",
   "Carried": "Getragen",

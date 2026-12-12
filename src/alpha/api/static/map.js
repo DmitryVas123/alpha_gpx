@@ -2,7 +2,8 @@
 //
 // Everything is served by ALPHA itself: MapLibre, the PMTiles reader, the
 // basemap style, fonts and icons (vendor/), the basemap file (/map/...),
-// and the track coordinates (/tracks/{id}/geometry). Nothing is loaded from
+// the relief tiles built from stored elevation tiles (/map/relief/..., Phase
+// 18.4), and the track coordinates (/tracks/{id}/geometry). Nothing is loaded from
 // the internet. Server data reaches the page only as numbers and as text
 // through textContent; no HTML is built from it.
 
@@ -19,6 +20,55 @@ const BASEMAP = new URL("/map/basemap.pmtiles", location.href).href;
 
 let info = null; // GET /map/info
 let protocolAdded = false;
+let reliefInfo = null; // GET /map/relief
+const RELIEF_KEY = "alpha.relief"; // "on" when the user switched the relief on
+// The braces must stay literal (new URL() would encode them).
+const RELIEF_TILES = location.origin + "/map/relief/{z}/{x}/{y}.png";
+
+async function relief() {
+  if (reliefInfo === null) {
+    const response = await fetch("/map/relief");
+    reliefInfo = response.ok ? await response.json() : { dataset: null, stored: [], attribution: "", minzoom: 0, maxzoom: 0 };
+  }
+  return reliefInfo;
+}
+
+const reliefOn = () => { try { return localStorage.getItem(RELIEF_KEY) === "on"; } catch { return false; } };
+
+// Shaded relief (Phase 18.4, ADR-044): a hillshade layer below the labels,
+// off by default; a button on the map switches it. Without stored elevation
+// tiles the button is greyed out and says why.
+function addRelief(map, r) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "relief-toggle";
+  button.textContent = t("Relief");
+  const container = document.createElement("div");
+  container.className = "maplibregl-ctrl maplibregl-ctrl-group";
+  container.append(button);
+  map.addControl({ onAdd: () => container, onRemove: () => container.remove() }, "top-left");
+  if (!r.dataset) {
+    button.disabled = true;
+    button.title = t("No relief yet: it is drawn from stored elevation tiles. Check the elevation of a track "
+      + "with COP30 (or add local DGM1 tiles) and the relief appears around it.");
+    return;
+  }
+  map.addSource("relief", { type: "raster-dem", tiles: [RELIEF_TILES], tileSize: 256, encoding: "mapbox",
+    minzoom: r.minzoom, maxzoom: r.maxzoom, attribution: r.attribution });
+  const labels = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
+  map.addLayer({ id: "relief", type: "hillshade", source: "relief",
+    layout: { visibility: reliefOn() ? "visible" : "none" },
+    paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#3d3a35" } }, labels);
+  const show = (on) => {
+    map.setLayoutProperty("relief", "visibility", on ? "visible" : "none");
+    button.setAttribute("aria-pressed", String(on));
+    try { localStorage.setItem(RELIEF_KEY, on ? "on" : "off"); } catch { /* private mode: not kept */ }
+  };
+  button.setAttribute("aria-pressed", String(reliefOn()));
+  button.title = t("Shaded relief from your stored elevation tiles ({datasets}), from zoom level {z}; "
+    + "nothing is downloaded.", { datasets: r.dataset, z: r.minzoom });
+  button.addEventListener("click", () => show(button.getAttribute("aria-pressed") !== "true"));
+}
 
 async function mapInfo() {
   if (info === null) {
@@ -141,6 +191,7 @@ async function createMap(container, note, geometry) {
     map.once("load", resolve);
     map.once("error", (e) => { if (!map.loaded()) reject(e.error || e); });
   }).catch((e) => { note.textContent = t("Map error: ") + (e.message || e); throw e; });
+  addRelief(map, await relief());
   return map;
 }
 

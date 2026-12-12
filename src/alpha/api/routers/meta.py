@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from alpha import __version__
 from alpha.api import schemas
@@ -14,7 +14,9 @@ from alpha.api.errors import ERROR_RESPONSES, ApiError
 from alpha.application.basemap import ATTRIBUTION, BASEMAP_FILE, basemap_info, map_dir
 from alpha.application.paths import osm_data_available
 from alpha.application.profiles import list_profiles
-from alpha.report import profiles_report
+from alpha.application.relief import relief_info, relief_png
+from alpha.domain.text import msg
+from alpha.report import profiles_report, relief_report
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
 
@@ -70,6 +72,29 @@ def map_info(context: ContextDep) -> dict[str, Any]:
         "attribution": ATTRIBUTION,
         "build": build if isinstance(build, str) else None,
     }
+
+
+@router.get("/map/relief", tags=["meta"], response_model=schemas.ReliefInfo)
+def map_relief(context: ContextDep) -> dict[str, Any]:
+    """Which stored DEM datasets the map's relief is drawn from."""
+    return relief_report(relief_info(context.profile.dem_dir))
+
+
+@router.get("/map/relief/{z}/{x}/{y}.png", include_in_schema=False)
+def map_relief_tile(z: int, x: int, y: int, context: ContextDep) -> Response:
+    """A terrain-RGB tile built from stored DEM tiles; 204 where none is
+    stored. Never downloads."""
+    if not 0 <= z <= 22 or not (0 <= x < 2**z and 0 <= y < 2**z):
+        raise ApiError(
+            404,
+            "TILE_NOT_FOUND",
+            msg("no map tile {z}/{x}/{y}", z=f"{z}", x=f"{x}", y=f"{y}"),
+        )
+    with context.dem_lock:
+        data = relief_png(context.profile.dem_dir, z, x, y)
+    if data is None:
+        return Response(status_code=204)
+    return Response(data, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/map/basemap.pmtiles", include_in_schema=False)
