@@ -16,6 +16,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from alpha.domain.text import msg
+
 DEFAULT_PROFILE = "default"
 PROFILE_FILE = "profile.json"
 # GPX activity type of generated hikes (scripts/synthetic_hikes.py). Only a
@@ -45,7 +47,10 @@ def profile_dir(base: Path, name: str) -> Path:
         return base
     if not _NAME.fullmatch(name):
         raise ProfileError(
-            f"invalid profile name {name!r}: lowercase letters, digits, '-', '_'"
+            msg(
+                "invalid profile name {name}: lowercase letters, digits, '-', '_'",
+                name=f"{name!r}",
+            )
         )
     return base / "profiles" / name
 
@@ -60,7 +65,11 @@ def open_profile(base: Path, name: str = DEFAULT_PROFILE) -> Profile:
         settings = json.loads(file.read_text(encoding="utf-8"))
     elif name != DEFAULT_PROFILE:
         raise ProfileError(
-            f"no profile {name!r}; create it with 'alpha profile create {name}'"
+            msg(
+                "no profile {name}; create it with 'alpha profile create {name2}'",
+                name=f"{name!r}",
+                name2=name,
+            )
         )
     return Profile(
         name, directory, bool(settings.get("synthetic", False)), base / "dem"
@@ -72,7 +81,12 @@ def create_profile(base: Path, name: str, *, synthetic: bool) -> Profile:
         raise ProfileError("the default profile always exists")
     directory = profile_dir(base, name)
     if (directory / PROFILE_FILE).is_file():
-        raise ProfileError(f"profile {name!r} already exists")
+        raise ProfileError(
+            msg(
+                "profile {name} already exists",
+                name=f"{name!r}",
+            )
+        )
     directory.mkdir(parents=True, exist_ok=True)
     (directory / PROFILE_FILE).write_text(
         json.dumps({"synthetic": synthetic}, indent=2), encoding="utf-8"

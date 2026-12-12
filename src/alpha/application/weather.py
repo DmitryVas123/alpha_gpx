@@ -14,6 +14,7 @@ from datetime import UTC, date, datetime
 import numpy as np
 
 from alpha.application.tracks import Workspace, require_track
+from alpha.domain.text import msg
 from alpha.domain.track import Track, TrackKind
 from alpha.domain.weather import GRID_DEG, WeatherSummary, coarse_location, summarise
 from alpha.persistence import Repository, TrackRecord, WeatherRecord
@@ -51,12 +52,21 @@ class WeatherView:
 def _window(record: TrackRecord, track: Track) -> tuple[float, float]:
     if record.kind is not TrackKind.ACTIVITY:
         raise WeatherNotPossibleError(
-            f"track {record.id} is a {record.kind}: weather is looked up for "
-            "recorded activities only"
+            msg(
+                "track {id} is a {kind}: weather is looked up for recorded "
+                "activities only",
+                id=record.id,
+                kind=record.kind,
+            )
         )
     times = track.time_utc_s[np.isfinite(track.time_utc_s)]
     if times.size == 0:
-        raise WeatherNotPossibleError(f"track {record.id} has no timestamps")
+        raise WeatherNotPossibleError(
+            msg(
+                "track {id} has no timestamps",
+                id=record.id,
+            )
+        )
     return float(times.min()), float(times.max())
 
 

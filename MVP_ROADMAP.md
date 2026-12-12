@@ -18,7 +18,7 @@ has one place: the detailed record of finished phases is in
 -   A phase is planned here in full while it is open. When it is done, its
     record moves to PHASE_HISTORY.md and its row below stays.
 
-## Current state (2026-12-10)
+## Current state (2026-12-12)
 
 | Phase | Status | Delivered | ADRs |
 | 0 Foundation | ✅ | Package, tooling, `.gitignore`, architecture tests | 001, 008 |
@@ -39,11 +39,11 @@ has one place: the detailed record of finished phases is in
 | 15 Repeats, pacing, round trips, and planning | ✅ | Same line by shape (Progress, `alpha progress`); pacing by gradient band and along the way (`alpha pacing`, Overview); walks of one line stretch by stretch (`alpha same-line`, Overview); activities that follow a plan, on its page (`alpha suggest-activities`); Way back of a plan (the same way or another plan), snow or ice as one context note, clock times from a start time, daylight at the start, plan against activity per point, elevation along the way, UX review of the planning views | 032–039 |
 | 16 Page fixes, climb performance, FIT import | ✅ | Phone layout (details first, list as a drawer), German labels; the same climb by shape on any activity, every walk up it (`alpha climbs`, Map & profile, Progress); FIT activity files with ALPHA's own reader; UX review of the changed views | 040, 041 |
 | 17 Release 0.3.0, data export, trips, activity sheet | ✅ | Release 0.3.0; `alpha export-data` and the ZIP download (tracks, trip days, reports; no coordinates); trips of several days (`alpha trip`, the Trips view, a trip sheet); the activity sheet; three independent UX reviews | 042 |
+| 18 German page, carried weight, relief, release 0.4.0 | ✅ | ALPHA's own texts and explanations in German on the German page; the weight carried per activity; shaded relief from the stored elevation tiles; UX review; release 0.4.0 | 043, 044 |
 
-Release `0.3.0` (CHANGELOG.md) has Phases 0 to 16; Phase 17 is done on
-the branch `ph-17` and not yet released.
-Versions: algorithm `0.3.0`, report format `42`, database schema `8`.
-The test suite has about 1,790 tests, including architecture rules,
+Release `0.4.0` (CHANGELOG.md) has Phases 0 to 18.
+Versions: algorithm `0.3.0`, report format `44`, database schema `9`.
+The test suite has about 1,850 tests, including architecture rules,
 golden outputs, and the adversarial explanation set.
 
 Reference data: two planned routes and seven recorded activities, all in
@@ -53,8 +53,7 @@ hard; COP30 for all of them and DGM1 for the Bavarian ones
 
 ## Next phase
 
-Not planned yet. Candidates are in [Project_Backlog.md](Project_Backlog.md)
-and under "Open items" below.
+None planned yet; ideas wait in Project_Backlog.md.
 
 ## Open items
 
@@ -83,11 +82,11 @@ and under "Open items" below.
 
 ### Optional improvements
 
--   **Page, from the UX reviews (Phase 11 to 17.6):**
-    -   ALPHA's own notes, warnings, and error messages (server texts)
-        are English on the German page.
-    -   On a phone, wide tables scroll sideways, and the top bar is wider
-        than the screen on every page.
+-   **Page, from the UX reviews (Phase 11 to 18.5):**
+    -   On a phone, wide tables scroll sideways inside their box.
+    -   Explanation factors read "x1,52" while the page's tables use
+        "×1,48"; the template character is part of the validated English
+        text.
     -   A German-locale CSV for Excel (semicolon, decimal comma); today
         the README says how to import `tracks.csv`.
 -   **Repeats by shape (ADR-032, ADR-034, ADR-040):** thresholds and the

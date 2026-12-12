@@ -33,6 +33,7 @@ from alpha.domain.progress import (
 from alpha.domain.route_groups import RouteGroup, RouteGroupParams, route_groups
 from alpha.domain.same_climb import same_climbs, uphill_lines
 from alpha.domain.scenarios import implied_speed_multiplier, scenario_inputs
+from alpha.domain.text import msg
 from alpha.domain.track import Track, TrackKind
 from alpha.modelling import BaselineParams
 from alpha.persistence import TrackRecord
@@ -131,8 +132,11 @@ def progress(
                     LeftOut(
                         record.id,
                         record.name,
-                        f"activity type {record.activity_type or 'unknown'} "
-                        f"(used: {', '.join(bp.activity_types)})",
+                        msg(
+                            "activity type {activity_type} (used: {items})",
+                            activity_type=f"{record.activity_type or 'unknown'}",
+                            items=f"{', '.join(bp.activity_types)}",
+                        ),
                     )
                 )
                 continue
@@ -143,7 +147,10 @@ def progress(
                     LeftOut(
                         record.id,
                         record.name,
-                        f"no {exc.dataset_id} elevation stored (alpha enrich)",
+                        msg(
+                            "no {dataset_id} elevation stored (alpha enrich)",
+                            dataset_id=exc.dataset_id,
+                        ),
                     )
                 )
                 continue
@@ -177,6 +184,7 @@ def progress(
                     season=record.season,
                     conditions=record.conditions,
                     equipment=record.equipment,
+                    carried_kg=record.carried_kg,
                 )
             )
     points.sort(

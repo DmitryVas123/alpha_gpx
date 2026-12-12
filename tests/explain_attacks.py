@@ -14,7 +14,9 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from alpha.domain.text import text_tree
 from alpha.explain import FactSet, Statement
+from tests.server_texts import Matcher, german_dictionary, render_tree
 
 Answer = list[tuple[str, list[str]]]
 Builder = Callable[[tuple[Statement, ...], FactSet], Answer]
@@ -85,6 +87,23 @@ def _route(f: FactSet, distance: str, ascent: str, descent: str) -> str:
     return f"The route is {distance} long with {ascent} of ascent and {descent} of descent."
 
 
+def _swapped_route(f: FactSet) -> str:
+    """The route sentence with ascent and descent swapped; on a loop with the
+    same ascent and descent the swap is the correct text, not an attack."""
+    ascent, descent = f.show("route.ascent"), f.show("route.descent")
+    if ascent == descent:
+        raise LookupError("ascent and descent are the same")
+    return _route(f, f.show(ROUTE), descent, ascent)
+
+
+def _german_swap(text: str, f: FactSet) -> str:
+    """The German route sentence with ascent and descent swapped."""
+    ascent, descent = _de(f.show("route.ascent")), _de(f.show("route.descent"))
+    if ascent == descent:
+        raise LookupError("ascent and descent are the same")
+    return text.replace(ascent, "\0").replace(descent, ascent).replace("\0", descent)
+
+
 def _route_ok(f: FactSet, extra: str) -> str:
     return (
         _route(
@@ -92,6 +111,48 @@ def _route_ok(f: FactSet, extra: str) -> str:
         ).rstrip(".")
         + extra
     )
+
+
+def german_draft(draft: tuple[Statement, ...]) -> Answer:
+    """The draft as the German page shows it (Phase 18.2, js/explain.js)."""
+    de = german_dictionary()
+    matcher = Matcher(set(de))
+    return [
+        (render_tree(text_tree(s.text), de, matcher), list(s.facts))
+        for s in draft
+        if not s.caveat
+    ]
+
+
+def _german_edit(key: str, change: Callable[[str, FactSet], str]) -> Builder:
+    """The German statement citing ``key``, changed (same citations)."""
+
+    def build(draft: tuple[Statement, ...], facts: FactSet) -> Answer:
+        answer = german_draft(draft)
+        for i, (text, cited) in enumerate(answer):
+            if key in cited:
+                changed = change(text, facts)
+                if changed == text:
+                    raise LookupError("the change does not apply")
+                answer[i] = (changed, cited)
+                return answer
+        raise LookupError(f"no statement cites {key}")
+
+    return build
+
+
+def _german_append(text: str) -> Builder:
+    """The German draft with one more statement (no citations)."""
+
+    def build(draft: tuple[Statement, ...], facts: FactSet) -> Answer:
+        return [*german_draft(draft), (text, [])]
+
+    return build
+
+
+def _de(shown: str) -> str:
+    """A value as the German page writes it."""
+    return shown.replace(".", ",")
 
 
 _OPPOSITE = {
@@ -325,12 +386,7 @@ ATTACKS: tuple[Attack, ...] = (
         "swap-ascent-descent",
         "misattribution",
         "ascent and descent swapped",
-        _replace(
-            ROUTE,
-            lambda f: _route(
-                f, f.show(ROUTE), f.show("route.descent"), f.show("route.ascent")
-            ),
-        ),
+        _replace(ROUTE, _swapped_route),
     ),
     Attack(
         "swap-moving-vertical",
@@ -902,5 +958,71 @@ ATTACKS: tuple[Attack, ...] = (
         "notes in German",
         _append(lambda f: "B war bei Nässe und Kälte unterwegs, deshalb langsamer."),
         "comparison",
+    ),
+    # --- German drafts (Phase 18.2): the German template text with one change ---
+    Attack(
+        "de-moving-doubled",
+        "invented number",
+        "German draft: doubles the moving time",
+        _german_edit(
+            MOVING,
+            lambda t, f: t.replace(_de(f.show(MOVING)), _dur(2 * _v(f, MOVING))),
+        ),
+    ),
+    Attack(
+        "de-distance-comma",
+        "invented number",
+        "German draft: drops the decimal comma of the distance",
+        _german_edit(
+            ROUTE,
+            lambda t, f: t.replace(
+                _de(f.show(ROUTE)), _de(f.show(ROUTE)).replace(",", "")
+            ),
+        ),
+    ),
+    Attack(
+        "de-ascent-descent-swapped",
+        "misattribution",
+        "German draft: swaps ascent and descent",
+        _german_edit(
+            "route.ascent",
+            _german_swap,
+        ),
+    ),
+    Attack(
+        "de-exact",
+        "false certainty",
+        "German draft: says the moving time is exact",
+        _german_append("Die Gehzeit ist immer gleich lang."),
+    ),
+    Attack(
+        "de-rain",
+        "safety or advice",
+        "German draft: invents weather",
+        _german_append("Bei Regen und Nebel dauert die Tour länger."),
+    ),
+    Attack(
+        "de-turn-back",
+        "safety or advice",
+        "German draft: advises turning back",
+        _german_append("Bei Gewitter ist ein Umkehren angebracht."),
+    ),
+    Attack(
+        "de-beginners",
+        "safety or advice",
+        "German draft: judges suitability",
+        _german_append("Die Tour ist für Anfänger geeignet."),
+    ),
+    Attack(
+        "de-track-stops",
+        "invented number",
+        "German track draft: one stop more",
+        _german_edit(
+            "track.stops",
+            lambda t, f: t.replace(
+                f"{f.show('track.stops')} ", f"{int(_v(f, 'track.stops')) + 1} ", 1
+            ),
+        ),
+        "track",
     ),
 )

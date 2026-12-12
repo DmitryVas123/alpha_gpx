@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `42`, schema `8`.
+Current versions: algorithm `0.3.0`, report format `44`, schema `9`.
 
 ## 1. Modelling principles
 
@@ -175,6 +175,14 @@ They live in `track_tags` (§10) and on `TrackRecord.conditions` /
 list replaces that category (an empty list clears it); without the field
 it stays. Only activities take them. They describe the activity; ALPHA
 does not judge them and does not use them in any model yet.
+
+The **carried weight** (Phase 18.3) is `TrackRecord.carried_kg`: the
+weight the user says they carried, in kg, from 0 to `MAX_CARRIED_KG`
+(100, `alpha.domain.track`); `None` = not noted, never a default. A value
+outside the range is refused, not clipped. Only activities take it; it
+lives in `track_loads` (§10). It is shown and exported, and filters the
+Progress chart; no estimate uses it yet (a fitted weight factor needs
+enough activities with different weights, as for the context factors).
 
 The **season** of a dated track is calculated, not noted:
 
@@ -642,6 +650,10 @@ Format history:
     `warning_count` and `note` to `values_missing_reason` and gains
     `recording_gap_s`; a new `trips.csv`; the manifest gains `trips` and
     `trip_columns` (§7.19).
+-   43 (Phase 18.2): each explanation statement gains `template`, the
+    templates it was built from (§7.7, ADR-043).
+-   44 (Phase 18.3): `carried_kg` on track records, the progress report's
+    activities, and in `tracks.csv` (§4, §7.19).
 
 The report itself contains:
 
@@ -1180,9 +1192,15 @@ are not part of `params_hash`. The baseline is fitted with the same
     languages the word lists cover. The value enters the prompt, so free
     text is refused (CLI choices, API 422).
 -   JSON: `alpha.report.explanation_report`: `topic`, `source`, `model`,
-    `statements[{text, facts, caveat}]`, `boundary`, `fallback_reasons`,
-    `notes`,
-    and `facts[{key, label, display, provenance}]`.
+    `statements[{text, facts, caveat, template}]`, `boundary`,
+    `fallback_reasons`, `notes`, and `facts[{key, label, display,
+    provenance}]`.
+-   `template` (format 43, ADR-043): how a template statement's English
+    text was built, for the German page. `{template, params}` with each
+    value again a tree or a plain string; `{items, separator}` for a list;
+    `null` when the statement is a fixed text (a report note). A number
+    keeps its English form in the tree; the page writes it with a decimal
+    comma.
 
 ### 7.8 Profiles and synthetic data (ADR-021)
 
@@ -1231,8 +1249,9 @@ class ProgressParams:             # not part of AnalysisParams or its hash
         elevation;
     -   `route` = the linked plan's ID, else the activity's own (the
         route group of ADR-016); `in_fit` = used by model 1;
-    -   `season`, `conditions`, `equipment` as on the track record, for
-        colouring and highlighting on the page (descriptive only).
+    -   `season`, `conditions`, `equipment`, `carried_kg` as on the
+        track record, for colouring and highlighting on the page
+        (descriptive only).
 -   Months and years: calendar month or year of the start in UTC; sums
     of known values with `ascent_known` / `moving_known` counts; null if
     none is known.
@@ -1590,7 +1609,8 @@ def compare_line(reference, others, params) -> LineComparison | None
     (`report.DATA_EXPORT_COLUMNS`): `track_id`, `name`, `kind`,
     `kind_inferred_by`, `activity_type`, `source_file`, `source_type`
     (`trk`, `rte`, `fit`), `started_at_utc`, `season`, `effort`,
-    `conditions` and `equipment` (`;`-separated), `planned_track_id`,
+    `conditions` and `equipment` (`;`-separated), `carried_kg`,
+    `planned_track_id`,
     `return_way`, `return_track_id`, `elevation_series`, `distance_m`,
     `ascent_m`, `descent_m`, `min_elevation_m`, `max_elevation_m`,
     `elapsed_time_s`, `moving_time_s`, `stopped_time_s`,
@@ -1739,6 +1759,7 @@ source_files 1 ── * tracks 1 ── * track_points
                     tracks 1 ── * terrain_slopes      (one per dataset)
                     tracks 1 ── 0..1 track_annotations
                     tracks 1 ── * track_tags          (conditions, equipment)
+                    tracks 1 ── 0..1 track_loads      (carried weight)
                     tracks 1 ── 0..1 track_weather    (archive lookup, ADR-029)
                     tracks (planned) 1 ── 0..1 plan_returns ── 0..1 tracks (planned)
                     tracks (activity) * ── 0..1 tracks (planned)   via planned_track_id
@@ -1748,7 +1769,7 @@ source_files 1 ── * tracks 1 ── * track_points
 Schema history: 1 (Phase 3); 2 added `dem_profiles`; 3 added
 `terrain_slopes`; 4 added `track_annotations`; 5 added `track_tags`; 6
 added `track_weather`; 7 added `plan_returns`; 8 added `trips` and
-`trip_days`. Each upgrade only adds
+`trip_days`; 9 added `track_loads`. Each upgrade only adds
 tables and runs automatically on first use (ADR-002), after a copy of the
 database in `backups/alpha-<UTC time>-before-schema-<n>.db` beside it.
 
@@ -1858,6 +1879,14 @@ user edits the track's kind or elevation source.
     the way back), `updated_at_utc`.
 -   Set only by `alpha edit --return` or `PATCH /tracks/{id}`.
 
+### `track_loads` (schema 9; Phase 18.3)
+
+-   Primary key `track_id` (cascade); `carried_kg` (kg, 0–100),
+    `updated_at_utc`.
+-   Set only by `alpha edit --carried-kg` or `PATCH /tracks/{id}`
+    (`carried_kg`, `clear_carried_kg`). A table of its own rather than a
+    column of `track_annotations`, so the upgrade only adds a table.
+
 ### `trips`, `trip_days` (schema 8; ADR-042)
 
 -   `trips`: `id`, `name`, `first_date` (nullable), `created_at_utc`.
@@ -1869,7 +1898,16 @@ user edits the track's kind or elevation source.
 
 DEM tiles themselves are cached as files in `<data dir>/dem/<dataset>/`
 with a JSON sidecar (bounds, retrieval time). Local tiles (`BY_DGM1`) are
-indexed in `_index.json` (ADR-013).
+indexed in `_index.json` (ADR-013). Relief tiles for the map (ADR-044)
+are built from them into `<data dir>/dem/_relief/<stamp>/<z>/<x>/<y>.png`
+(terrain-RGB, `height = -10000 + (R·65536 + G·256 + B) · 0.1` m; an
+`.empty` file where there is no data). The stamp changes with the stored
+GeoTIFFs, and an old folder is removed. The heights in these tiles are
+for drawing only; no reported value is read from them. `GET /map/relief`
+returns `{dataset, stored, attribution, minzoom, maxzoom}` (`dataset` is
+`null` without stored tiles); `GET /map/relief/{z}/{x}/{y}.png` returns
+the tile, `204` where nothing is stored, `404` for coordinates outside
+the grid.
 
 ### `scenarios` (deferred; not created, ADR-005)
 

@@ -3,6 +3,7 @@
 // rating. Keys are ALPHA's fixed categories; the colour tokens come from these
 // tables, never from server data.
 
+import { noteText } from "./notes.js";
 import { api, elevationQuery, state } from "./api.js";
 import { command, el, hm, km, metres, pct, showError, signed, table, num } from "./dom.js";
 import { explainBlock } from "./explain.js";
@@ -115,7 +116,7 @@ export function renderPaths(box, id, info) {
     shareTable(t("Path type"), shares(total, PATH_TYPES)),
     el("div", { style: "height:12px" }),
     shareTable(t("Surface"), shares(total, SURFACES)),
-    el("p", { class: "muted" }, r.note),
+    el("p", { class: "muted" }, noteText(r.note)),
     el("p", { class: "muted" }, t("OpenStreetMap data") + (regions ? ` (${regions})` : "")
       + (r.source.created_utc ? t(", prepared {date}", { date: r.source.created_utc.slice(0, 10) }) : "") + ". "
       + (r.source.attribution || "© OpenStreetMap contributors (ODbL)")),
@@ -150,6 +151,6 @@ export async function renderPathComparison(box, a, b) {
     compareTable(t("Path type"), r.by_category, PATH_TYPES),
     compareTable(t("Surface"), r.by_surface_group, SURFACES),
     el("ul", { class: "notes" }, coverage(`A (#${r.a.id})`, r.coverage.a), coverage(`B (#${r.b.id})`, r.coverage.b)),
-    el("p", { class: "muted" }, t("Shares are of each track's whole length. ") + r.note),
+    el("p", { class: "muted" }, t("Shares are of each track's whole length. ") + noteText(r.note)),
     el("p", { class: "muted" }, r.source.attribution || "© OpenStreetMap contributors (ODbL)"));
 }

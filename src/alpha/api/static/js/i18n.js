@@ -2,8 +2,9 @@
 // key; a language dictionary maps it to its translation, and anything missing
 // stays English. {name} placeholders are filled from `vars`.
 //
-// ALPHA's own notes, warnings, and caveats come from the server and stay
-// English; explanations follow the page language (explanationLanguage).
+// ALPHA's own notes, warnings, and errors come from the server in English;
+// the page shows them in its language through serverText (notes.js, ADR-043).
+// Explanations follow the page language (explanationLanguage).
 
 import de from "./i18n-de.js";
 
@@ -103,6 +104,12 @@ document.documentElement.lang = language;
 export function t(text, vars = {}) {
   const template = DICTIONARIES[language][text] ?? text;
   return template.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? String(vars[name]) : all));
+}
+
+// The keys of the current language that have placeholders: the page uses them
+// to recognise texts the server filled in (notes.js, serverText; ADR-043).
+export function templateKeys() {
+  return Object.keys(DICTIONARIES[language]).filter((k) => k.includes("{"));
 }
 
 export function currentLanguage() {

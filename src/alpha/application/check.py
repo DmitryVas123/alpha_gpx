@@ -17,6 +17,7 @@ from alpha.application.tracks import (
     likely_duplicates,
 )
 from alpha.domain.analysis import AnalysisParams
+from alpha.domain.text import msg
 from alpha.domain.track import Inference, TrackKind
 
 # Warnings that only restate a guess shown elsewhere on the track.
@@ -82,24 +83,34 @@ def check_data(ws: Workspace, params: AnalysisParams | None = None) -> DataCheck
                 issues.append(
                     Issue(
                         "KIND_GUESSED",
-                        f"kind '{r.kind}' was guessed from the data; confirm or "
-                        "correct it",
+                        msg(
+                            "kind '{kind}' was guessed from the data; "
+                            "confirm or correct it",
+                            kind=r.kind,
+                        ),
                     )
                 )
             if r.kind is TrackKind.ACTIVITY and not r.has_timestamps:
                 issues.append(
-                    Issue("NO_TIMES", "an activity without times: no time values")
+                    Issue("NO_TIMES", msg("an activity without times: no time values"))
                 )
             if (d := duplicates.get(r.id)) is not None:
                 same = d.start_difference_s < 60 and d.length_difference < 0.005
                 issues.append(
                     Issue(
                         "LIKELY_DUPLICATE",
-                        f"looks like #{d.of_track_id}: same start time and length"
+                        msg(
+                            "looks like #{of_track_id}: same start time and length",
+                            of_track_id=d.of_track_id,
+                        )
                         if same
-                        else f"looks like #{d.of_track_id} (start "
-                        f"{d.start_difference_s / 60:.0f} min apart, length "
-                        f"{d.length_difference:.1%} different)",
+                        else msg(
+                            "looks like #{of_track_id} (start {start_difference_s} min "
+                            "apart, length {length_difference}% different)",
+                            of_track_id=d.of_track_id,
+                            start_difference_s=f"{d.start_difference_s / 60:.0f}",
+                            length_difference=f"{d.length_difference * 100:.1f}",
+                        ),
                         d.of_track_id,
                     )
                 )

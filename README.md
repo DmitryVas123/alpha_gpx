@@ -16,7 +16,7 @@ from a watch) on your own computer. It shows:
 It explains its results in plain language, optionally reworded by a
 local language model.
 
-**Status:** release `0.3.0`; Phases 0–16 are done and released:
+**Status:** release `0.4.0`; Phases 0–18 are done and released:
 -   analysis, storage, comparison, duration scenarios, API and page;
 -   terrain models, personal speeds, and explanations;
 -   an offline map, and path type and surface from OpenStreetMap;
@@ -31,7 +31,11 @@ local language model.
     along the way; round trips, start and clock times, daylight, the
     plan against an activity point by point (Phase 15);
 -   every walk up the same climb, FIT files from watches, and a page
-    that works on a phone (Phase 16).
+    that works on a phone (Phase 16);
+-   a download of all values, trips of several days, and a printable
+    activity sheet (Phase 17);
+-   the German page in German throughout, the weight you carried, and
+    shaded relief on the map (Phase 18).
 
 See [MVP_ROADMAP.md](MVP_ROADMAP.md), [Project_Backlog.md](Project_Backlog.md),
 [CHANGELOG.md](CHANGELOG.md), and [PHASE_HISTORY.md](PHASE_HISTORY.md).
@@ -141,6 +145,7 @@ alpha check                   # what to fix (guessed kinds, duplicates, missing 
 alpha edit 1 --kind planned   # correct a guess (also --elevation-source)
 alpha edit 2 --effort hard    # your judgement; personal speeds use normal efforts
 alpha edit 2 --conditions wet,mud --equipment poles   # your notes ("none" clears)
+alpha edit 2 --carried-kg 8.5 # the weight you carried ("none" clears)
 alpha edit 3 4 5 --effort normal --add-conditions mud # the same for several activities
 alpha backup --all            # database and original GPX files of every profile
 ```
@@ -400,8 +405,9 @@ The page can:
 -   import GPX and FIT files (button or drag and drop; a ZIP gets the
     command to use),
     with a summary naming new tracks and likely duplicates;
--   list, edit, and delete tracks; note effort, conditions, and
-    equipment, one by one or for many at once; suggest the plan an
+-   list, edit, and delete tracks; note effort, conditions, equipment,
+    and the weight you carried, one by one or for many at once; suggest
+    the plan an
     activity followed;
 -   draw the elevation and gradient profile, the climbs with their time,
     and the track on a map (the two follow each other's pointer);
@@ -436,8 +442,14 @@ It covers about 3 km around every stored track (`--margin-km`), cut from
 a Protomaps build of OpenStreetMap data (© OpenStreetMap contributors,
 ODbL). The server learns which 10 × 7 km areas are requested, never the
 tracks. Run it again after adding tracks elsewhere. Without the file the
-map shows the track on a plain background. The API has no authentication, so keep it on
-`127.0.0.1`.
+map shows the track on a plain background.
+
+The "Relief" button on the map shades the land from the elevation tiles
+you already have (COP30 from `alpha enrich`, or DGM1 from `alpha
+get-tiles`); nothing is downloaded for it. It is off by default, and
+greyed out until some tiles are stored.
+
+The API has no authentication, so keep it on `127.0.0.1`.
 
 ## Development
 

@@ -23,6 +23,7 @@ from alpha.dem.datasets import DATASETS, DemDataset
 from alpha.dem.metalink import MetalinkError, RemoteTile, km_tile_bounds
 from alpha.dem.provider import DemSample, DemUnavailableError, TileUse
 from alpha.dem.sampling import FloatArray, Grid, bilinear
+from alpha.domain.text import msg
 
 INDEX_FILE = "_index.json"
 INDEX_VERSION = 1
@@ -52,12 +53,22 @@ class LocalTileProvider:
         tiles = self.index()
         if not tiles:
             raise DemUnavailableError(
-                f"no GeoTIFF tiles for {self.dataset.id} in {self.directory}; "
-                f"put {self.dataset.obtain} there"
+                msg(
+                    "no GeoTIFF tiles for {id} in {directory}; put {obtain} there",
+                    id=self.dataset.id,
+                    directory=self.directory,
+                    obtain=self.dataset.obtain,
+                )
             )
         crs = sorted({t.crs for t in tiles})
         if len(crs) > 1:
-            raise DemUnavailableError(f"{self.dataset.id} tiles mix CRS: {crs}")
+            raise DemUnavailableError(
+                msg(
+                    "{id} tiles mix CRS: {crs}",
+                    id=self.dataset.id,
+                    crs=crs,
+                )
+            )
         transformer = Transformer.from_crs("EPSG:4326", crs[0], always_xy=True)
         xs, ys = transformer.transform(lon_deg, lat_deg)
         x = np.asarray(xs, dtype=np.float64)
@@ -71,8 +82,12 @@ class LocalTileProvider:
             owner[hit] = i
         if not (owner >= 0).any():
             raise DemUnavailableError(
-                f"none of the {len(tiles)} {self.dataset.id} tiles in "
-                f"{self.directory} covers this track"
+                msg(
+                    "none of the {n} {id} tiles in {directory} covers this track",
+                    n=f"{len(tiles)}",
+                    id=self.dataset.id,
+                    directory=self.directory,
+                )
             )
 
         values = np.full(len(x), np.nan)  # outside every tile: no data
@@ -179,9 +194,19 @@ def _footprint(path: Path, rel: str, size: int, mtime_ns: int) -> LocalTile:
     with rasterio.open(path) as src:
         t = src.transform
         if t.b != 0 or t.d != 0 or t.e >= 0:
-            raise DemUnavailableError(f"tile {rel} is not a north-up raster")
+            raise DemUnavailableError(
+                msg(
+                    "tile {rel} is not a north-up raster",
+                    rel=rel,
+                )
+            )
         if src.crs is None:
-            raise DemUnavailableError(f"tile {rel} has no coordinate reference system")
+            raise DemUnavailableError(
+                msg(
+                    "tile {rel} has no coordinate reference system",
+                    rel=rel,
+                )
+            )
         b = src.bounds
         return LocalTile(
             path=rel,

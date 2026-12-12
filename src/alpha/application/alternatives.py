@@ -26,6 +26,7 @@ from alpha.domain.analysis import AnalysisParams
 from alpha.domain.climbs import Direction
 from alpha.domain.paths import PathSummary
 from alpha.domain.scenarios import DEFAULT_SPEED_MULTIPLIERS, DIN_33466_STANDARD
+from alpha.domain.text import msg
 from alpha.modelling import BaselineParams
 from alpha.persistence import TrackRecord
 
@@ -63,7 +64,10 @@ def compare_alternatives(
     ids = list(dict.fromkeys(track_ids))
     if not 2 <= len(ids) <= MAX_ALTERNATIVES:
         raise InvalidEditError(
-            f"choose 2 to {MAX_ALTERNATIVES} different tracks to put side by side"
+            msg(
+                "choose 2 to {MAX_ALTERNATIVES} different tracks to put side by side",
+                MAX_ALTERNATIVES=MAX_ALTERNATIVES,
+            )
         )
     p = params or AnalysisParams()
     try:

@@ -34,6 +34,7 @@ from alpha.domain.same_climb import (
     climbs_like,
     uphill_lines,
 )
+from alpha.domain.text import msg
 from alpha.domain.track import Track, TrackKind
 from alpha.persistence import DemProfileRecord, TrackRecord
 
@@ -109,7 +110,10 @@ def climbs_of(
                     LeftOut(
                         other.id,
                         other.name,
-                        f"no {exc.dataset_id} elevation stored (alpha enrich)",
+                        msg(
+                            "no {dataset_id} elevation stored (alpha enrich)",
+                            dataset_id=exc.dataset_id,
+                        ),
                     )
                 )
                 continue

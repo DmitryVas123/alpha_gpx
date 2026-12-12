@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from alpha.application.tracks import Workspace, show_track
 from alpha.domain.analysis import Analysis, AnalysisParams
 from alpha.domain.pacing import Pacing, PacingParams, pacing
+from alpha.domain.text import msg
 from alpha.domain.track import TrackKind
 from alpha.persistence import DemProfileRecord, TrackRecord
 
@@ -35,7 +36,7 @@ def pacing_of(
     reason = None
     if result is None:
         reason = (
-            "a planned route has no recorded time"
+            msg("a planned route has no recorded time")
             if view.record.kind is TrackKind.PLANNED
             else "no usable timestamps (missing or running backwards)"
         )

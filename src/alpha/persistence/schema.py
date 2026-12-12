@@ -19,7 +19,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 # Bump when tables change. Purely additive changes (new tables only) are
 # migrated automatically; anything else is rejected with an explanation
 # (ADR-002). 2: dem_profiles (ADR-012).
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 # Upgrades that only add tables: version -> tables new in version + 1.
 ADDITIVE_UPGRADES: dict[int, tuple[str, ...]] = {
     1: ("dem_profiles",),
@@ -29,6 +29,7 @@ ADDITIVE_UPGRADES: dict[int, tuple[str, ...]] = {
     5: ("track_weather",),
     6: ("plan_returns",),
     7: ("trips", "trip_days"),
+    8: ("track_loads",),
 }
 
 
@@ -271,6 +272,20 @@ class PlanReturnRow(Base):
     return_track_id: Mapped[int | None] = mapped_column(
         ForeignKey("tracks.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    updated_at_utc: Mapped[datetime] = mapped_column(DateTime)
+
+
+class TrackLoadRow(Base):
+    """The weight the user carried on an activity (Phase 18.3), in kg. Set by
+    the user only, never guessed or defaulted; a table of its own so the
+    upgrade only adds a table (ADR-002)."""
+
+    __tablename__ = "track_loads"
+
+    track_id: Mapped[int] = mapped_column(
+        ForeignKey("tracks.id", ondelete="CASCADE"), primary_key=True
+    )
+    carried_kg: Mapped[float] = mapped_column(Float)
     updated_at_utc: Mapped[datetime] = mapped_column(DateTime)
 
 

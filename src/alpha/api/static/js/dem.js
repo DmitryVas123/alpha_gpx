@@ -3,6 +3,7 @@
 // need an explicit confirmation; local datasets read tiles from this computer
 // and send nothing.
 
+import { issueLabel, noteText } from "./notes.js";
 import { api, state, trackItem } from "./api.js";
 import { button, command, el, km, metres, seriesNote, table, num } from "./dom.js";
 import { explainBlock } from "./explain.js";
@@ -85,7 +86,7 @@ function demCheck(d) {
   const surfaceNote = d.elevation_series.surface === "surface"
     ? t(" (against a surface model, forest can cause part of this)") : "";
   const warnings = el("ul", { class: "notes" },
-    ...d.warnings.map((w) => el("li", { class: "warn" }, `${w.code}: ${w.message}${surfaceNote}`)));
+    ...d.warnings.map((w) => el("li", { class: "warn" }, `${issueLabel(w.code)}: ${noteText(w.message)}${surfaceNote}`)));
   const tiles = d.tiles.length > 6 ? `${d.tiles.slice(0, 6).join(", ")}, … (${d.tiles.length})` : d.tiles.join(", ");
   return [values,
     el("p", { class: "muted" }, t("Recorded minus DEM (calculated). A surface model can include treetops; neither series is ground truth.")),
@@ -99,7 +100,7 @@ function demCheck(d) {
 // not the track gradient and not a hazard rating.
 function slopeSection(d) {
   const s = d.terrain_slope;
-  if (!s) return el("p", { class: "muted" }, t("Terrain slope: unknown ({why}).", { why: d.terrain_slope_note || t("not stored") }));
+  if (!s) return el("p", { class: "muted" }, t("Terrain slope: unknown ({why}).", { why: d.terrain_slope_note ? noteText(d.terrain_slope_note) : t("not stored") }));
   const total = s.bands_m.reduce((a, b) => a + (b.distance_m || 0), 0) + (s.unknown_m || 0);
   const rows = s.bands_m.map((b) => el("tr", {}, el("td", {}, `${b.band_deg}°`), el("td", { class: "num" }, km(b.distance_m)),
     el("td", { class: "num" }, total > 0 ? `${Math.round((100 * b.distance_m) / total)} %` : "–")));

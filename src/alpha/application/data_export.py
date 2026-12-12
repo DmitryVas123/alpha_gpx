@@ -21,6 +21,7 @@ from alpha.domain.scenarios import (
     implied_speed_multiplier,
     scenario_inputs,
 )
+from alpha.domain.text import msg
 from alpha.persistence import TrackRecord, TripRecord
 
 
@@ -49,7 +50,10 @@ def export_data(ws: Workspace, params: AnalysisParams | None = None) -> DataExpo
         try:
             view = show_track(ws, record.id, p)
         except DemProfileMissingError as exc:
-            note = f"no {exc.dataset_id} elevation stored (alpha enrich)"
+            note = msg(
+                "no {dataset_id} elevation stored (alpha enrich)",
+                dataset_id=exc.dataset_id,
+            )
             tracks.append(ExportedTrack(record, None, None, note))
             continue
         s = view.analysis.summary

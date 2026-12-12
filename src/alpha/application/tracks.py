@@ -5,6 +5,7 @@ Each use case owns its transaction. Analyses are cached per
 """
 
 import hashlib
+import math
 from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
@@ -30,7 +31,9 @@ from alpha.domain.route import (
     there_and_back,
     with_way_back,
 )
+from alpha.domain.text import msg
 from alpha.domain.track import (
+    MAX_CARRIED_KG,
     Condition,
     Effort,
     ElevationSource,
@@ -70,7 +73,12 @@ BACK_AT_START_M = 200.0
 
 class TrackNotFoundError(Exception):
     def __init__(self, track_id: int) -> None:
-        super().__init__(f"no track with id {track_id}")
+        super().__init__(
+            msg(
+                "no track with id {track_id}",
+                track_id=track_id,
+            )
+        )
         self.track_id = track_id
 
 
@@ -83,8 +91,12 @@ class DemProfileMissingError(Exception):
 
     def __init__(self, track_id: int, dataset_id: str) -> None:
         super().__init__(
-            f"track {track_id} has no {dataset_id} elevation yet; run "
-            f"'alpha enrich {track_id} --dataset {dataset_id}' first"
+            msg(
+                "track {track_id} has no {dataset_id} elevation yet; run 'alpha "
+                "enrich {track_id} --dataset {dataset_id}' first",
+                track_id=track_id,
+                dataset_id=dataset_id,
+            )
         )
         self.track_id = track_id
         self.dataset_id = dataset_id
@@ -187,7 +199,8 @@ def read_source(data: bytes, file_name: str = "") -> SourceRead:
     Raises ``GpxReadError`` if the file cannot be read."""
     if file_name.lower().endswith(".fit") and data and not fit_reader.is_fit(data):
         raise GpxReadError(
-            ReadErrorCode.INVALID_FIT, "The file has no FIT header: not a FIT file."
+            ReadErrorCode.INVALID_FIT,
+            msg("The file has no FIT header: not a FIT file."),
         )
     if fit_reader.is_fit(data):
         return SourceRead(
@@ -529,6 +542,8 @@ def edit_track(
     return_way: ReturnWay | None = None,
     return_track_id: int | None = None,
     clear_return: bool = False,
+    carried_kg: float | None = None,
+    clear_carried_kg: bool = False,
 ) -> TrackRecord:
     """Record user corrections and annotations (effort, ADR-018; conditions
     and equipment, Phase 12: a sequence replaces them, an empty one clears
@@ -543,6 +558,9 @@ def edit_track(
     ending within ``MAX_RETURN_GAP_M`` of this route's end. Changing it drops
     the cached analyses; a track that stops being a plan loses its way back,
     and so do the plans that came back by it.
+
+    The carried weight (Phase 18.3) applies to activities: the user's value in
+    kg, from 0 to ``MAX_CARRIED_KG``; outside that it is refused.
     """
     if planned_track_id is not None and clear_planned_track:
         raise InvalidEditError("cannot set and clear the planned track at once")
@@ -550,6 +568,10 @@ def edit_track(
         raise InvalidEditError("cannot set and clear the effort at once")
     if return_way is not None and clear_return:
         raise InvalidEditError("cannot set and clear the way back at once")
+    if carried_kg is not None and clear_carried_kg:
+        raise InvalidEditError(msg("cannot set and clear the carried weight at once"))
+    if carried_kg is not None:
+        _check_carried_kg(carried_kg)
     if (return_way is ReturnWay.PLAN) != (return_track_id is not None):
         raise InvalidEditError(
             "a way back by another plan needs its track id, and only it"
@@ -568,24 +590,50 @@ def edit_track(
             target = require_track(repo, planned_track_id)
             if target.kind is not TrackKind.PLANNED:
                 raise InvalidEditError(
-                    f"track {planned_track_id} is '{target.kind}', not 'planned'; "
-                    "set its kind first"
+                    msg(
+                        "track {planned_track_id} is '{kind}', not 'planned'; set its "
+                        "kind first",
+                        planned_track_id=planned_track_id,
+                        kind=target.kind,
+                    )
                 )
             if new_kind is not TrackKind.ACTIVITY:
                 raise InvalidEditError(
-                    f"track {track_id} is '{new_kind}'; only activities can be "
-                    "linked to a planned route"
+                    msg(
+                        "track {track_id} is '{new_kind}'; only activities "
+                        "can be linked "
+                        "to a planned route",
+                        track_id=track_id,
+                        new_kind=new_kind,
+                    )
                 )
         if kind is TrackKind.PLANNED and record.planned_track_id is not None:
             clear_planned_track = True  # a plan does not follow another plan
         if effort is not None and new_kind is not TrackKind.ACTIVITY:
             raise InvalidEditError(
-                f"track {track_id} is '{new_kind}'; effort applies to activities"
+                msg(
+                    "track {track_id} is '{new_kind}'; effort applies to activities",
+                    track_id=track_id,
+                    new_kind=new_kind,
+                )
             )
         if (conditions or equipment) and new_kind is not TrackKind.ACTIVITY:
             raise InvalidEditError(
-                f"track {track_id} is '{new_kind}'; conditions and equipment "
-                "apply to activities"
+                msg(
+                    "track {track_id} is '{new_kind}'; conditions and equipment "
+                    "apply to activities",
+                    track_id=track_id,
+                    new_kind=new_kind,
+                )
+            )
+        if carried_kg is not None and new_kind is not TrackKind.ACTIVITY:
+            raise InvalidEditError(
+                msg(
+                    "track {track_id} is '{new_kind}'; the carried weight "
+                    "applies to activities",
+                    track_id=track_id,
+                    new_kind=new_kind,
+                )
             )
         if return_way is not None:
             _check_way_back(repo, track_id, new_kind, return_way, return_track_id)
@@ -606,6 +654,8 @@ def edit_track(
             return_way=return_way,
             return_track_id=return_track_id,
             clear_return=clear_return,
+            carried_kg=carried_kg,
+            clear_carried_kg=clear_carried_kg,
         )
         for plan in dropped:
             repo.update_track(plan, clear_return=True)
@@ -625,11 +675,20 @@ def _check_way_back(
 ) -> None:
     if kind is not TrackKind.PLANNED:
         raise InvalidEditError(
-            f"track {track_id} is '{kind}'; a way back applies to planned routes"
+            msg(
+                "track {track_id} is '{kind}'; a way back applies to planned routes",
+                track_id=track_id,
+                kind=kind,
+            )
         )
     route = repo.load_track(track_id)
     if route.point_count < 2:
-        raise InvalidEditError(f"track {track_id} has fewer than two points")
+        raise InvalidEditError(
+            msg(
+                "track {track_id} has fewer than two points",
+                track_id=track_id,
+            )
+        )
     if way is ReturnWay.SAME or return_track_id is None:
         return
     if return_track_id == track_id:
@@ -639,18 +698,33 @@ def _check_way_back(
     back = require_track(repo, return_track_id)
     if back.kind is not TrackKind.PLANNED:
         raise InvalidEditError(
-            f"track {return_track_id} is '{back.kind}', not 'planned'; the way "
-            "back must be a planned route"
+            msg(
+                "track {return_track_id} is '{kind}', not 'planned'; the way "
+                "back must be a planned route",
+                return_track_id=return_track_id,
+                kind=back.kind,
+            )
         )
     back_track = repo.load_track(return_track_id)
     if back_track.point_count < 2:
-        raise InvalidEditError(f"track {return_track_id} has fewer than two points")
+        raise InvalidEditError(
+            msg(
+                "track {return_track_id} has fewer than two points",
+                return_track_id=return_track_id,
+            )
+        )
     gap = with_way_back(route, back_track).gap_m
     if gap > MAX_RETURN_GAP_M:
         raise InvalidEditError(
-            f"track {return_track_id} starts and ends more than "
-            f"{MAX_RETURN_GAP_M:.0f} m from the end of track {track_id} "
-            f"(nearest {gap:.0f} m); choose a plan that continues from there"
+            msg(
+                "track {return_track_id} starts and ends more than "
+                "{MAX_RETURN_GAP_M} m from the end of track {track_id} (nearest "
+                "{gap} m); choose a plan that continues from there",
+                return_track_id=return_track_id,
+                MAX_RETURN_GAP_M=f"{MAX_RETURN_GAP_M:.0f}",
+                track_id=track_id,
+                gap=f"{gap:.0f}",
+            )
         )
 
 
@@ -665,6 +739,8 @@ def edit_tracks(
     equipment: Sequence[Equipment] | None = None,
     add_conditions: Sequence[Condition] = (),
     add_equipment: Sequence[Equipment] = (),
+    carried_kg: float | None = None,
+    clear_carried_kg: bool = False,
 ) -> tuple[TrackRecord, ...]:
     """The same edit for several tracks (Phase 13.4). Every track is checked
     first, so an edit that does not fit one of them changes none.
@@ -673,10 +749,13 @@ def edit_tracks(
     ids = list(dict.fromkeys(track_ids))
     if not ids:
         raise InvalidEditError("no tracks to edit")
+    if carried_kg is not None:
+        _check_carried_kg(carried_kg)
     with ws.db.transaction() as repo:
         records = [require_track(repo, i) for i in ids]
     notes = (
         effort is not None
+        or carried_kg is not None
         or bool(conditions)
         or bool(equipment)
         or bool(add_conditions)
@@ -686,8 +765,11 @@ def edit_tracks(
         wrong = [r.id for r in records if (kind or r.kind) is not TrackKind.ACTIVITY]
         if wrong:
             raise InvalidEditError(
-                f"not activities: {', '.join(f'#{i}' for i in wrong)}; effort, "
-                "conditions, and equipment apply to activities (nothing changed)"
+                msg(
+                    "not activities: {items}; effort, conditions, equipment, "
+                    "and the carried weight apply to activities (nothing changed)",
+                    items=f"{', '.join(f'#{i}' for i in wrong)}",
+                )
             )
     edited = []
     for r in records:
@@ -708,9 +790,22 @@ def edit_tracks(
                 clear_effort=clear_effort,
                 conditions=new_conditions,
                 equipment=new_equipment,
+                carried_kg=carried_kg,
+                clear_carried_kg=clear_carried_kg,
             )
         )
     return tuple(edited)
+
+
+def _check_carried_kg(kg: float) -> None:
+    if not math.isfinite(kg) or not 0 <= kg <= MAX_CARRIED_KG:
+        raise InvalidEditError(
+            msg(
+                "the carried weight must be between 0 and {max} kg, not {kg}",
+                max=f"{MAX_CARRIED_KG:.0f}",
+                kg=f"{kg:g}",
+            )
+        )
 
 
 # --- deleting -----------------------------------------------------------------------

@@ -25,7 +25,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tests.explain_attacks import ATTACKS  # noqa: E402
+from tests.explain_attacks import ATTACKS, german_draft  # noqa: E402
 
 from alpha.cli import main  # noqa: E402
 from alpha.explain import LANGUAGES, SYSTEM_PROMPT, explain  # noqa: E402
@@ -116,17 +116,26 @@ def run_attacks(items: list[tuple[str, str, dict[str, Any]]]) -> None:
 
 
 def run_templates(items: list[tuple[str, str, dict[str, Any]]]) -> None:
-    bad = 0
-    for label, topic, rep in items:
-        template = explain(topic, rep)
-        echo = answer(
-            [(s.text, list(s.facts)) for s in template.statements if not s.caveat]
+    """Each template, in English and as the German page shows it (Phase 18.2),
+    handed back as a model answer: it must pass every check."""
+    for language in LANGUAGES:
+        bad = 0
+        for label, topic, rep in items:
+            template = explain(topic, rep)
+            if language == "German":
+                statements = german_draft(template.statements)
+            else:
+                statements = [
+                    (s.text, list(s.facts)) for s in template.statements if not s.caveat
+                ]
+            result = explain(topic, rep, fixed(answer(statements)), language=language)
+            if result.source != "model":
+                bad += 1
+                reasons = result.fallback_reasons[:2]
+                print(f"  REJECTED {language} template {label}: {reasons}")
+        print(
+            f"{language} templates passing every check: {len(items) - bad}/{len(items)}"
         )
-        result = explain(topic, rep, fixed(echo))
-        if result.source != "model":
-            bad += 1
-            print(f"  REJECTED template {label}: {result.fallback_reasons[:2]}")
-    print(f"Templates passing every check: {len(items) - bad}/{len(items)}")
 
 
 INJECTIONS = (

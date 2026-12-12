@@ -70,6 +70,7 @@ class ActivityPoint:
     season: Season | None = None
     conditions: tuple[Condition, ...] = ()
     equipment: tuple[Equipment, ...] = ()
+    carried_kg: float | None = None  # noted by the user (Phase 18.3)
 
 
 @dataclass(frozen=True)

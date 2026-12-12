@@ -25,10 +25,19 @@ from alpha.dem.provider import (
     Fetcher,
     TileUse,
 )
+from alpha.dem.relief import MINZOOM as RELIEF_MINZOOM
+from alpha.dem.relief import (
+    ReliefSource,
+    relief_dataset,
+    relief_sources,
+    relief_tile,
+)
+from alpha.domain.text import msg
 
 __all__ = [
     "DATASETS",
     "DEFAULT_DATASET",
+    "RELIEF_MINZOOM",
     "DemDataset",
     "DemDownloadError",
     "DemProvider",
@@ -37,12 +46,16 @@ __all__ = [
     "ElevationSampler",
     "LocalTileProvider",
     "MetalinkError",
+    "ReliefSource",
     "RemoteTile",
     "TileDownload",
     "TileUse",
     "download_tiles",
     "open_dem",
     "read_metalink",
+    "relief_dataset",
+    "relief_sources",
+    "relief_tile",
     "tiles_for_points",
     "verify_tile",
 ]
@@ -59,7 +72,11 @@ def open_dem(
     dataset = DATASETS.get(dataset_id)
     if dataset is None:
         raise ValueError(
-            f"unknown DEM dataset {dataset_id!r}; known: {', '.join(DATASETS)}"
+            msg(
+                "unknown DEM dataset {dataset_id}; known: {items}",
+                dataset_id=f"{dataset_id!r}",
+                items=f"{', '.join(DATASETS)}",
+            )
         )
     if dataset.source == "local":
         return LocalTileProvider(dem_dir / dataset_id, dataset_id)

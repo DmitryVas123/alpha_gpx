@@ -2,13 +2,15 @@
 
 Every text goes through t() with the English text as the key; js/i18n-de.js
 must have each key the page uses (literal calls, the indirect keys listed in
-i18n.js, and data-i18n texts of index.html), with the same placeholders, and
-nothing else.
+i18n.js, data-i18n texts of index.html, and the server's text templates,
+ADR-043), with the same placeholders, and nothing else.
 """
 
 import json
 import re
 from pathlib import Path
+
+from tests.server_texts import german_dictionary, template_keys
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "alpha" / "api" / "static"
 STR = r'"(?:[^"\\]|\\.)*"'
@@ -33,13 +35,11 @@ def used_keys() -> set[str]:
         " ".join(m.split()) for m in re.findall(r"data-i18n(?!-)[^>]*>([^<]+)<", html)
     }
     keys |= set(re.findall(r'aria-label="([^"]+)"[^>]*data-i18n-label', html))
-    return keys
+    return keys | template_keys()
 
 
 def german() -> dict[str, str]:
-    text = (STATIC / "js" / "i18n-de.js").read_text("utf-8")
-    pairs = re.findall(r"^\s*(" + STR + r"):\s*(" + STR + r"),?$", text, re.M)
-    return {json.loads(k): json.loads(v) for k, v in pairs}
+    return german_dictionary()
 
 
 def placeholders(text: str) -> set[str]:

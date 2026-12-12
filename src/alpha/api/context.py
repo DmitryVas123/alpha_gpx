@@ -18,6 +18,7 @@ from alpha.application.profiles import Profile, open_profile
 from alpha.application.tracks import Workspace
 from alpha.dem import DATASETS, ElevationSampler, open_dem
 from alpha.domain.analysis import AnalysisParams
+from alpha.domain.text import msg
 from alpha.modelling import BaselineParams
 
 
@@ -134,6 +135,10 @@ def baseline_params(effort: str) -> BaselineParams:
 def require_dataset(dataset: str) -> str:
     if dataset not in DATASETS:
         raise invalid_params(
-            f"unknown DEM dataset {dataset!r}; known: {', '.join(DATASETS)}"
+            msg(
+                "unknown DEM dataset {dataset_id}; known: {items}",
+                dataset_id=f"{dataset!r}",
+                items=f"{', '.join(DATASETS)}",
+            )
         )
     return dataset

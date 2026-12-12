@@ -11,6 +11,7 @@ import numpy as np
 import numpy.typing as npt
 
 from alpha.domain.geodesy import step_distances_m, within_segment
+from alpha.domain.text import msg
 from alpha.domain.track import Inference, Track
 
 
@@ -73,7 +74,9 @@ def check_track(
         warnings.append(
             QualityWarning(
                 WarningCode.INSUFFICIENT_POINTS,
-                f"Track has {n} point(s); at least 2 are needed for any metric.",
+                msg(
+                    "Track has {n} point(s); at least 2 are needed for any metric.", n=n
+                ),
                 count=n,
             )
         )
@@ -88,8 +91,12 @@ def check_track(
         warnings.append(
             QualityWarning(
                 WarningCode.MISSING_ELEVATION,
-                f"{int(missing_ele.sum())} of {n} points have no elevation "
-                f"(coverage {track.elevation_coverage:.0%}).",
+                msg(
+                    "{missing} of {n} points have no elevation (coverage {pct}%).",
+                    missing=int(missing_ele.sum()),
+                    n=n,
+                    pct=f"{track.elevation_coverage * 100:.0f}",
+                ),
                 _indices(missing_ele),
                 int(missing_ele.sum()),
             )
@@ -100,8 +107,12 @@ def check_track(
         warnings.append(
             QualityWarning(
                 WarningCode.MISSING_TIMESTAMPS,
-                f"{int(missing_time.sum())} of {n} points have no timestamp; "
-                "time metrics will be unknown.",
+                msg(
+                    "{missing} of {n} points have no timestamp; "
+                    "time metrics will be unknown.",
+                    missing=int(missing_time.sum()),
+                    n=n,
+                ),
                 _indices(missing_time),
                 int(missing_time.sum()),
             )
@@ -120,16 +131,22 @@ def _inference_warnings(track: Track) -> list[QualityWarning]:
         result.append(
             QualityWarning(
                 WarningCode.KIND_INFERRED,
-                f"Track kind '{track.kind}' was guessed from the data; "
-                "confirm or correct it.",
+                msg(
+                    "Track kind '{kind}' was guessed from the data; "
+                    "confirm or correct it.",
+                    kind=track.kind,
+                ),
             )
         )
     if track.elevation_source_inferred_by is Inference.HEURISTIC:
         result.append(
             QualityWarning(
                 WarningCode.ELEVATION_SOURCE_INFERRED,
-                f"Elevation source '{track.elevation_source}' was guessed from the "
-                "data; confirm or correct it.",
+                msg(
+                    "Elevation source '{source}' was guessed from the "
+                    "data; confirm or correct it.",
+                    source=track.elevation_source,
+                ),
             )
         )
     return result
@@ -156,7 +173,10 @@ def _step_warnings(track: Track, p: QualityParams) -> list[QualityWarning]:
         result.append(
             QualityWarning(
                 WarningCode.DUPLICATE_POINTS,
-                f"{int(duplicate.sum())} point(s) repeat the previous point exactly.",
+                msg(
+                    "{n} point(s) repeat the previous point exactly.",
+                    n=int(duplicate.sum()),
+                ),
                 _indices(duplicate),
                 int(duplicate.sum()),
             )
@@ -168,8 +188,10 @@ def _step_warnings(track: Track, p: QualityParams) -> list[QualityWarning]:
         result.append(
             QualityWarning(
                 WarningCode.NON_MONOTONIC_TIME,
-                f"{int(non_monotonic.sum())} step(s) have a timestamp not later "
-                "than the previous point.",
+                msg(
+                    "{n} step(s) have a timestamp not later than the previous point.",
+                    n=int(non_monotonic.sum()),
+                ),
                 _indices(non_monotonic),
                 int(non_monotonic.sum()),
             )
@@ -181,9 +203,13 @@ def _step_warnings(track: Track, p: QualityParams) -> list[QualityWarning]:
         result.append(
             QualityWarning(
                 WarningCode.RECORDING_GAP,
-                f"{int(gap.sum())} step(s) longer than {p.gap_threshold_s:g} s "
-                f"(total {float(dt[gap].sum()):.0f} s); recording paused or "
-                "signal lost.",
+                msg(
+                    "{n} step(s) longer than {limit} s (total {total} s); "
+                    "recording paused or signal lost.",
+                    n=int(gap.sum()),
+                    limit=f"{p.gap_threshold_s:g}",
+                    total=f"{float(dt[gap].sum()):.0f}",
+                ),
                 _indices(gap),
                 int(gap.sum()),
             )
@@ -197,9 +223,13 @@ def _step_warnings(track: Track, p: QualityParams) -> list[QualityWarning]:
         result.append(
             QualityWarning(
                 WarningCode.GPS_JUMP_DETECTED,
-                f"{int(jump.sum())} step(s) faster than {p.jump_speed_m_s:g} m/s, "
-                f"covering {float(distance[jump].sum()):.0f} m; possible GPS jumps "
-                "or motorised transport.",
+                msg(
+                    "{n} step(s) faster than {limit} m/s, covering {m} m; "
+                    "possible GPS jumps or motorised transport.",
+                    n=int(jump.sum()),
+                    limit=f"{p.jump_speed_m_s:g}",
+                    m=f"{float(distance[jump].sum()):.0f}",
+                ),
                 _indices(jump),
                 int(jump.sum()),
             )
@@ -214,8 +244,11 @@ def _step_warnings(track: Track, p: QualityParams) -> list[QualityWarning]:
         result.append(
             QualityWarning(
                 WarningCode.ELEVATION_SPIKE_DETECTED,
-                f"{int(spike.sum())} step(s) change elevation faster than "
-                f"{p.max_vertical_speed_m_s:g} m/s.",
+                msg(
+                    "{n} step(s) change elevation faster than {limit} m/s.",
+                    n=int(spike.sum()),
+                    limit=f"{p.max_vertical_speed_m_s:g}",
+                ),
                 _indices(spike),
                 int(spike.sum()),
             )
@@ -226,8 +259,12 @@ def _step_warnings(track: Track, p: QualityParams) -> list[QualityWarning]:
         result.append(
             QualityWarning(
                 WarningCode.SOURCE_SEGMENT_GAP,
-                f"{int(segment_gap.sum())} source-segment boundary(ies) span more "
-                f"than {p.source_segment_gap_m:g} m; this distance is not counted.",
+                msg(
+                    "{n} source-segment boundary(ies) span more than {limit} m; "
+                    "this distance is not counted.",
+                    n=int(segment_gap.sum()),
+                    limit=f"{p.source_segment_gap_m:g}",
+                ),
                 _indices(segment_gap),
                 int(segment_gap.sum()),
             )

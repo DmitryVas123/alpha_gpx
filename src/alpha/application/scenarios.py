@@ -35,6 +35,7 @@ from alpha.domain.scenarios import (
     run_scenarios,
     scenario_inputs,
 )
+from alpha.domain.text import msg
 from alpha.domain.timing import cumulative_moving_s
 from alpha.domain.track import FloatArray, Track, TrackKind
 from alpha.modelling import BaselineParams, extrapolation
@@ -141,11 +142,17 @@ def estimate_personal(
     assumptions = dataclasses.replace(
         personal.assumptions, break_s=break_s, delay_s=delay_s
     )
-    notes = [
-        f"Personal speeds: model '{personal.model}', fitted on "
-        f"{personal.n_activities} activities on {personal.n_routes} routes "
-        f"(effort '{personal.effort}'); leave-one-route-out error median "
-        f"{personal.median_abs_error:.0%}."
+    notes: list[str] = [
+        msg(
+            "Personal speeds: model '{model}', fitted on {n_activities} "
+            "activities on {n_routes} routes (effort '{effort}'); "
+            "leave-one-route-out error median {median_abs_error}%.",
+            model=personal.model,
+            n_activities=personal.n_activities,
+            n_routes=personal.n_routes,
+            effort=personal.effort,
+            median_abs_error=f"{personal.median_abs_error * 100:.0f}",
+        )
     ]
     if personal.synthetic_data:
         notes.append(
@@ -154,9 +161,12 @@ def estimate_personal(
         )
     if speed_multipliers is not None and len(speed_multipliers) > 1:
         notes.append(
-            f"The range ({min(speed_multipliers):.3g}x to "
-            f"{max(speed_multipliers):.3g}x your speed) shows sensitivity to pace "
-            "only, not to delays or conditions."
+            msg(
+                "The range ({min}x to {max}x your speed) shows sensitivity to "
+                "pace only, not to delays or conditions.",
+                min=f"{min(speed_multipliers):.3g}",
+                max=f"{max(speed_multipliers):.3g}",
+            )
         )
     if speed_multipliers is None:
         notes.append(
@@ -184,17 +194,23 @@ def estimate_personal(
     warnings = []
     if check is not None and check.steeper_than_fitted:
         warnings.append(
-            "This route is steeper than every route the speeds were fitted on "
-            f"(climbing share {check.route_ratio:.2f} against at most "
-            f"{check.max_fitted_ratio:.2f}): the estimate extrapolates, and "
-            "errors are largest there."
+            msg(
+                "This route is steeper than every route the speeds were fitted "
+                "on (climbing share {route_ratio} against at most "
+                "{max_fitted_ratio}): the estimate extrapolates, and errors are "
+                "largest there.",
+                route_ratio=f"{check.route_ratio:.2f}",
+                max_fitted_ratio=f"{check.max_fitted_ratio:.2f}",
+            )
         )
     if check is not None and check.longer_than_fitted:
         warnings.append(
-            "This route is more than "
-            f"{check.length_factor:g} times as long as the longest fitted route "
-            "(at the reference speeds): a slower pace late in long hikes is not "
-            "in the model."
+            msg(
+                "This route is more than {length_factor} times as long as the "
+                "longest fitted route (at the reference speeds): a slower pace "
+                "late in long hikes is not in the model.",
+                length_factor=f"{check.length_factor:g}",
+            )
         )
     if warnings:
         result = dataclasses.replace(

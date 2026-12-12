@@ -15,6 +15,7 @@ from enum import StrEnum
 
 from alpha.domain.analysis import Analysis, TrackSummary
 from alpha.domain.heights import HeightParams, HeightProfile, height_profile
+from alpha.domain.text import msg
 
 DEFAULT_SPEED_MULTIPLIERS: tuple[float, ...] = (1.2, 1.0, 0.8)
 
@@ -40,10 +41,20 @@ class DinAssumptions:
     def __post_init__(self) -> None:
         for name in ("horizontal_speed_m_h", "ascent_rate_m_h", "descent_rate_m_h"):
             if not getattr(self, name) > 0:
-                raise ValueError(f"{name} must be > 0")
+                raise ValueError(
+                    msg(
+                        "{name} must be > 0",
+                        name=name,
+                    )
+                )
         for name in ("break_s", "delay_s"):
             if getattr(self, name) < 0:
-                raise ValueError(f"{name} must be >= 0")
+                raise ValueError(
+                    msg(
+                        "{name} must be >= 0",
+                        name=name,
+                    )
+                )
 
 
 # Published reference values of DIN 33466 (also used by the Alpine clubs). They
@@ -366,19 +377,30 @@ def _notes(
     ]
     if a.source is AssumptionSource.PRESET:
         notes.append(
-            f"'{a.label}' are published reference values for an average hiker on "
-            "marked trails, not personal values."
+            msg(
+                "'{label}' are published reference values for an average hiker "
+                "on marked trails, not personal values.",
+                label=a.label,
+            )
         )
     if a.source is AssumptionSource.FITTED:
         notes.append(
-            f"'{a.label}' are fitted from your own recorded activities; they "
-            "describe how you walked then, under those conditions and efforts."
+            msg(
+                "'{label}' are fitted from your own recorded activities; they "
+                "describe how you walked then, under those conditions and "
+                "efforts.",
+                label=a.label,
+            )
         )
     # Fitted assumptions explain their own range (the caller adds the note).
     if len(multipliers) > 1 and a.source is not AssumptionSource.FITTED:
         notes.append(
-            f"The range ({min(multipliers):.3g}x to {max(multipliers):.3g}x speed) "
-            "shows sensitivity to pace only, not to delays or conditions."
+            msg(
+                "The range ({min}x to {max}x speed) shows sensitivity to pace "
+                "only, not to delays or conditions.",
+                min=f"{min(multipliers):.3g}",
+                max=f"{max(multipliers):.3g}",
+            )
         )
     steep_m = sum(
         metres
@@ -387,9 +409,12 @@ def _notes(
     )
     if steep_m > 0:
         notes.append(
-            f"{steep_m / 1000:.2f} km of the route is steeper than 25 %. The method "
-            "uses only total distance, ascent, and descent, so steepness beyond that "
-            "is not modelled."
+            msg(
+                "{steep_m} km of the route is steeper than 25 %. The method uses "
+                "only total distance, ascent, and descent, so steepness beyond "
+                "that is not modelled.",
+                steep_m=f"{steep_m / 1000:.2f}",
+            )
         )
     if a.break_s == 0:
         notes.append("No breaks are included (break time 0).")
@@ -444,7 +469,12 @@ def parse_start_time(text: str) -> float:
         or not 0 <= int(hours) <= 23
         or not 0 <= int(minutes) <= 59
     ):
-        raise ValueError(f"start time must be HH:MM (00:00 to 23:59), not {text!r}")
+        raise ValueError(
+            msg(
+                "start time must be HH:MM (00:00 to 23:59), not {text}",
+                text=f"{text!r}",
+            )
+        )
     return int(hours) * 3600.0 + int(minutes) * 60.0
 
 

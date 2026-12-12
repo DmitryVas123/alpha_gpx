@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from alpha.domain.text import Text, listed, msg
 from alpha.explain.facts import FactSet, Provenance, Unit
 
 
@@ -26,7 +27,7 @@ class Statement:
 Draft = tuple[FactSet, tuple[Statement, ...]]
 
 # Shown after every explanation, outside anything a model writes.
-BOUNDARY = (
+BOUNDARY = msg(
     "ALPHA explains its own calculations only. Real hiking time also depends "
     "on things ALPHA does not know, such as the conditions on the day, and "
     "ALPHA does not judge whether a route is safe."
@@ -43,29 +44,29 @@ def _caveat(text: str) -> Statement:
 
 # ADR-024: where the personal speeds are least reliable. Fixed text, no
 # numbers (the numbers are in the report), never sent to a model.
-STEEPER_CAVEAT = (
+STEEPER_CAVEAT = msg(
     "This route is steeper than every route your speeds were fitted on, so "
     "the estimate extrapolates; if steep ground costs you time differently "
     "than DIN 33466 assumes, the error is largest here."
 )
-LONGER_CAVEAT = (
+LONGER_CAVEAT = msg(
     "This route is much longer than every route your speeds were fitted on; "
     "a slower pace late in a long hike is not part of the model."
 )
 TREND_CAVEATS = {
-    "steepness": (
+    "steepness": msg(
         "Across your routes, your speed factor changes with how steep the "
         "route is, so DIN 33466's way of combining distance and climbing may "
         "not describe you; estimates for routes unlike yours are less certain."
     ),
-    "length": (
+    "length": msg(
         "Across your routes, your speed factor changes with how long the route "
         "is, which a constant pace cannot describe; estimates for much shorter "
         "or longer routes are less certain."
     ),
 }
 
-SYNTHETIC_CAVEAT = (
+SYNTHETIC_CAVEAT = msg(
     "These speeds are fitted on generated test hikes, not on real recorded "
     "activities, so they describe no real person."
 )
@@ -77,45 +78,54 @@ SYNTHETIC_CAVEAT = (
 # Equipment). A value not listed here is left out: report text never becomes
 # explanation text. The notes are caveats only, so no model ever sees them.
 SEASON_WORDS = {
-    "winter": "winter",
-    "spring": "spring",
-    "summer": "summer",
-    "autumn": "autumn",
+    "winter": msg("winter"),
+    "spring": msg("spring"),
+    "summer": msg("summer"),
+    "autumn": msg("autumn"),
 }
 CONDITION_WORDS = {
-    "dry": "dry",
-    "wet": "wet",
-    "mud": "mud",
-    "snow": "snow",
-    "ice": "ice",
-    "hot": "hot",
-    "cold": "cold",
-    "windy": "windy",
+    "dry": msg("dry"),
+    "wet": msg("wet"),
+    "mud": msg("mud"),
+    "snow": msg("snow"),
+    "ice": msg("ice"),
+    "hot": msg("hot"),
+    "cold": msg("cold"),
+    "windy": msg("windy"),
 }
 EQUIPMENT_WORDS = {
-    "poles": "poles",
-    "heavy_boots": "heavy boots",
-    "trail_shoes": "trail shoes",
-    "traction": "microspikes or crampons",
-    "winter_gear": "winter gear",
+    "poles": msg("poles"),
+    "heavy_boots": msg("heavy boots"),
+    "trail_shoes": msg("trail shoes"),
+    "traction": msg("microspikes or crampons"),
+    "winter_gear": msg("winter gear"),
 }
 
 
-def _context_parts(context: dict[str, Any] | None) -> list[str]:
+def _context_parts(context: dict[str, Any] | None) -> list[Text]:
     """Parts such as "summer", "conditions wet, mud": known values only."""
     if not context:
         return []
     parts = []
     season = SEASON_WORDS.get(str(context.get("season")))
     if season:
-        parts.append(f"{season} (meteorological season of the start date)")
-    for label, words, values in (
-        ("conditions", CONDITION_WORDS, context.get("conditions")),
-        ("equipment", EQUIPMENT_WORDS, context.get("equipment")),
-    ):
-        known = [words[v] for v in values or () if v in words]
-        if known:
-            parts.append(f"{label} {', '.join(known)}")
+        parts.append(
+            msg("{season} (meteorological season of the start date)", season=season)
+        )
+    conditions = [
+        CONDITION_WORDS[v]
+        for v in context.get("conditions") or ()
+        if v in CONDITION_WORDS
+    ]
+    if conditions:
+        parts.append(msg("conditions {items}", items=listed(", ", conditions)))
+    equipment = [
+        EQUIPMENT_WORDS[v]
+        for v in context.get("equipment") or ()
+        if v in EQUIPMENT_WORDS
+    ]
+    if equipment:
+        parts.append(msg("equipment {items}", items=listed(", ", equipment)))
     return parts
 
 
@@ -124,10 +134,19 @@ def _context_caveat(context: dict[str, Any] | None) -> Statement | None:
     if not parts:
         return None
     noted = len(parts) > 1 or not parts[0].endswith("start date)")
+    if noted:
+        return _caveat(
+            msg(
+                "Context: {parts}. The conditions and equipment are your own "
+                "notes. ALPHA does not use them in the values above.",
+                parts=listed("; ", parts),
+            )
+        )
     return _caveat(
-        f"Context: {'; '.join(parts)}. "
-        + ("The conditions and equipment are your own notes. " if noted else "")
-        + "ALPHA does not use them in the values above."
+        msg(
+            "Context: {parts}. ALPHA does not use them in the values above.",
+            parts=listed("; ", parts),
+        )
     )
 
 
@@ -139,10 +158,13 @@ def _pair_context_caveat(context: dict[str, Any] | None) -> Statement | None:
     if not a and not b:
         return None
     return _caveat(
-        f"Context of B: {'; '.join(b) or 'no notes'}. "
-        f"Context of A: {'; '.join(a) or 'no notes'}. "
-        "ALPHA does not use the season or your notes in this comparison, so a "
-        "difference in them is not reflected in the values above."
+        msg(
+            "Context of B: {b}. Context of A: {a}. ALPHA does not use the season "
+            "or your notes in this comparison, so a difference in them is not "
+            "reflected in the values above.",
+            b=listed("; ", b) if b else msg("no notes"),
+            a=listed("; ", a) if a else msg("no notes"),
+        )
     )
 
 
@@ -172,15 +194,20 @@ def scenarios(report: dict[str, Any]) -> Draft:
         "speed.descent", "descent rate", a["descent_rate_m_h"], "m/h", _prov(a)
     )
     kind = {
-        "preset": "the DIN 33466 standard speeds for an average hiker",
-        "user": "the speeds you entered",
-        "fitted": "speeds fitted from your own activities",
+        "preset": msg("the DIN 33466 standard speeds for an average hiker"),
+        "user": msg("the speeds you entered"),
+        "fitted": msg("speeds fitted from your own activities"),
     }[a["source"]]
     out.append(
         _say(
-            f"The estimate uses the DIN 33466 method with {kind}: "
-            f"{f.show(h)} on the flat, {f.show(up)} uphill and {f.show(down)} "
-            f"downhill."
+            msg(
+                "The estimate uses the DIN 33466 method with {kind}: {h} on the "
+                "flat, {up} uphill and {down} downhill.",
+                kind=kind,
+                h=f.show(h),
+                up=f.show(up),
+                down=f.show(down),
+            )
             if h and up and down
             else "",
             "method",
@@ -222,10 +249,15 @@ def scenarios(report: dict[str, Any]) -> Draft:
         assert n and r and err
         out.append(
             _say(
-                f"These speeds come from {f.show(n)} of your activities on "
-                f"{f.show(r)} routes with {personal['effort']} effort; with one "
-                f"route left out, the prediction was typically off by "
-                f"{f.show(err)}.",
+                msg(
+                    "These speeds come from {n} of your activities on {r} routes "
+                    "with {effort} effort; with one route left out, the prediction "
+                    "was typically off by {err}.",
+                    n=f.show(n),
+                    r=f.show(r),
+                    effort=personal["effort"],
+                    err=f.show(err),
+                ),
                 n,
                 r,
                 err,
@@ -246,8 +278,12 @@ def scenarios(report: dict[str, Any]) -> Draft:
     if d and asc and desc:
         out.append(
             _say(
-                f"The route is {f.show(d)} long with {f.show(asc)} of ascent and "
-                f"{f.show(desc)} of descent.",
+                msg(
+                    "The route is {d} long with {asc} of ascent and {desc} of descent.",
+                    d=f.show(d),
+                    asc=f.show(asc),
+                    desc=f.show(desc),
+                ),
                 d,
                 asc,
                 desc,
@@ -274,16 +310,21 @@ def scenarios(report: dict[str, Any]) -> Draft:
     )
     if th and tv and tm:
         larger = (
-            "the climbing and descending part is larger"
+            msg("the climbing and descending part is larger")
             if b["vertical"] >= b["horizontal"]
-            else "the distance part is larger"
+            else msg("the distance part is larger")
         )
         out.append(
             _say(
-                f"At this pace the distance alone takes {f.show(th)} and the "
-                f"ascent and descent {f.show(tv)}. DIN 33466 counts the larger "
-                f"part fully and the smaller one by half, which gives "
-                f"{f.show(tm)} of moving time; {larger}.",
+                msg(
+                    "At this pace the distance alone takes {th} and the ascent and "
+                    "descent {tv}. DIN 33466 counts the larger part fully and the "
+                    "smaller one by half, which gives {tm} of moving time; {larger}.",
+                    th=f.show(th),
+                    tv=f.show(tv),
+                    tm=f.show(tm),
+                    larger=larger,
+                ),
                 th,
                 tv,
                 tm,
@@ -302,7 +343,11 @@ def scenarios(report: dict[str, Any]) -> Draft:
         assert tb and tt
         out.append(
             _say(
-                f"With {f.show(tb)} of breaks and delay the total is {f.show(tt)}.",
+                msg(
+                    "With {tb} of breaks and delay the total is {tt}.",
+                    tb=f.show(tb),
+                    tt=f.show(tt),
+                ),
                 tb,
                 tt,
             )
@@ -326,15 +371,21 @@ def scenarios(report: dict[str, Any]) -> Draft:
         )
         assert tf and ts
         meaning = (
-            "your own variation between hikes (the range a single new hike "
-            "fell into in 95 % of cases)"
+            msg(
+                "your own variation between hikes (the range a single new hike "
+                "fell into in 95 % of cases)"
+            )
             if personal
-            else "the same speeds made faster or slower by a fixed factor"
+            else msg("the same speeds made faster or slower by a fixed factor")
         )
         out.append(
             _say(
-                f"The range runs from {f.show(tf)} to {f.show(ts)}; it reflects "
-                f"{meaning}.",
+                msg(
+                    "The range runs from {tf} to {ts}; it reflects {meaning}.",
+                    tf=f.show(tf),
+                    ts=f.show(ts),
+                    meaning=meaning,
+                ),
                 tf,
                 ts,
             )
@@ -357,29 +408,42 @@ def scenarios(report: dict[str, Any]) -> Draft:
             "factor",
             "observed",
         )
-        who = "This activity" if o["relation"] == "same track" else "A linked activity"
-        text = (
-            f"{who} was recorded with {f.show(om) if om else 'an unknown'} moving time"
+        who = (
+            msg("This activity")
+            if o["relation"] == "same track"
+            else msg("A linked activity")
         )
+        moving = f.show(om) if om else msg("an unknown")
         if k:
             k_val = float(f[k].value)
             pace = (
-                "faster than"
+                msg("faster than")
                 if k_val > 1.02
-                else "slower than"
+                else msg("slower than")
                 if k_val < 0.98
-                else "about as fast as"
+                else msg("about as fast as")
             )
-            text += (
-                f", which is {pace} these speeds assume: the method matches it at "
-                f"a speed factor of {f.show(k)} on its own distance and climb"
+            text = msg(
+                "{who} was recorded with {moving} moving time, which is {pace} "
+                "these speeds assume: the method matches it at a speed factor of "
+                "{factor} on its own distance and climb.",
+                who=who,
+                moving=moving,
+                pace=pace,
+                factor=f.show(k),
             )
-        out.append(_say(text + ".", om, k))
+        else:
+            text = msg(
+                "{who} was recorded with {moving} moving time.", who=who, moving=moving
+            )
+        out.append(_say(text, om, k))
     if any("part of the fit" in n for n in report["uncertainty_notes"]):
         out.append(
             _caveat(
-                "This activity is itself one of the activities the speeds were "
-                "fitted on, so the comparison is not an independent check."
+                msg(
+                    "This activity is itself one of the activities the speeds were "
+                    "fitted on, so the comparison is not an independent check.",
+                )
             )
         )
     return f, tuple(s for s in out if s.text)
@@ -422,24 +486,34 @@ def elevation(report: dict[str, Any]) -> Draft:
             "calculated",
         )
         assert dd
-        side = "more" if diff > 0 else "less"
-        text = (
-            f"Your recording gives {f.show(ar)} of ascent, the "
-            f"{series['dataset_name']} model {f.show(ad)}: {f.show(dd)} {side}."
+        side = msg("more") if diff > 0 else msg("less")
+        text = msg(
+            "Your recording gives {ar} of ascent, the {dataset_name} model {ad}: "
+            "{dd} {side}.",
+            ar=f.show(ar),
+            dataset_name=series["dataset_name"],
+            ad=f.show(ad),
+            dd=f.show(dd),
+            side=side,
         )
         out.append(_say(text, ar, ad, dd, name, "dem.kind"))
         if series["surface"] == "surface" and diff > 0:
             out.append(
                 _caveat(
-                    "This is a surface model, which follows treetops and roofs, "
-                    "so in forest it tends to add ascent that is not on the ground."
+                    msg(
+                        "This is a surface model, which follows treetops and roofs, so "
+                        "in forest it tends to add ascent that is not on the ground.",
+                    )
                 )
             )
     elif ar:
         out.append(
             _say(
-                "The model does not cover the whole track, so it gives no ascent "
-                f"to compare with your {f.show(ar)}.",
+                msg(
+                    "The model does not cover the whole track, so it gives no ascent "
+                    "to compare with your {ar}.",
+                    ar=f.show(ar),
+                ),
                 ar,
             )
         )
@@ -460,8 +534,12 @@ def elevation(report: dict[str, Any]) -> Draft:
     if med and sd:
         out.append(
             _say(
-                f"Along the track your recorded height differs from the model by "
-                f"{f.show(med)} on median, with a spread of {f.show(sd)}.",
+                msg(
+                    "Along the track your recorded height differs from the model by "
+                    "{med} on median, with a spread of {sd}.",
+                    med=f.show(med),
+                    sd=f.show(sd),
+                ),
                 med,
                 sd,
             )
@@ -484,9 +562,14 @@ def elevation(report: dict[str, Any]) -> Draft:
         if warned:
             out.append(
                 _say(
-                    f"The difference changes along the way: smoothed over a few "
-                    f"hundred metres it moves from {f.show(st)} at the start to "
-                    f"{f.show(en)} at the end, a range of {f.show(rng)}.",
+                    msg(
+                        "The difference changes along the way: smoothed over a few "
+                        "hundred metres it moves from {st} at the start to {en} at the "
+                        "end, a range of {rng}.",
+                        st=f.show(st),
+                        en=f.show(en),
+                        rng=f.show(rng),
+                    ),
                     st,
                     en,
                     rng,
@@ -494,15 +577,20 @@ def elevation(report: dict[str, Any]) -> Draft:
             )
             out.append(
                 _caveat(
-                    "That pattern looks like drift of the recorded (barometric) "
-                    "height, so ascent from the recording is affected."
+                    msg(
+                        "That pattern looks like drift of the recorded (barometric) "
+                        "height, so ascent from the recording is affected.",
+                    )
                 )
             )
         else:
             out.append(
                 _say(
-                    f"The smoothed difference stays within a range of "
-                    f"{f.show(rng)}, so there is no sign of drift.",
+                    msg(
+                        "The smoothed difference stays within a range of {rng}, "
+                        "so there is no sign of drift.",
+                        rng=f.show(rng),
+                    ),
                     rng,
                 )
             )
@@ -528,9 +616,14 @@ def elevation(report: dict[str, Any]) -> Draft:
         assert sm and s90 and sx
         out.append(
             _say(
-                f"The ground around the track has a median slope of {f.show(sm)}; "
-                f"90 % of the distance is below {f.show(s90)}, and the steepest "
-                f"point reaches {f.show(sx)}.",
+                msg(
+                    "The ground around the track has a median slope of {sm}; 90 % of "
+                    "the distance is below {s90}, and the steepest point reaches "
+                    "{sx}.",
+                    sm=f.show(sm),
+                    s90=f.show(s90),
+                    sx=f.show(sx),
+                ),
                 sm,
                 s90,
                 sx,
@@ -538,8 +631,10 @@ def elevation(report: dict[str, Any]) -> Draft:
         )
         out.append(
             _caveat(
-                "Terrain slope describes the ground beside the path, not the "
-                "steepness of the path itself, and it is not a hazard rating."
+                msg(
+                    "Terrain slope describes the ground beside the path, not the "
+                    "steepness of the path itself, and it is not a hazard rating.",
+                )
             )
         )
     return f, tuple(out)
@@ -565,13 +660,18 @@ def baseline(report: dict[str, Any]) -> Draft:
     assert na is not None and nr is not None
     # Activities without an effort count as normal (EFFORT_SELECTIONS).
     efforts = {
-        "normal": "normal effort or no effort set",
-        "all": "any effort",
-    }.get(eff["fitted_on"], f"{eff['fitted_on']} effort")
+        "normal": msg("normal effort or no effort set"),
+        "all": msg("any effort"),
+    }.get(eff["fitted_on"]) or msg("{effort} effort", effort=eff["fitted_on"])
     out.append(
         _say(
-            f"Your personal speeds are fitted on {f.show(na)} activities from "
-            f"{f.show(nr)} different routes with {efforts}.",
+            msg(
+                "Your personal speeds are fitted on {na} activities from {nr} "
+                "different routes with {efforts}.",
+                na=f.show(na),
+                nr=f.show(nr),
+                efforts=efforts,
+            ),
             na,
             nr,
             "effort.fitted_on",
@@ -588,8 +688,11 @@ def baseline(report: dict[str, Any]) -> Draft:
     if one["speed_multiplier"] is None:
         out.append(
             _say(
-                f"That is not enough yet for even the simplest model, which "
-                f"needs {f.show(need1 or '')} routes.",
+                msg(
+                    "That is not enough yet for even the simplest model, which needs "
+                    "{need1} routes.",
+                    need1=f.show(need1 or ""),
+                ),
                 need1,
             )
         )
@@ -618,11 +721,16 @@ def baseline(report: dict[str, Any]) -> Draft:
         assert k and klo and khi and e1
         out.append(
             _say(
-                f"Model 1 gives you a speed factor of {f.show(k)} against the DIN "
-                "standard hiker (x1.00 is the DIN average). "
-                f"A single new hike may land anywhere between {f.show(klo)} and "
-                f"{f.show(khi)}; with one route left out, the predicted moving "
-                f"time was typically off by {f.show(e1)}.",
+                msg(
+                    "Model 1 gives you a speed factor of {k} against the DIN "
+                    "standard hiker (x1.00 is the DIN average). A single new hike "
+                    "may land anywhere between {klo} and {khi}; with one route left "
+                    "out, the predicted moving time was typically off by {e1}.",
+                    k=f.show(k),
+                    klo=f.show(klo),
+                    khi=f.show(khi),
+                    e1=f.show(e1),
+                ),
                 k,
                 klo,
                 khi,
@@ -635,8 +743,11 @@ def baseline(report: dict[str, Any]) -> Draft:
     if two["horizontal_factor"] is None:
         out.append(
             _say(
-                "Model 2, which separates flat speed from ascent and descent "
-                f"speed, is not fitted yet: {two['reason']}.",
+                msg(
+                    "Model 2, which separates flat speed from ascent and descent "
+                    "speed, is not fitted yet: {reason}.",
+                    reason=two["reason"],
+                ),
                 need2,
             )
         )
@@ -665,9 +776,13 @@ def baseline(report: dict[str, Any]) -> Draft:
         assert kh and kv and e2
         out.append(
             _say(
-                f"Model 2 separates the two: {f.show(kh)} on the flat and "
-                f"{f.show(kv)} for ascent and descent, with a typical error of "
-                f"{f.show(e2)}.",
+                msg(
+                    "Model 2 separates the two: {kh} on the flat and {kv} for ascent "
+                    "and descent, with a typical error of {e2}.",
+                    kh=f.show(kh),
+                    kv=f.show(kv),
+                    e2=f.show(e2),
+                ),
                 kh,
                 kv,
                 e2,
@@ -690,13 +805,18 @@ def baseline(report: dict[str, Any]) -> Draft:
         )
         assert gk and gn
         who = (
-            "Activities without an effort note"
+            msg("Activities without an effort note")
             if g["effort"] == "not stated"
-            else f"Activities you marked as {g['effort']}"
+            else msg("Activities you marked as {effort}", effort=g["effort"])
         )
         out.append(
             _say(
-                f"{who} ({f.show(gn)}) averaged a speed factor of {f.show(gk)}.",
+                msg(
+                    "{who} ({gn}) averaged a speed factor of {gk}.",
+                    who=who,
+                    gn=f.show(gn),
+                    gk=f.show(gk),
+                ),
                 gk,
                 gn,
             )
@@ -704,8 +824,10 @@ def baseline(report: dict[str, Any]) -> Draft:
     if eff["observed_by_effort"] and len(eff["observed_by_effort"]) > 1:
         out.append(
             _caveat(
-                "These averages compare efforts on different routes, so terrain "
-                "may explain part of the difference."
+                msg(
+                    "These averages compare efforts on different routes, so terrain "
+                    "may explain part of the difference.",
+                )
             )
         )
     return f, tuple(out)
@@ -716,22 +838,28 @@ def baseline(report: dict[str, Any]) -> Draft:
 # Gradient bands (DATA_MODEL.md §5.6) in words. Numbers here are the band
 # limits, part of the template's own wording.
 _BANDS = {
-    "< -25": "downhill steeper than 25 %",
-    "-25..-15": "downhill between 15 and 25 %",
-    "-15..-5": "downhill between 5 and 15 %",
-    "-5..5": "nearly level ground (under 5 %)",
-    "5..15": "uphill between 5 and 15 %",
-    "15..25": "uphill between 15 and 25 %",
-    "25..40": "uphill between 25 and 40 %",
-    ">= 40": "uphill steeper than 40 %",
+    "< -25": msg("downhill steeper than 25 %"),
+    "-25..-15": msg("downhill between 15 and 25 %"),
+    "-15..-5": msg("downhill between 5 and 15 %"),
+    "-5..5": msg("nearly level ground (under 5 %)"),
+    "5..15": msg("uphill between 5 and 15 %"),
+    "15..25": msg("uphill between 15 and 25 %"),
+    "25..40": msg("uphill between 25 and 40 %"),
+    ">= 40": msg("uphill steeper than 40 %"),
 }
 
 # metric -> (key, words, unit, (word if B is more, if B is less))
 _METRICS: tuple[tuple[str, str, str, Unit, tuple[str, str]], ...] = (
-    ("distance_m", "distance", "distance", "km", ("longer", "shorter")),
-    ("ascent_m", "ascent", "ascent", "m", ("more", "less")),
-    ("descent_m", "descent", "descent", "m", ("more", "less")),
-    ("max_elevation_m", "highest", "highest point", "m", ("higher", "lower")),
+    ("distance_m", "distance", msg("distance"), "km", (msg("longer"), msg("shorter"))),
+    ("ascent_m", "ascent", msg("ascent"), "m", (msg("more"), msg("less"))),
+    ("descent_m", "descent", msg("descent"), "m", (msg("more"), msg("less"))),
+    (
+        "max_elevation_m",
+        "highest",
+        msg("highest point"),
+        "m",
+        (msg("higher"), msg("lower")),
+    ),
 )
 
 
@@ -745,8 +873,11 @@ def comparison(report: dict[str, Any]) -> Draft:
     tb = f.add("b.track", "track B", f"#{report['b']['id']}", "text", "label")
     out.append(
         _say(
-            f"This compares track B ({f.show(tb or '')}) against track A "
-            f"({f.show(ta or '')}).",
+            msg(
+                "This compares track B ({tb}) against track A ({ta}).",
+                tb=f.show(tb or ""),
+                ta=f.show(ta or ""),
+            ),
             ta,
             tb,
         )
@@ -762,7 +893,16 @@ def comparison(report: dict[str, Any]) -> Draft:
         delta = float(m["b"]) - float(m["a"])
         if f[a].display() == f[b].display():
             out.append(
-                _say(f"Both have the same {words}: B {f.show(b)}, A {f.show(a)}.", a, b)
+                _say(
+                    msg(
+                        "Both have the same {words}: B {b}, A {a}.",
+                        words=words,
+                        b=f.show(b),
+                        a=f.show(a),
+                    ),
+                    a,
+                    b,
+                )
             )
             continue
         word = up if delta > 0 else down
@@ -771,17 +911,34 @@ def comparison(report: dict[str, Any]) -> Draft:
         )
         w = f.add(f"dir.{key}", f"B against A in {words}", word, "text", "label")
         assert d and w
+        sd, sb, sa = f.show(d), f.show(b), f.show(a)
         if key == "distance":
-            text = f"B is {f.show(d)} {word} than A: B {f.show(b)}, A {f.show(a)}."
+            text = msg(
+                "B is {d} {word} than A: B {b}, A {a}.", d=sd, word=word, b=sb, a=sa
+            )
         elif key == "highest":
-            text = (
-                f"The highest point of B is {f.show(d)} {word} than that of A: "
-                f"B {f.show(b)}, A {f.show(a)}."
+            text = msg(
+                "The highest point of B is {d} {word} than that of A: B {b}, A {a}.",
+                d=sd,
+                word=word,
+                b=sb,
+                a=sa,
+            )
+        elif key == "ascent":
+            text = msg(
+                "B has {d} {word} ascent than A: B {b} of ascent, A {a}.",
+                d=sd,
+                word=word,
+                b=sb,
+                a=sa,
             )
         else:
-            text = (
-                f"B has {f.show(d)} {word} {words} than A: B {f.show(b)} of "
-                f"{words}, A {f.show(a)}."
+            text = msg(
+                "B has {d} {word} descent than A: B {b} of descent, A {a}.",
+                d=sd,
+                word=word,
+                b=sb,
+                a=sa,
             )
         out.append(_say(text, d, w, b, a))
 
@@ -794,7 +951,17 @@ def comparison(report: dict[str, Any]) -> Draft:
             "b.moving", "moving time of track B", moving["b"], "duration", "observed"
         )
         assert a and b
-        out.append(_say(f"Recorded moving time: B {f.show(b)}, A {f.show(a)}.", b, a))
+        out.append(
+            _say(
+                msg(
+                    "Recorded moving time: B {b}, A {a}.",
+                    b=f.show(b),
+                    a=f.show(a),
+                ),
+                b,
+                a,
+            )
+        )
 
     bands = [
         g for g in report["gradient_bands_m"] if g["material"] and g["band"] in _BANDS
@@ -811,14 +978,20 @@ def comparison(report: dict[str, Any]) -> Draft:
         d = f.add(
             "diff.band", "difference in that band", abs(g["delta"]), "km", "calculated"
         )
-        word = "more" if g["delta"] > 0 else "less"
+        word = msg("more") if g["delta"] > 0 else msg("less")
         w = f.add("dir.band", "B against A in that band", word, "text", "label")
         assert label and a and b and d and w
         out.append(
             _say(
-                f"The largest difference by gradient is on {_BANDS[g['band']]}: "
-                f"B has {f.show(d)} {word} of it than A, B {f.show(b)}, "
-                f"A {f.show(a)}.",
+                msg(
+                    "The largest difference by gradient is on {band}: B has {d} "
+                    "{word} of it than A, B {b}, A {a}.",
+                    band=_BANDS[g["band"]],
+                    d=f.show(d),
+                    word=word,
+                    b=f.show(b),
+                    a=f.show(a),
+                ),
                 label,
                 d,
                 w,
@@ -846,7 +1019,11 @@ def comparison(report: dict[str, Any]) -> Draft:
         assert a and b
         out.append(
             _say(
-                f"The steepest climb section averages B {f.show(b)}, A {f.show(a)}.",
+                msg(
+                    "The steepest climb section averages B {b}, A {a}.",
+                    b=f.show(b),
+                    a=f.show(a),
+                ),
                 b,
                 a,
             )
@@ -881,17 +1058,27 @@ def _path_comparison(f: FactSet, paths: dict[str, Any]) -> list[Statement]:
     if on.get("a") and on.get("b"):
         out.append(
             _say(
-                f"On ways mapped in OpenStreetMap: B {f.show(on['b'] or '')}, "
-                f"A {f.show(on['a'] or '')} of the whole length.",
+                msg(
+                    "On ways mapped in OpenStreetMap: B {b}, A {a} of the whole "
+                    "length.",
+                    b=f.show(on["b"] or ""),
+                    a=f.show(on["a"] or ""),
+                ),
                 on["b"],
                 on["a"],
             )
         )
     for rows, words, fallback, title, prefix in (
-        (paths["by_category"], PATH_WORDS, "other", "By type of way", "type"),
-        (paths["by_surface_group"], SURFACE_WORDS, "unknown", "By surface", "surface"),
+        (paths["by_category"], PATH_WORDS, "other", msg("By type of way"), "type"),
+        (
+            paths["by_surface_group"],
+            SURFACE_WORDS,
+            "unknown",
+            msg("By surface"),
+            "surface",
+        ),
     ):
-        parts: list[str] = []
+        parts: list[Text] = []
         keys: list[str] = []
         for r in rows:
             word, term = words.get(r["key"], words[fallback])
@@ -912,12 +1099,18 @@ def _path_comparison(f: FactSet, paths: dict[str, Any]) -> list[Statement]:
                 term=term,
             )
             if a and b:
-                parts.append(f"{word} B {f.show(b)}, A {f.show(a)}")
+                parts.append(
+                    msg("{word} B {b}, A {a}", word=word, b=f.show(b), a=f.show(a))
+                )
                 keys += [b, a]
         if parts:
             out.append(
                 _say(
-                    f"{title} (share of the whole length): " + "; ".join(parts) + ".",
+                    msg(
+                        "{title} (share of the whole length): {parts}.",
+                        title=title,
+                        parts=listed("; ", parts),
+                    ),
                     *keys,
                 )
             )
@@ -931,32 +1124,32 @@ def _path_comparison(f: FactSet, paths: dict[str, Any]) -> list[Statement]:
 # it in English and German, for guards.term_problems).
 PATH_WORDS: dict[str, tuple[str, str]] = {
     "path": (
-        "footpaths",
+        msg("footpaths"),
         r"foot ?paths?|paths?|trails?|Fu(?:ß|ss)wege?n?|Pfade?n?|Wanderwege?n?",
     ),
     # OSM's highway=track. Not the bare word "track": that names the GPX
     # tracks themselves ("track B 12 %"), so it would mislead term_problems.
     "track": (
-        "forest roads",
+        msg("forest roads"),
         r"forest roads?|forest tracks?|farm tracks?|Forstwege?n?|Fahrwege?n?|"
         r"Wirtschaftswege?n?|Feldwege?n?|Waldwege?n?|Schotterwege?n?",
     ),
-    "road": ("roads", r"roads?|streets?|Stra(?:ß|ss)en?"),
-    "steps": ("steps", r"steps|stairs|Stufen|Treppen?"),
-    "cycleway": ("cycle ways", r"cycle ?ways?|Radwege?n?"),
-    "other": ("other ways", r"other ways?|andere Wege?n?|sonstige Wege?n?"),
+    "road": (msg("roads"), r"roads?|streets?|Stra(?:ß|ss)en?"),
+    "steps": (msg("steps"), r"steps|stairs|Stufen|Treppen?"),
+    "cycleway": (msg("cycle ways"), r"cycle ?ways?|Radwege?n?"),
+    "other": (msg("other ways"), r"other ways?|andere Wege?n?|sonstige Wege?n?"),
 }
 SURFACE_WORDS: dict[str, tuple[str, str]] = {
-    "paved": ("paved", r"paved|befestigt\w*|asphalt\w*"),
-    "unpaved": ("unpaved", r"unpaved|unbefestigt\w*"),
+    "paved": (msg("paved"), r"paved|befestigt\w*|asphalt\w*"),
+    "unpaved": (msg("unpaved"), r"unpaved|unbefestigt\w*"),
     "unknown": (
-        "no surface mapped",
+        msg("no surface mapped"),
         r"no surface(?: mapped)?|unknown|unbekannt\w*|"
         r"(?:ohne|keine) (?:Angabe\w*(?: zur Oberfl(?:ä|ae)che)?|Oberfl(?:ä|ae)che\w*|"
         r"Belag\w*)",
     ),
 }
-PATHS_CAVEAT = (
+PATHS_CAVEAT = msg(
     "This is what OpenStreetMap contributors have mapped, which can be "
     "incomplete or out of date. Path type and surface describe the way; they "
     "are not a rating of how hard or how safe it is."
@@ -974,8 +1167,11 @@ def paths(report: dict[str, Any]) -> Draft:
     assert tot and on
     out.append(
         _say(
-            f"Of the track's {f.show(tot)}, {f.show(on)} follow ways mapped in "
-            "OpenStreetMap.",
+            msg(
+                "Of the track's {tot}, {on} follow ways mapped in OpenStreetMap.",
+                tot=f.show(tot),
+                on=f.show(on),
+            ),
             tot,
             on,
         )
@@ -998,8 +1194,12 @@ def paths(report: dict[str, Any]) -> Draft:
         assert off and limit
         out.append(
             _say(
-                f"For {f.show(off)}, no mapped way lies within {f.show(limit)} of "
-                "the track: off-trail, or a way missing from the map.",
+                msg(
+                    "For {off}, no mapped way lies within {limit} of the track: "
+                    "off-trail, or a way missing from the map.",
+                    off=f.show(off),
+                    limit=f.show(limit),
+                ),
                 off,
                 limit,
             )
@@ -1014,7 +1214,13 @@ def paths(report: dict[str, Any]) -> Draft:
         )
         assert outside
         out.append(
-            _say(f"{f.show(outside)} lie outside the map data that was read.", outside)
+            _say(
+                msg(
+                    "{outside} lie outside the map data that was read.",
+                    outside=f.show(outside),
+                ),
+                outside,
+            )
         )
 
     types = []
@@ -1033,9 +1239,16 @@ def paths(report: dict[str, Any]) -> Draft:
     if types:
         out.append(
             _say(
-                "By type of way: "
-                + ", ".join(f"{word} {f.show(k)}" for word, k in types)
-                + ".",
+                msg(
+                    "By type of way: {items}.",
+                    items=listed(
+                        ", ",
+                        (
+                            msg("{word} {value}", word=w, value=f.show(k))
+                            for w, k in types
+                        ),
+                    ),
+                ),
                 *(k for _, k in types),
             )
         )
@@ -1055,9 +1268,16 @@ def paths(report: dict[str, Any]) -> Draft:
     if surfaces:
         out.append(
             _say(
-                "By surface: "
-                + ", ".join(f"{word} {f.show(k)}" for word, k in surfaces)
-                + ".",
+                msg(
+                    "By surface: {items}.",
+                    items=listed(
+                        ", ",
+                        (
+                            msg("{word} {value}", word=w, value=f.show(k))
+                            for w, k in surfaces
+                        ),
+                    ),
+                ),
                 *(k for _, k in surfaces),
             )
         )
@@ -1095,8 +1315,14 @@ def paths(report: dict[str, Any]) -> Draft:
         assert start and end and main
         out.append(
             _say(
-                f"The longest climb, from {f.show(start)} to {f.show(end)} along "
-                f"the track, is mostly on {word} ({f.show(main)}).",
+                msg(
+                    "The longest climb, from {start} to {end} along the track, is "
+                    "mostly on {word} ({main}).",
+                    start=f.show(start),
+                    end=f.show(end),
+                    word=word,
+                    main=f.show(main),
+                ),
                 start,
                 end,
                 main,
@@ -1108,7 +1334,7 @@ def paths(report: dict[str, Any]) -> Draft:
 
 # --- one track's analysis (alpha show ID) ---------------------------------------
 
-_KIND_NOUN = {"planned": "planned route", "activity": "activity"}
+_KIND_NOUN = {"planned": msg("planned route"), "activity": msg("activity")}
 STEEP_PERCENT = 25  # template wording: "steeper than 25 %", a band limit (§5.6)
 
 
@@ -1121,11 +1347,22 @@ def track(report: dict[str, Any]) -> Draft:
     out: list[Statement] = []
     s = {k: v["value"] for k, v in report["summary"].items()}
     kind = report["track"]["kind"]["value"]
-    noun = _KIND_NOUN.get(kind, "track")
+    noun = _KIND_NOUN.get(kind) or msg("GPX track")
     ref = f.add("track.id", "the track", f"#{report['stored']['id']}", "text", "label")
     dist = f.add("route.distance", "distance", s["distance_m"], "km", "calculated")
     assert ref and dist
-    out.append(_say(f"This {noun} ({f.show(ref)}) is {f.show(dist)} long.", ref, dist))
+    out.append(
+        _say(
+            msg(
+                "This {noun} ({ref}) is {dist} long.",
+                noun=noun,
+                ref=f.show(ref),
+                dist=f.show(dist),
+            ),
+            ref,
+            dist,
+        )
+    )
 
     up = f.add("route.ascent", "ascent", s["ascent_m"], "m", "calculated")
     down = f.add("route.descent", "descent", s["descent_m"], "m", "calculated")
@@ -1136,26 +1373,38 @@ def track(report: dict[str, Any]) -> Draft:
     if up and down:
         out.append(
             _say(
-                f"It has {f.show(up)} of ascent and {f.show(down)} of descent.",
+                msg(
+                    "It has {up} of ascent and {down} of descent.",
+                    up=f.show(up),
+                    down=f.show(down),
+                ),
                 up,
                 down,
             )
         )
     else:
         out.append(
-            _say("It has no usable elevation, so ascent and descent are unknown.")
+            _say(
+                msg(
+                    "It has no usable elevation, so ascent and descent are unknown.",
+                )
+            )
         )
     if low and high:
         out.append(
             _say(
-                f"The lowest point is at {f.show(low)}, the highest at {f.show(high)}.",
+                msg(
+                    "The lowest point is at {low}, the highest at {high}.",
+                    low=f.show(low),
+                    high=f.show(high),
+                ),
                 low,
                 high,
             )
         )
 
     if kind == "planned":
-        out.append(_say("A planned route has no recorded times."))
+        out.append(_say(msg("A planned route has no recorded times.")))
     elif s["elapsed_time_s"] is not None and s["moving_time_s"] is not None:
         total = f.add(
             "track.elapsed", "elapsed time", s["elapsed_time_s"], "duration", "observed"
@@ -1170,15 +1419,42 @@ def track(report: dict[str, Any]) -> Draft:
             "track.stops", "number of stops", s["stop_count"], "count", "observed"
         )
         assert total and moving
-        text = f"Recorded: {f.show(total)} in total, of which {f.show(moving)} moving"
         keys = [total, moving]
-        if stopped:
-            text += f" and {f.show(stopped)} stopped"
+        if stopped and stops and s["stop_count"] == 1:
+            keys += [stopped, stops]
+            text = msg(
+                "Recorded: {total} in total, of which {moving} moving and "
+                "{stopped} stopped (1 stop).",
+                total=f.show(total),
+                moving=f.show(moving),
+                stopped=f.show(stopped),
+            )
+        elif stopped and stops:
+            keys += [stopped, stops]
+            text = msg(
+                "Recorded: {total} in total, of which {moving} moving and "
+                "{stopped} stopped ({stops} stops).",
+                total=f.show(total),
+                moving=f.show(moving),
+                stopped=f.show(stopped),
+                stops=f.show(stops),
+            )
+        elif stopped:
             keys.append(stopped)
-            if stops:
-                text += f" ({f.show(stops)} stop{'' if s['stop_count'] == 1 else 's'})"
-                keys.append(stops)
-        out.append(_say(text + ".", *keys))
+            text = msg(
+                "Recorded: {total} in total, of which {moving} moving and "
+                "{stopped} stopped.",
+                total=f.show(total),
+                moving=f.show(moving),
+                stopped=f.show(stopped),
+            )
+        else:
+            text = msg(
+                "Recorded: {total} in total, of which {moving} moving.",
+                total=f.show(total),
+                moving=f.show(moving),
+            )
+        out.append(_say(text, *keys))
 
     bands = report["gradient_distribution_m"]
     known = {b: m for b, m in bands.items() if b in _BANDS and m}
@@ -1191,8 +1467,11 @@ def track(report: dict[str, Any]) -> Draft:
         assert label and most
         out.append(
             _say(
-                f"By gradient, the largest part of the distance is {_BANDS[band]}: "
-                f"{f.show(most)}.",
+                msg(
+                    "By gradient, the largest part of the distance is {band}: {most}.",
+                    band=_BANDS[band],
+                    most=f.show(most),
+                ),
                 label,
                 most,
             )
@@ -1217,8 +1496,13 @@ def track(report: dict[str, Any]) -> Draft:
             assert k_up and k_down
             out.append(
                 _say(
-                    f"Steeper than {STEEP_PERCENT} %: {f.show(k_up)} uphill, "
-                    f"{f.show(k_down)} downhill.",
+                    msg(
+                        "Steeper than {STEEP_PERCENT} %: {k_up} uphill, {k_down} "
+                        "downhill.",
+                        STEEP_PERCENT=STEEP_PERCENT,
+                        k_up=f.show(k_up),
+                        k_down=f.show(k_down),
+                    ),
                     k_up,
                     k_down,
                 )
@@ -1272,16 +1556,26 @@ def track(report: dict[str, Any]) -> Draft:
         assert count and start and end and gain and mean and steepest
         out.append(
             _say(
-                f"ALPHA finds {f.show(count)} uphill climb section"
-                f"{'' if len(climbs) == 1 else 's'}.",
+                msg("ALPHA finds 1 uphill climb section.")
+                if len(climbs) == 1
+                else msg(
+                    "ALPHA finds {count} uphill climb sections.", count=f.show(count)
+                ),
                 count,
             )
         )
         out.append(
             _say(
-                f"The largest climb runs from {f.show(start)} to {f.show(end)} "
-                f"along the track and gains {f.show(gain)}, on average "
-                f"{f.show(mean)}, at most {f.show(steepest)} over 50 m.",
+                msg(
+                    "The largest climb runs from {start} to {end} along the track "
+                    "and gains {gain}, on average {mean}, at most {steepest} over 50 "
+                    "m.",
+                    start=f.show(start),
+                    end=f.show(end),
+                    gain=f.show(gain),
+                    mean=f.show(mean),
+                    steepest=f.show(steepest),
+                ),
                 start,
                 end,
                 gain,
@@ -1294,15 +1588,20 @@ def track(report: dict[str, Any]) -> Draft:
     if series.get("source") == "dem":
         out.append(
             _caveat(
-                f"Elevation from the DEM {series['dataset_name']}. "
-                f"{series['attribution']}"
+                msg(
+                    "Elevation from the DEM {dataset_name}. {attribution}",
+                    dataset_name=series["dataset_name"],
+                    attribution=series["attribution"],
+                )
             )
         )
     else:
         out.append(
             _caveat(
-                "Elevation as recorded in the GPX file: ascent and descent depend "
-                "on the device and on ALPHA's ascent threshold."
+                msg(
+                    "Elevation as recorded in the GPX file: ascent and descent "
+                    "depend on the device and on ALPHA's ascent threshold.",
+                )
             )
         )
     # ALPHA's own warnings about this track, shown verbatim.

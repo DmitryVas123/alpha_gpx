@@ -30,6 +30,7 @@ from alpha.domain.scenarios import (
     ScenarioInputs,
     din33466_breakdown,
 )
+from alpha.domain.text import msg
 from alpha.domain.track import Effort
 
 # Effort selections for fitting. Untagged activities count as normal.
@@ -102,7 +103,12 @@ class BaselineParams:
 
     def __post_init__(self) -> None:
         if self.effort not in EFFORT_SELECTIONS:
-            raise ValueError(f"effort must be one of {', '.join(EFFORT_SELECTIONS)}")
+            raise ValueError(
+                msg(
+                    "effort must be one of {items}",
+                    items=f"{', '.join(EFFORT_SELECTIONS)}",
+                )
+            )
         if self.min_groups < 2 or self.split_min_groups < 3:
             raise ValueError(
                 "min_groups must be >= 2 and split_min_groups >= 3 "
@@ -247,8 +253,14 @@ def fit_speed_multiplier(
             ascent_rate_m_h=ref.ascent_rate_m_h * k,
             descent_rate_m_h=ref.descent_rate_m_h * k,
             source=AssumptionSource.FITTED,
-            label=f"personal multiplier x{k:.2f} on {ref.label or 'reference'} "
-            f"({len(samples)} activities, {n_groups} routes)",
+            label=msg(
+                "personal multiplier x{k} on {label} ({n} activities, {n_groups} "
+                "routes)",
+                k=f"{k:.2f}",
+                label=f"{ref.label or 'reference'}",
+                n=f"{len(samples)}",
+                n_groups=n_groups,
+            ),
         ),
     )
 

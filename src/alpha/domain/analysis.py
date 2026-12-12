@@ -21,6 +21,7 @@ from alpha.domain.quality import (
     WarningCode,
     check_track,
 )
+from alpha.domain.text import msg
 from alpha.domain.timing import time_metrics
 from alpha.domain.track import ElevationSource, Track
 
@@ -43,8 +44,13 @@ def dem_dataset_of(elevation: str) -> str | None:
     if elevation.startswith(DEM_PREFIX) and len(elevation) > len(DEM_PREFIX):
         return elevation[len(DEM_PREFIX) :]
     raise ValueError(
-        f"elevation must be '{ELEVATION_RECORDED}' or '{DEM_PREFIX}<dataset>', "
-        f"not {elevation!r}"
+        msg(
+            "elevation must be '{ELEVATION_RECORDED}' or "
+            "'{DEM_PREFIX}<dataset>', not {elevation}",
+            ELEVATION_RECORDED=ELEVATION_RECORDED,
+            DEM_PREFIX=DEM_PREFIX,
+            elevation=f"{elevation!r}",
+        )
     )
 
 
@@ -75,7 +81,12 @@ class AnalysisParams:
         )
         for name in positive:
             if getattr(self, name) <= 0:
-                raise ValueError(f"{name} must be > 0")
+                raise ValueError(
+                    msg(
+                        "{name} must be > 0",
+                        name=name,
+                    )
+                )
         non_negative = (
             "ascent_threshold_m",
             "gradient_outlier_percent",
@@ -87,7 +98,12 @@ class AnalysisParams:
         )
         for name in non_negative:
             if getattr(self, name) < 0:
-                raise ValueError(f"{name} must be >= 0")
+                raise ValueError(
+                    msg(
+                        "{name} must be >= 0",
+                        name=name,
+                    )
+                )
         dem_dataset_of(self.elevation)  # validates the format
 
 
@@ -214,8 +230,12 @@ def _gradient_outliers(
     return (
         QualityWarning(
             WarningCode.GRADIENT_OUTLIER,
-            f"{len(outliers)} profile bin(s) steeper than {limit_percent:g} %; "
-            "values are kept, check the elevation data.",
+            msg(
+                "{n} profile bin(s) steeper than {limit_percent} %; values are "
+                "kept, check the elevation data.",
+                n=f"{len(outliers)}",
+                limit_percent=f"{limit_percent:g}",
+            ),
             count=len(outliers),
             bin_indices=outliers,
         ),

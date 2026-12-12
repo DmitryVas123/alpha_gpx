@@ -27,6 +27,7 @@ from alpha.application.tracks import (
 from alpha.domain.line_comparison import LineComparisonParams
 from alpha.domain.pacing import PacingParams
 from alpha.domain.paths import PathParams
+from alpha.domain.text import msg
 from alpha.gpx.reader import DEFAULT_MAX_BYTES
 from alpha.report import (
     activity_suggestions_report,
@@ -67,7 +68,14 @@ async def upload(
         and declared.isdigit()
         and int(declared) > DEFAULT_MAX_BYTES
     ):
-        raise ApiError(413, "FILE_TOO_LARGE", f"limit is {DEFAULT_MAX_BYTES} bytes")
+        raise ApiError(
+            413,
+            "FILE_TOO_LARGE",
+            msg(
+                "limit is {DEFAULT_MAX_BYTES} bytes",
+                DEFAULT_MAX_BYTES=DEFAULT_MAX_BYTES,
+            ),
+        )
     data = await request.body()
     outcome = await run_in_threadpool(import_file, ws, filename, data)
     response.status_code = 201 if outcome.created else 200
@@ -297,6 +305,8 @@ def edit(track_id: int, body: schemas.TrackEdit, ws: WorkspaceDep) -> dict[str, 
         return_way=body.return_way,
         return_track_id=body.return_track_id,
         clear_return=body.clear_return,
+        carried_kg=body.carried_kg,
+        clear_carried_kg=body.clear_carried_kg,
     )
     return record_report(record)
 

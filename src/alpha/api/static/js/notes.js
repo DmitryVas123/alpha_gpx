@@ -1,10 +1,8 @@
-// Notes the server writes in English (scenarios, comparison, progress, weather,
-// the explanation boundary), shown in the page language (UX review F2). Fixed
-// notes are keys of the dictionary (INDIRECT_KEYS); notes with values are
-// matched by the patterns below. A note that matches nothing stays English.
+// Notes, warnings, and errors the server writes in English, shown in the page
+// language (UX review F2, ADR-043).
 
 import { num } from "./dom.js";
-import { currentLanguage, t } from "./i18n.js";
+import { currentLanguage, t, templateKeys } from "./i18n.js";
 
 const decimal = (v) => num(Number(v), String(v).split(".")[1]?.length || 0);
 
@@ -19,71 +17,58 @@ export const ISSUE_LABELS = {
 };
 export const issueLabel = (code) => t(ISSUE_LABELS[code] || code);
 
-const PATTERNS = [
-  [/^(?:Track )?kind '(\w+)' was guessed from the data; confirm or correct it\.?$/i,
-    (m) => t("Kind “{kind}” was guessed from the data; confirm or correct it.", { kind: t(m[1]) })],
-  [/^Elevation source '(\w+)' was guessed from the data; confirm or correct it\.$/,
-    (m) => t("Elevation source “{source}” was guessed from the data; confirm or correct it.", { source: m[1] })],
-  [/^an activity without times: no time values$/, () => t("An activity without times: no time values.")],
-  [/^looks like #(\d+): same start time and length$/, (m) => t("Looks like #{id}: same start time and length.", { id: m[1] })],
-  [/^looks like #(\d+) \(start (\d+) min apart, length ([\d.]+)% different\)$/,
-    (m) => t("Looks like #{id} (start {min} min apart, length {pct} % different).", { id: m[1], min: m[2], pct: decimal(m[3]) })],
-  [/^(\d+) step\(s\) longer than ([\d.]+) s \(total (\d+) s\); recording paused or signal lost\.$/,
-    (m) => t("{n} pauses longer than {limit} s (together {total} s): recording paused or signal lost.",
-      { n: m[1], limit: m[2], total: m[3] })],
-  [/^(\d+) step\(s\) faster than ([\d.]+) m\/s, covering (\d+) m; possible GPS jumps or motorised transport\.$/,
-    (m) => t("{n} steps faster than {limit} m/s, together {m} m: possible GPS jumps or motorised transport.",
-      { n: m[1], limit: decimal(m[2]), m: m[3] })],
-  [/^(\d+) step\(s\) change elevation faster than ([\d.]+) m\/s\.$/,
-    (m) => t("{n} steps change elevation faster than {limit} m/s.", { n: m[1], limit: decimal(m[2]) })],
-  [/^(\d+) point\(s\) repeat the previous point exactly\.$/,
-    (m) => t("{n} points repeat the previous point exactly.", { n: m[1] })],
-  [/^(\d+) of (\d+) points have no elevation \(coverage (\d+)%\)\.$/,
-    (m) => t("{n} of {all} points have no elevation (coverage {pct} %).", { n: m[1], all: m[2], pct: m[3] })],
-  [/^(\d+) of (\d+) points have no timestamp; time metrics will be unknown\.$/,
-    (m) => t("{n} of {all} points have no timestamp; time values are unknown.", { n: m[1], all: m[2] })],
-  [/^(\d+) profile bin\(s\) steeper than ([\d.]+) %; values are kept, check the elevation data\.$/,
-    (m) => t("{n} sections of 50 m steeper than {limit} %; values are kept, check the elevation data.",
-      { n: m[1], limit: m[2] })],
-  [/^([AB]): time metrics are unknown \((planned route|no complete timestamps)\)\.$/,
-    (m) => t("{label}: time metrics are unknown ({reason}).", { label: m[1], reason: t(m[2]) })],
-  [/^([AB]): elevation metrics are unknown \(incomplete elevation\)\.$/,
-    (m) => t("{label}: elevation metrics are unknown (incomplete elevation).", { label: m[1] })],
-  [/^Elevation sources differ \((\w+) vs (\w+)\); ascent and gradients may not be directly comparable\.$/,
-    (m) => t("Elevation sources differ ({a} vs {b}); ascent and gradients may not be directly comparable.",
-      { a: m[1], b: m[2] })],
-  [/^Comparing an? (\w+) track with an? (\w+) track; distances follow the recorded or planned line, which may differ from the path actually walked\.$/,
-    (m) => t("Comparing a track of kind {a} with one of kind {b}; distances follow the recorded or planned line, "
-      + "which may differ from the path actually walked.", { a: t(m[1]), b: t(m[2]) })],
-  [/^'(.+)' are published reference values for an average hiker on marked trails, not personal values\.$/,
-    (m) => t("'{label}' are published reference values for an average hiker on marked trails, not personal values.",
-      { label: t(m[1]) })],
-  [/^'(.+)' are fitted from your own recorded activities; they describe how you walked then, under those conditions and efforts\.$/,
-    (m) => t("'{label}' are fitted from your own recorded activities; they describe how you walked then, "
-      + "under those conditions and efforts.", { label: m[1] })],
-  [/^The range \(([\d.]+)x to ([\d.]+)x (your )?speed\) shows sensitivity to pace only, not to delays or conditions\.$/,
-    (m) => t("The range (x{lo} to x{hi} speed) shows sensitivity to pace only, not to delays or conditions.",
-      { lo: decimal(m[1]), hi: decimal(m[2]) })],
-  [/^([\d.]+) km of the route is steeper than 25 %\. The method uses only total distance, ascent, and descent, so steepness beyond that is not modelled\.$/,
-    (m) => t("{km} km of the route is steeper than 25 %. The method uses only total distance, ascent, and descent, "
-      + "so steepness beyond that is not modelled.", { km: decimal(m[1]) })],
-  [/^Personal speeds: model '(.+)', fitted on (\d+) activities on (\d+) routes \(effort '(.+)'\); leave-one-route-out error median (\d+)%\.$/,
-    (m) => t("Personal speeds: model '{model}', fitted on {n} activities on {r} routes (effort '{effort}'); "
-      + "leave-one-route-out error median {e} %.", { model: m[1], n: m[2], r: m[3], effort: t(m[4]), e: m[5] })],
-  [/^(\d+) activities have no start time: not in months\.$/,
-    (m) => t("{n} activities have no start time: not in months.", { n: m[1] })],
-  [/^No band: the personal model is not fitted \((\d+) of (\d+) routes with effort '(.+)'\)\.$/,
-    (m) => t("No band: the personal model is not fitted ({n} of {need} routes with effort '{effort}').",
-      { n: m[1], need: m[2], effort: t(m[3]) })],
-];
+// Texts the server writes in English (ADR-043): a fixed text is a dictionary
+// key; a text with values was made from a template (alpha.domain.text.msg) that
+// is a key with {placeholders}. The longest literal template that matches wins,
+// as in tests/server_texts.py. Numbers are shown in the page's format, other
+// values translated when they are keys themselves. No match: English stays.
+const literalLength = (key) => key.replace(/\{\w+\}/g, "").length;
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+let compiled = null;
+const cache = new Map();
 
-export function noteText(text) {
-  if (currentLanguage() === "en") return text;
+function patterns() {
+  const language = currentLanguage();
+  if (compiled?.language === language) return compiled.list;
+  const list = templateKeys()
+    .sort((a, b) => literalLength(b) - literalLength(a) || (a < b ? -1 : 1))
+    .map((key) => {
+      const names = [];
+      const body = key.split(/\{(\w+)\}/).map((part, i) => {
+        if (i % 2) { names.push(part); return "(.+?)"; }
+        return escape(part);
+      }).join("");
+      return { key, names, re: new RegExp(`^${body}$`, "s") };
+    });
+  compiled = { language, list };
+  cache.clear();
+  return list;
+}
+
+function value(name, v) {
+  if (/(^|_)id$/.test(name)) return v;
+  if (/^-?\d+(\.\d+)?$/.test(v)) return decimal(v);
+  return serverText(v);
+}
+
+export function serverText(text) {
+  if (typeof text !== "string" || !text || currentLanguage() === "en") return text;
   const fixed = t(text);
   if (fixed !== text) return fixed;
-  for (const [pattern, render] of PATTERNS) {
-    const m = pattern.exec(text);
-    if (m) return render(m);
+  const list = patterns();
+  if (cache.has(text)) return cache.get(text);
+  let result = text;
+  for (const { key, names, re } of list) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const vars = {};
+    names.forEach((name, i) => { vars[name] = value(name, m[i + 1]); });
+    result = t(key, vars);
+    break;
   }
-  return text;
+  cache.set(text, result);
+  return result;
 }
+
+// The name the page has used since Phase 11.
+export const noteText = serverText;

@@ -1,13 +1,17 @@
 // Talking to ALPHA's local API, and the state the views share.
 
+import { serverText } from "./notes.js";
+
 export async function api(path, options = {}) {
   const response = await fetch(path, options);
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     const e = body && body.error ? body.error : { code: String(response.status), message: "" };
-    // The message is for people; the code stays on the error for the page.
-    const error = new Error(e.message || e.code);
+    // The message is for people, in the page language (ADR-043); the code and
+    // the English message stay on the error for the page.
+    const error = new Error(serverText(e.message) || e.code);
     error.code = e.code;
+    error.english = e.message || "";
     throw error;
   }
   return body;

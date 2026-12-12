@@ -6,6 +6,79 @@ with each release.
 
 ## Unreleased
 
+## 0.4.0 --- 2026-12-12
+
+Phases 17 and 18: data export, trips of several days, the activity
+sheet; the German page in German throughout, the weight you carried,
+and shaded relief on the map. Algorithm `0.3.0` (unchanged), report
+format `44` (from `39`; added fields and reports, see DATA_MODEL.md for
+each version; format `43` adds `template` to every explanation
+statement), database schema `9`. A database from 0.3.0 (schema 7) is
+upgraded automatically on first use, after a copy in `backups/`
+(`alpha-…-before-schema-9.db`); the upgrade only adds the tables
+`trips`, `trip_days`, and `track_loads`. Rehearsed on a 0.3.0 database
+with notes, a way back, and weather: everything is kept, and the backup
+holds the unchanged 0.3.0 data.
+
+-   **Release (18.6):** version `0.4.0`; `alpha trip` prints "1 day"
+    instead of "1 days".
+-   **UX review of the German page, the weight note and the relief
+    (18.5):**
+    -   the weight field accepts a decimal comma ("8,5"). Before, a
+        browser in English read it as empty and cleared the note; a value
+        that is not a number is now refused with a message;
+    -   on a phone, the menu wraps instead of widening the page (it made
+        phones lay the page out at about 560 px and shrink it, which also
+        left the lower part of screenshots blank), and the year cards on
+        Progress fit the screen. No page is wider than a 390 px phone now;
+    -   the pressed "Relief" button is clearly marked;
+    -   German: "Aktivitäten mit deiner Angabe „normal“ (12) hatten …"
+        instead of a relative clause before the count.
+
+-   **Shaded relief on the map (18.4, ADR-044):** a "Relief" button on
+    every map, off by default, draws the land from the elevation tiles
+    already stored (COP30, otherwise DGM1). ALPHA builds terrain-RGB tiles
+    locally (`GET /map/relief`, `GET /map/relief/{z}/{x}/{y}.png`; zoom 9
+    to 12 for COP30, to 15 for DGM1), caches them in `dem/_relief/`, and
+    never downloads for it. Without stored tiles the button is greyed out
+    and says why. Measured: 114 COP30 tiles in 6.2 s (median 51 ms), 6.6 MiB
+    cache. No report or schema change.
+
+-   **The weight you carried (18.3):** a note per activity in kg, your
+    value only (0 to 100; anything else is refused, never clipped):
+    `alpha edit ID --carried-kg 8.5` (`none` clears; several IDs at once),
+    `PATCH /tracks/{id}` (`carried_kg`, `clear_carried_kg`), and a field
+    beside conditions and equipment on the page. Shown in the track list,
+    on the overview and the activity sheet, in `tracks.csv`, and as a
+    highlight on Progress ("under / … or more" a weight you set, "not
+    noted"). No estimate uses it yet. Database schema `9` (new table
+    `track_loads`, added after a backup); report format `44`. Goldens:
+    `format_version` only.
+
+-   **ALPHA's explanations in German on the German page (18.2, ADR-043
+    addendum):** each explanation statement carries the templates it was
+    built from (`template`, report format `43`), and the page fills the
+    German templates with the same values. Every German draft passes the
+    checks a model's German answer must pass (a test on generated hikes;
+    `scripts/eval_explain.py --templates` on your reports: 62/62 in both
+    languages). Eight attacks on German drafts; the German word list gains
+    weather, advice, and certainty words (Regen, Nebel, Gewitter, Umkehren,
+    geeignet, Anfänger, immer, …). The swap attack is skipped on a loop with
+    equal ascent and descent. Report notes shown as explanation statements
+    are translated too. Goldens: `format_version` only.
+
+-   **ALPHA's own texts in German on the German page (18.1, ADR-043):**
+    warnings, report notes and reasons, `alpha check` findings, file read
+    errors, and API error messages are built by `msg()` from templates
+    that are the page dictionary's keys; the page recognises a template,
+    shows the German text with the same values (numbers in German format),
+    and keeps English for anything it does not know. Replaces the
+    hand-written patterns of `notes.js`. A source scan checks every
+    template's German entry; a run over generated hikes checks that every
+    text of the reports and errors can be translated. Report JSON, goldens,
+    export, and CLI unchanged, except the wording of the note on comparing
+    two kinds of track and of the XML/GPX read errors.
+
 -   **UX review (17.6), three independent reviews (trips, sheets, export):**
     -   `alpha <command> --help` crashed for every command with analysis
         options (a `%` in a help text); fixed and tested for all commands.

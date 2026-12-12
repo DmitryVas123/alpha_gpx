@@ -19,6 +19,7 @@ import numpy as np
 
 from alpha.domain.classify import infer_elevation_source, infer_kind
 from alpha.domain.quality import QualityWarning, WarningCode
+from alpha.domain.text import msg
 from alpha.domain.track import Track
 
 DEFAULT_MAX_BYTES = 50 * 1024 * 1024
@@ -80,11 +81,15 @@ class GpxDocument:
 def read_gpx(data: bytes, max_bytes: int = DEFAULT_MAX_BYTES) -> GpxDocument:
     """Parse GPX bytes. Raises :class:`GpxReadError` if nothing can be read."""
     if len(data) == 0:
-        raise GpxReadError(ReadErrorCode.EMPTY_FILE, "The file is empty.")
+        raise GpxReadError(ReadErrorCode.EMPTY_FILE, msg("The file is empty."))
     if len(data) > max_bytes:
         raise GpxReadError(
             ReadErrorCode.FILE_TOO_LARGE,
-            f"The file is {len(data)} bytes; the limit is {max_bytes}.",
+            msg(
+                "The file is {n} bytes; the limit is {max_bytes}.",
+                n=f"{len(data)}",
+                max_bytes=max_bytes,
+            ),
         )
 
     gpx = _parse(_decode(data))
@@ -150,14 +155,21 @@ def _decode(data: bytes) -> str:
     except LookupError as exc:
         raise GpxReadError(
             ReadErrorCode.UNSUPPORTED_ENCODING,
-            f"The declared encoding '{encoding}' is not supported.",
+            msg(
+                "The declared encoding '{encoding}' is not supported.",
+                encoding=encoding,
+            ),
         ) from exc
     try:
         return data.decode(encoding).lstrip("﻿")
     except UnicodeDecodeError as exc:
         raise GpxReadError(
             ReadErrorCode.DECODE_ERROR,
-            f"The file is not valid {encoding} (byte {exc.start}).",
+            msg(
+                "The file is not valid {encoding} (byte {start}).",
+                encoding=encoding,
+                start=exc.start,
+            ),
         ) from exc
 
 
@@ -165,9 +177,15 @@ def _parse(text: str) -> Any:
     try:
         return gpxpy.parse(text)
     except gpxpy.gpx.GPXXMLSyntaxException as exc:
-        raise GpxReadError(ReadErrorCode.INVALID_XML, str(exc)) from exc
+        raise GpxReadError(
+            ReadErrorCode.INVALID_XML,
+            msg("The file is not readable XML: {detail}", detail=str(exc)),
+        ) from exc
     except Exception as exc:  # gpxpy raises various types on malformed GPX
-        raise GpxReadError(ReadErrorCode.INVALID_GPX, str(exc)) from exc
+        raise GpxReadError(
+            ReadErrorCode.INVALID_GPX,
+            msg("The file is not readable GPX: {detail}", detail=str(exc)),
+        ) from exc
 
 
 def _build(
@@ -225,9 +243,12 @@ def _build(
         read_warnings = (
             QualityWarning(
                 WarningCode.INVALID_COORDINATE,
-                f"{len(invalid)} point(s) with out-of-range or missing coordinates "
-                "were excluded. Indices refer to the order in the file, not to the "
-                "track arrays.",
+                msg(
+                    "{n} point(s) with out-of-range or missing coordinates were "
+                    "excluded. Indices refer to the order in the file, not to the "
+                    "track arrays.",
+                    n=f"{len(invalid)}",
+                ),
                 tuple(invalid),
                 len(invalid),
             ),

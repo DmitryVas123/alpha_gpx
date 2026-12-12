@@ -33,6 +33,7 @@ from alpha.domain.scenarios import (
     DIN_33466_STANDARD,
     ScenarioInputError,
 )
+from alpha.domain.text import msg
 from alpha.domain.track import TrackKind
 from alpha.modelling import BaselineParams
 from alpha.persistence import Repository, TrackRecord, TripRecord
@@ -42,13 +43,24 @@ MAX_NAME_LENGTH = 200
 
 class TripNotFoundError(Exception):
     def __init__(self, trip_id: int) -> None:
-        super().__init__(f"no trip with id {trip_id}")
+        super().__init__(
+            msg(
+                "no trip with id {trip_id}",
+                trip_id=trip_id,
+            )
+        )
         self.trip_id = trip_id
 
 
 class TripDayNotFoundError(Exception):
     def __init__(self, trip_id: int, position: int) -> None:
-        super().__init__(f"trip {trip_id} has no day {position}")
+        super().__init__(
+            msg(
+                "trip {trip_id} has no day {position}",
+                trip_id=trip_id,
+                position=position,
+            )
+        )
         self.trip_id = trip_id
         self.position = position
 
@@ -152,7 +164,12 @@ def _name(name: str) -> str:
     if not cleaned:
         raise InvalidEditError("a trip needs a name")
     if len(cleaned) > MAX_NAME_LENGTH:
-        raise InvalidEditError(f"a trip name has at most {MAX_NAME_LENGTH} characters")
+        raise InvalidEditError(
+            msg(
+                "a trip name has at most {MAX_NAME_LENGTH} characters",
+                MAX_NAME_LENGTH=MAX_NAME_LENGTH,
+            )
+        )
     return cleaned
 
 
@@ -162,8 +179,13 @@ def _check_slot(repo: Repository, track_id: int | None, kind: TrackKind) -> None
     record = require_track(repo, track_id)
     if record.kind is not kind:
         raise InvalidEditError(
-            f"track {track_id} is {record.kind}, not {kind}; set its kind first "
-            f"(alpha edit {track_id} --kind {kind})"
+            msg(
+                "track {track_id} is {kind}, not {kind2}; set its kind first "
+                "(alpha edit {track_id} --kind {kind2})",
+                track_id=track_id,
+                kind=record.kind,
+                kind2=kind,
+            )
         )
 
 
@@ -288,7 +310,12 @@ def move_day(ws: Workspace, trip_id: int, position: int, to: int) -> TripRecord:
         trip = _trip(repo, trip_id)
         _day_exists(trip, position)
         if not 1 <= to <= len(trip.days):
-            raise InvalidEditError(f"a day can move to 1 to {len(trip.days)}")
+            raise InvalidEditError(
+                msg(
+                    "a day can move to 1 to {n}",
+                    n=f"{len(trip.days)}",
+                )
+            )
         repo.move_trip_day(trip_id, position, to)
         return _trip(repo, trip_id)
 

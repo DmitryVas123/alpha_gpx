@@ -13,6 +13,7 @@ from datetime import datetime
 
 from alpha.application.tracks import InvalidEditError, Workspace, require_track
 from alpha.domain.overlap import OverlapParams, overlap, same_direction
+from alpha.domain.text import msg
 from alpha.domain.track import TrackKind
 
 MAX_SUGGESTIONS = 3
@@ -44,8 +45,11 @@ def suggest_plans(
         record = require_track(repo, track_id)
         if record.kind is not TrackKind.ACTIVITY:
             raise InvalidEditError(
-                f"track {track_id} is a {record.kind}: plans are suggested for "
-                "activities"
+                msg(
+                    "track {track_id} is a {kind}: plans are suggested for activities",
+                    track_id=track_id,
+                    kind=record.kind,
+                )
             )
         activity = repo.load_track(track_id)
         plans = [r for r in repo.list_tracks() if r.kind is TrackKind.PLANNED]
@@ -104,8 +108,12 @@ def suggest_activities(
         record = require_track(repo, plan_id)
         if record.kind is not TrackKind.PLANNED:
             raise InvalidEditError(
-                f"track {plan_id} is a {record.kind}: activities are suggested "
-                "for planned routes"
+                msg(
+                    "track {plan_id} is a {kind}: activities are suggested for "
+                    "planned routes",
+                    plan_id=plan_id,
+                    kind=record.kind,
+                )
             )
         plan = repo.load_track(plan_id)
         activities = [r for r in repo.list_tracks() if r.kind is TrackKind.ACTIVITY]
