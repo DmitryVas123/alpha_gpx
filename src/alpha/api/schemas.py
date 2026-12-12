@@ -783,6 +783,37 @@ class BaselineRequirements(Strict):
     activity_types: list[str]
 
 
+class MethodPublished(Strict):
+    provenance: Literal["observed"]
+    median_error: float = Field(description="method / recorded moving time - 1")
+    median_abs_error: float
+
+
+class MethodWithFactor(Strict):
+    provenance: Literal["fitted"]
+    speed_multiplier: float
+    validation: BaselineValidation
+
+
+class MethodErrorItem(Strict):
+    method: str
+    label: str
+    published: MethodPublished
+    with_factor: MethodWithFactor | None
+
+
+class DurationMethods(Strict):
+    status: Literal["fitted", "not enough data"]
+    min_routes: int
+    n_activities: int
+    n_routes: int
+    tie_error: float
+    note: str
+    methods: list[MethodErrorItem]
+    lowest: list[str]
+    left_out: list[BaselineExcluded]
+
+
 class Baseline(Strict):
     format_version: str
     method: Literal["din33466"]
@@ -798,6 +829,7 @@ class Baseline(Strict):
     diagnostics: "BaselineDiagnostics"
     effort: BaselineEffort
     context_factors: "ContextFactors | None"
+    duration_methods: DurationMethods | None
     activities: list[BaselineActivity]
     excluded: list[BaselineExcluded]
 

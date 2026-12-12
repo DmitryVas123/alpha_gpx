@@ -6,6 +6,17 @@ with each release.
 
 ## Unreleased
 
+-   **Which method fits your hikes (19.3, ADR-046):** `alpha baseline`
+    and Personal speeds show, for the activities of the personal fit,
+    each duration method's error as published and with a personal factor
+    validated by leaving one route out. Below 5 routes nothing is
+    validated and no method is named; within 1 point, methods count as
+    equal. `alpha.library` gains `compare_methods`,
+    `method_reference_times`, `method_inputs`, `MethodSample`,
+    `MethodComparison` and `ScenarioInputs`. Report format `46`
+    (`duration_methods` in the baseline report). Goldens:
+    `format_version` only.
+
 -   **More duration methods (19.2, ADR-046):** Naismith's rule with
     Langmuir's descent corrections and Tobler's hiking function (both
     along the 50 m profile), and the Swiss hiking trails rule of thumb,

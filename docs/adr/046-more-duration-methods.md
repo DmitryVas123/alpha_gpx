@@ -72,8 +72,34 @@ a version, a description, and a breakdown:
 
 -   A user can compare four published estimates for a plan; none is
     called better here. 19.3 measures each one's error on the owner's
-    recorded activities, validated by route.
+    recorded activities, validated by route (below).
 -   The methods describe average hikers; the notes say so for each.
 -   New tests check each method against hand-computed values from the
     sources, the speed multiplier, the profile requirement, that slower is
     never shorter, and that the timeline ends at the estimate.
+
+## On the recorded hikes (Phase 19.3)
+
+Each method's moving time at its published speeds is compared with the
+recorded moving time of the activities in the personal fit (ADR-016):
+
+-   **as published**: the median of method / recorded - 1, observed;
+-   **with a personal factor**: one multiplier per method, fitted and
+    validated by leaving one route out, exactly as model 1 is on DIN.
+
+A factor absorbs a method's overall bias, so the validated error shows
+how well the *shape* of a method (how it weighs distance, ascent and
+descent) fits the hikes. Below 5 routes nothing is validated and no
+method is named. Errors within 1 point of the lowest count as equal,
+because with few routes a smaller difference is noise.
+
+Measured (2026-12-12):
+
+| Data | Routes | As published (DIN / N–L / Tobler / Swiss) | Validated error (same order) |
+|---|---|---|---|
+| Owner's activities | 5 | +46 % / +7 % / +1 % / +64 % | 3 % / 4 % / 3 % / 5 % |
+| Synthetic demo profile | 14 | +56 % / −4 % / −10 % / +58 % | 10 % / 12 % / 10 % / 10 % |
+
+With a personal factor the four methods are within a few points of each
+other on both sets; as published they differ by up to 60 points. The
+dataset project will measure this on many hikers.

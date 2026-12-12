@@ -2,11 +2,13 @@
 
 import { api, state } from "./api.js";
 import { conditionLabel, equipmentLabel } from "./context.js";
-import { el, num, routes, showError, svgEl } from "./dom.js";
+import { el, num, routes, showError, svgEl, table } from "./dom.js";
 import { explainBlock } from "./explain.js";
 import { t } from "./i18n.js";
 import { factorLine, routeGates } from "./infographics.js";
 import { helpPanel } from "./check.js";
+import { serverText } from "./notes.js";
+import { METHODS } from "./scenarios.js";
 
 export function renderSpeeds(view) {
   const pictures = el("div", {}, el("p", { class: "muted" }, t("Loading…")));
@@ -29,9 +31,55 @@ export function renderSpeeds(view) {
       line || el("p", { class: "muted" }, t("No fitted activities yet.")),
       el("h3", {}, t("Routes the models need")),
       routeGates(report),
+      ...durationMethods(report.duration_methods),
       ...contextFactors(report.context_factors),
     ]);
   }).catch((e) => showError(pictures, e));
+}
+
+// The published duration methods on the fitted activities (Phase 19.3):
+// each method as published against the recorded times, and with a personal
+// factor validated by leaving one route out. Below the minimum of routes no
+// method is validated, and none is named as the lowest.
+function percent(v) {
+  return (v > 0 ? "+" : "") + num(v * 100, 0) + " %";
+}
+
+function durationMethods(c) {
+  if (!c || !c.methods.length) return [];
+  const rows = c.methods.map((m) => {
+    const label = t(METHODS[m.method]?.label || m.label);
+    const f = m.with_factor;
+    return el("tr", {},
+      el("td", {}, c.lowest.includes(m.method) ? el("strong", {}, label) : label),
+      el("td", { class: "num" }, percent(m.published.median_error)),
+      el("td", { class: "num" }, f ? "×" + num(f.speed_multiplier, 2) : "–"),
+      el("td", { class: "num" }, f ? num(f.validation.median_abs_error * 100, 0) + " %" : "–"));
+  });
+  const parts = [
+    el("h3", {}, t("Published methods on your hikes") + " ", el("span", { class: "tag" }, t("observed")), " ",
+      el("span", { class: "tag" }, t("fitted"))),
+    el("p", { class: "muted" }, t("{n} activities on {routes}.", { n: c.n_activities, routes: routes(c.n_routes) })),
+    el("div", { class: "scroll" }, table(
+      [[t("Method")], [t("As published"), true], [t("Your factor"), true], [t("Error, route left out"), true]], rows)),
+    el("p", { class: "muted" }, serverText(c.note)),
+    el("p", { class: "muted" }, t("As published: the method's median moving time against yours (+ means the method "
+      + "gives more time). Your factor: your speed on that method, fitted like the DIN factor.")),
+  ];
+  if (c.lowest.length) {
+    parts.push(el("p", { class: "muted" }, c.lowest.length > 1
+      ? t("Lowest error on these hikes, in bold ({n} methods: differences of up to {tie} % count as equal).",
+        { n: c.lowest.length, tie: num(c.tie_error * 100, 0) })
+      : t("Lowest error on these hikes, in bold.")));
+  } else {
+    parts.push(el("p", { class: "muted" }, t("Not validated yet: {n} of {min} distinct routes. No method is named as the lowest.",
+      { n: c.n_routes, min: c.min_routes })));
+  }
+  if (c.left_out.length) {
+    parts.push(el("p", { class: "muted" }, t("Not compared: {items}", {
+      items: c.left_out.map((e) => `#${e.track_id} (${serverText(e.reason)})`).join("; ") })));
+  }
+  return parts;
 }
 
 // Context factors (Phase 12.4, ADR-030): pace with / without each note, with

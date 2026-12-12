@@ -22,6 +22,12 @@ SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "synthetic_hikes.py"
 # The interface. A change here is a change for other projects: note it in the
 # CHANGELOG (ADR-045).
 NAMES = {
+    "MethodComparison",
+    "MethodSample",
+    "ScenarioInputs",
+    "compare_methods",
+    "method_inputs",
+    "method_reference_times",
     "ALGORITHM_VERSION",
     "SCENARIO_METHODS",
     "ActivitySample",
@@ -82,6 +88,9 @@ PARAMETERS = {
         "delay_s",
     ],
     "route_groups": ["tracks", "params"],
+    "method_inputs": ["analysis"],
+    "method_reference_times": ["inputs", "reference"],
+    "compare_methods": ["samples", "params"],
 }
 
 
@@ -127,6 +136,7 @@ def hikes(tmp_path_factory: pytest.TempPathFactory) -> list[Path]:
 
 def test_end_to_end_without_a_database(hikes: list[Path]) -> None:
     samples = []
+    method_samples = []
     tracks = []
     for i, path in enumerate(hikes, start=1):
         document = library.read_file(path.read_bytes(), path.name)
@@ -135,6 +145,14 @@ def test_end_to_end_without_a_database(hikes: list[Path]) -> None:
         sample = library.sample_from_summary(analysis.summary, track_id=i, group=i)
         assert isinstance(sample, library.ActivitySample)
         samples.append(sample)
+        method_samples.append(
+            library.MethodSample(
+                sample,
+                library.method_reference_times(
+                    library.method_inputs(analysis), library.din_assumptions()
+                ),
+            )
+        )
         tracks.append((i, track))
 
     # Six different invented loops: no two follow the same line.
@@ -143,6 +161,11 @@ def test_end_to_end_without_a_database(hikes: list[Path]) -> None:
     assert fit.status == "fitted"
     assert fit.multiplier is not None and 1.15 < fit.multiplier < 1.45
     assert fit.validation is not None
+    # The same leave-one-route-out step on every published method (19.3).
+    comparison = library.compare_methods(method_samples)
+    assert [m.method for m in comparison.methods] == list(library.SCENARIO_METHODS)
+    assert comparison.methods[0].validation == fit.validation
+    assert comparison.lowest
 
     analysis = library.analyse(tracks[0][1])
     result = library.run_scenarios(analysis, library.din_assumptions())

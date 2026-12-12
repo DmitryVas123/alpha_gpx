@@ -920,6 +920,55 @@ def baseline(v: BaselineView, out: TextIO) -> None:
             file=out,
         )
     _context(v, out)
+    _methods(v, out)
+
+
+def _methods(v: BaselineView, out: TextIO) -> None:
+    """The published duration methods on the fitted activities (Phase 19.3)."""
+    c = v.methods
+    if c is None or not c.methods:
+        return
+    print(file=out)
+    print(
+        "Published methods on your hikes ("
+        f"{_plural(c.n_activities, 'activity', 'activities')}, "
+        f"{_plural(c.n_groups, 'route', 'routes')})",
+        file=out,
+    )
+    print(
+        f"  {'METHOD':<36}{'AS PUBLISHED':>14}{'FACTOR':>9}{'LOO ERROR':>11}",
+        file=out,
+    )
+    for x in c.methods:
+        factor = "-" if x.multiplier is None else f"x{x.multiplier:.2f}"
+        loo = "-" if x.validation is None else f"{x.validation.median_abs_error:.0%}"
+        mark = "  lowest" if x.method in c.lowest else ""
+        print(
+            f"  {x.label:<36}{x.published_median_error:>+14.0%}{factor:>9}"
+            f"{loo:>11}{mark}",
+            file=out,
+        )
+    for e in v.methods_left_out:
+        print(f"  #{e.track_id} not compared: {e.reason}", file=out)
+    print(
+        "  AS PUBLISHED = median of the method's moving time / yours - 1 "
+        "(+ = the method gives more time); FACTOR = your speed on the method; "
+        "LOO ERROR = median error with that route left out.",
+        file=out,
+    )
+    if c.lowest:
+        tie = f"{v.baseline_params.method_tie_error:.0%}"
+        print(
+            '  "lowest" describes these hikes only'
+            + (f"; errors within {tie} count as equal." if len(c.lowest) > 1 else "."),
+            file=out,
+        )
+    else:
+        print(
+            f"  Not enough data to validate: {c.n_groups} of {c.min_groups} "
+            "distinct routes. No method is named as the lowest.",
+            file=out,
+        )
 
 
 def _context(v: BaselineView, out: TextIO) -> None:

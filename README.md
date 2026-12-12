@@ -272,7 +272,10 @@ page: the Scenarios tab of a planned route, or its printable sheet.
     in steepness;
 -   a pace factor for a condition or equipment note (e.g. mud x0.85: 15 %
     slower) once 8 noted activities on 5 routes, and 5 routes without it,
-    support it (ADR-030). Descriptive only: not used in scenarios.
+    support it (ADR-030). Descriptive only: not used in scenarios;
+-   how far each published duration method (DIN 33466, Naismith–Langmuir,
+    Tobler, the Swiss rule) is from your recorded times, as published and
+    with a personal factor validated by route. Also on Personal speeds.
 
 Until then it says "not enough data" instead of guessing. It also shows
 whether your speed factor trends with how steep or how long your routes

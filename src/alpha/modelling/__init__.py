@@ -33,6 +33,13 @@ from alpha.modelling.diagnostics import (
     extrapolation,
     trend_checks,
 )
+from alpha.modelling.methods import (
+    MethodComparison,
+    MethodError,
+    MethodSample,
+    compare_methods,
+    method_reference_times,
+)
 from alpha.modelling.split import SplitFit, SplitSampleResult, fit_split_speeds
 
 __all__ = [
@@ -47,6 +54,9 @@ __all__ = [
     "EffortGroup",
     "Extrapolation",
     "FitStatus",
+    "MethodComparison",
+    "MethodError",
+    "MethodSample",
     "MultiplierFit",
     "PaceVsModel",
     "SampleResult",
@@ -54,11 +64,13 @@ __all__ = [
     "SplitSampleResult",
     "TrendCheck",
     "Validation",
+    "compare_methods",
     "effort_groups",
     "extrapolation",
     "fit_context_factors",
     "fit_speed_multiplier",
     "fit_split_speeds",
+    "method_reference_times",
     "pace_vs_models",
     "trend_checks",
 ]

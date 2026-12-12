@@ -34,6 +34,9 @@ break the other project at every refactoring, without anyone noticing.
         (both validated by route, ADR-016/017), `BaselineParams`;
     -   routes: `route_groups` (the same line by shape, ADR-032), so a
         collection's hikes can be grouped by route without a plan link.
+    -   method comparison (added in 19.3, ADR-046): `method_inputs`,
+        `ScenarioInputs`, `method_reference_times`, `MethodSample`,
+        `compare_methods`, `MethodComparison`.
 -   **Only reading, domain, and modelling:** the module imports
     `alpha.domain`, `alpha.gpx`, `alpha.fit`, and `alpha.modelling`; no
     storage, network, or entry points. Inside ALPHA only the application

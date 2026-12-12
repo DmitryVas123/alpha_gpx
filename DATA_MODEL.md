@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `45`, schema `9`.
+Current versions: algorithm `0.3.0`, report format `46`, schema `9`.
 
 ## 1. Modelling principles
 
@@ -657,6 +657,8 @@ Format history:
 -   45 (Phase 19.2): the scenario report's `method` gains `label` and
     `description`; its `assumptions` speeds are `null` for a method with
     its own published speeds (§7.2, ADR-046).
+-   46 (Phase 19.3): `duration_methods` in the baseline report, each
+    published method's error on the fitted activities (§7.10a, ADR-046).
 
 The report itself contains:
 
@@ -1341,6 +1343,36 @@ def fit_context_factors(samples: list[ContextSample], params, baseline) -> Conte
     `provenance` `fitted`, `n_activities`, `n_routes`, `requirements`,
     `multiplier_without_notes`, `factors[]`, `validation`, `note`).
     Descriptive; not used in scenarios or explanations.
+
+### 7.10a Published methods on your hikes (Phase 19.3, ADR-046)
+
+``` python
+def method_reference_times(inputs: ScenarioInputs, reference) -> dict[str, float]
+def compare_methods(samples: list[MethodSample], params: BaselineParams) -> MethodComparison
+```
+
+-   Samples: model 1's fitted activities, each with every method's moving
+    time at its published speeds (`method_inputs(analysis)`: the profile
+    bins scaled to the totals; DIN at `BaselineParams.reference`). An
+    activity a method cannot run on (no complete profile) is listed in
+    `left_out` with the reason.
+-   As published (observed): `method / recorded moving time - 1`, median
+    and median absolute value over activities; positive means the method
+    gives more time.
+-   With a personal factor (fitted): one multiplier per method, the
+    geometric mean of the per-route factors as in model 1, and its
+    leave-one-route-out errors. DIN's equal model 1's validation.
+-   Below `min_groups` routes: `status` `not enough data`, no factor, no
+    validation, `lowest` empty. Otherwise `lowest` lists the methods whose
+    median validated error is within `method_tie_error` (default 0.01) of
+    the lowest. It describes the recorded hikes only.
+-   JSON: `duration_methods` in the baseline report (`status`,
+    `min_routes`, `n_activities`, `n_routes`, `tie_error`, `note`,
+    `methods[]` with `method`, `label`, `published`
+    (`provenance` `observed`, `median_error`, `median_abs_error`) and
+    `with_factor` (`provenance` `fitted`, `speed_multiplier`,
+    `validation`), `lowest`, `left_out`). Not used in scenarios or
+    explanations.
 
 ### 7.11 Weather of a past activity (Phase 12.3, ADR-029)
 

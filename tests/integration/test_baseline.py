@@ -8,10 +8,12 @@ from pathlib import Path
 
 import pytest
 
+from alpha.api.schemas import Baseline
 from alpha.application.baseline import personal_baseline
 from alpha.application.tracks import Workspace, edit_track, import_file
-from alpha.cli import EXIT_OK, main
+from alpha.cli import EXIT_OK, main, render
 from alpha.domain.analysis import AnalysisParams
+from alpha.domain.scenarios import SCENARIO_METHODS
 from alpha.domain.track import TrackKind
 from alpha.modelling import BaselineParams, FitStatus
 from alpha.report import baseline_report
@@ -114,7 +116,7 @@ def test_cli_and_report(tmp_path: Path) -> None:
     assert len(json.loads(text)["excluded"]) == 3
 
     report = baseline_report(view)
-    assert report["format_version"] == "45"
+    assert report["format_version"] == "46"
     assert report["n_routes"] == 3
     one = report["models"]["multiplier"]
     assert one["status"] == "fitted" and one["provenance"] == "fitted"
@@ -127,3 +129,50 @@ def test_cli_and_report(tmp_path: Path) -> None:
     assert two["horizontal_factor"] is None and two["assumptions"] is None
     assert [a["track_id"] for a in report["activities"]] == [1, 2, 3]
     assert all(a["loo_error_split"] is None for a in report["activities"])
+
+
+def test_published_methods_on_the_fitted_activities(ws: Workspace) -> None:
+    # Three hikes over the same 1 km, +50 m line at different speeds: every
+    # method gives each of them the same time, so after a personal factor
+    # all methods predict equally well and none is singled out.
+    for i, speed in enumerate((1.0, 1.1, 1.2)):
+        add(ws, f"h{i}", speed)
+    view = personal_baseline(ws, baseline_params=LOOSE)
+    c = view.methods
+    assert c is not None and c.status is FitStatus.FITTED
+    assert (c.n_activities, c.n_groups) == (3, 3)
+    assert [x.method for x in c.methods] == list(SCENARIO_METHODS)
+    din = c.methods[0]
+    assert din.validation == view.fit.validation
+    assert din.multiplier == pytest.approx(view.fit.multiplier)
+    assert set(c.lowest) == set(SCENARIO_METHODS)
+    assert view.methods_left_out == ()
+
+    report = baseline_report(view)
+    Baseline.model_validate(report)
+    block = report["duration_methods"]
+    assert block["n_routes"] == 3 and block["min_routes"] == 2
+    swiss = next(x for x in block["methods"] if x["method"] == "swiss")
+    assert swiss["published"]["provenance"] == "observed"
+    assert swiss["with_factor"]["provenance"] == "fitted"
+    assert swiss["with_factor"]["validation"]["method"] == "leave one route out"
+
+    out = io.StringIO()
+    render.baseline(view, out)
+    text = out.getvalue()
+    assert "Published methods on your hikes (3 activities, 3 routes)" in text
+    assert "errors within 1% count as equal" in text
+
+
+def test_published_methods_below_the_minimum(ws: Workspace) -> None:
+    for i, speed in enumerate((1.0, 1.1)):
+        add(ws, f"h{i}", speed)
+    view = personal_baseline(ws, baseline_params=BaselineParams(min_moving_s=0))
+    c = view.methods
+    assert c is not None and c.status is FitStatus.NOT_ENOUGH_DATA
+    assert c.lowest == ()
+    methods = baseline_report(view)["duration_methods"]["methods"]
+    assert all(x["with_factor"] is None for x in methods)
+    out = io.StringIO()
+    render.baseline(view, out)
+    assert "Not enough data to validate: 2 of 5 distinct routes" in out.getvalue()

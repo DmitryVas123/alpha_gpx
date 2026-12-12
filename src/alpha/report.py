@@ -11,7 +11,7 @@ import io
 import json
 import math
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import fields
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -87,7 +87,7 @@ from alpha.weather import SOURCE_URL as WEATHER_SOURCE_URL
 # 9: track records gained "effort"; baseline report gained "effort"
 # 10: scenario report gained "personal" (fitted assumptions, ADR-019)
 # 11: explanation report (ADR-020)
-REPORT_FORMAT_VERSION = "45"
+REPORT_FORMAT_VERSION = "46"
 
 
 def elevation_series_report(dem: DemProfileRecord | None) -> dict[str, Any]:
@@ -886,10 +886,59 @@ def baseline_report(view: BaselineView) -> dict[str, Any]:
             ],
         },
         "context_factors": _context_report(view.context),
+        "duration_methods": _methods_report(view, validation),
         "activities": [activity(r) for r in f.samples],
         "excluded": [
             {"track_id": e.track_id, "name": e.name, "reason": e.reason}
             for e in view.excluded
+        ],
+    }
+
+
+METHODS_NOTE = msg(
+    "Each published method's moving time against your recorded moving time, "
+    "on the activities of the personal fit. With a personal factor, each method "
+    "was validated by leaving one route out at a time. The errors describe "
+    "these hikes only."
+)
+
+
+def _methods_report(
+    view: BaselineView, validation: Callable[[Validation | None], Any]
+) -> dict[str, Any] | None:
+    c = view.methods
+    if c is None:
+        return None
+    return {
+        "status": str(c.status),
+        "min_routes": c.min_groups,
+        "n_activities": c.n_activities,
+        "n_routes": c.n_groups,
+        "tie_error": view.baseline_params.method_tie_error,
+        "note": METHODS_NOTE,
+        "methods": [
+            {
+                "method": m.method,
+                "label": m.label,
+                "published": {
+                    "provenance": "observed",
+                    "median_error": round(m.published_median_error, 4),
+                    "median_abs_error": round(m.published_median_abs_error, 4),
+                },
+                "with_factor": None
+                if m.multiplier is None or m.validation is None
+                else {
+                    "provenance": "fitted",
+                    "speed_multiplier": round(m.multiplier, 3),
+                    "validation": validation(m.validation),
+                },
+            }
+            for m in c.methods
+        ],
+        "lowest": list(c.lowest),
+        "left_out": [
+            {"track_id": e.track_id, "name": e.name, "reason": e.reason}
+            for e in view.methods_left_out
         ],
     }
 

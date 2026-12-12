@@ -19,7 +19,7 @@ const form = { source: "standard", method: "din33466", h: "", up: "", down: "", 
 
 // Duration methods (Phase 19.2, ADR-046). Only DIN 33466 takes typed or
 // personal speeds; the others use their own published values.
-const METHODS = {
+export const METHODS = {
   din33466: { label: "DIN 33466", text: null },
   naismith_langmuir: { label: "Naismith–Langmuir",
     text: "Naismith's rule with Langmuir's descent corrections: 1 h per 5 km plus 1 h per 600 m of ascent; per 300 m of descent 10 min less on slopes of 5 to 12°, 10 min more on steeper ones." },

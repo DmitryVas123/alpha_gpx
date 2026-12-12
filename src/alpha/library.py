@@ -28,8 +28,10 @@ from alpha.domain.route_groups import RouteGroup, RouteGroupParams, route_groups
 from alpha.domain.scenarios import (
     SCENARIO_METHODS,
     DinAssumptions,
+    ScenarioInputs,
     ScenarioResult,
     din_assumptions,
+    method_inputs,
     run_scenarios,
 )
 from alpha.domain.text import msg
@@ -45,10 +47,14 @@ from alpha.gpx.reader import (
 from alpha.modelling import (
     ActivitySample,
     BaselineParams,
+    MethodComparison,
+    MethodSample,
     MultiplierFit,
     SplitFit,
+    compare_methods,
     fit_speed_multiplier,
     fit_split_speeds,
+    method_reference_times,
 )
 from alpha.modelling.baseline import sample_from_summary
 
@@ -63,9 +69,12 @@ __all__ = [
     "Effort",
     "GpxDocument",
     "GpxReadError",
+    "MethodComparison",
+    "MethodSample",
     "MultiplierFit",
     "RouteGroup",
     "RouteGroupParams",
+    "ScenarioInputs",
     "ScenarioResult",
     "SourceTrack",
     "SplitFit",
@@ -73,9 +82,12 @@ __all__ = [
     "TrackSummary",
     "__version__",
     "analyse",
+    "compare_methods",
     "din_assumptions",
     "fit_speed_multiplier",
     "fit_split_speeds",
+    "method_inputs",
+    "method_reference_times",
     "read_file",
     "route_groups",
     "run_scenarios",

@@ -131,6 +131,7 @@ gpx_model/
 │   ├── modelling/
 │   │   ├── baseline.py            # model 1: speed multiplier; effort helpers
 │   │   ├── split.py               # model 2: flat and vertical factors
+│   │   ├── methods.py             # published duration methods on your hikes (19.3)
 │   │   └── diagnostics.py         # trend checks, extrapolation (ADR-024)
 │   ├── application/
 │   │   ├── tracks.py              # Workspace; import/list/show/compare/edit/delete;
