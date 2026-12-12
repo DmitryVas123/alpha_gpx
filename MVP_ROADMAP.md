@@ -51,9 +51,47 @@ Reference data: two planned routes and seven recorded activities, all in
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase
+## Next phase: Phase 19 --- Ready for a dataset project: duration methods and a library interface
 
-None planned yet; ideas wait in Project_Backlog.md.
+Goal: ALPHA can be benchmarked on hikes that are not the owner's. The
+owner has no new recorded activities, so the next evidence comes from
+public GPX collections, synthetic hikes, and benchmarks. That work lives
+in a **separate repository** (the dataset project), which uses ALPHA as
+a library; other people's hikes never enter ALPHA's repository, its
+database, or the owner's personal fit. This phase gives ALPHA what the
+dataset project needs, and is useful on its own.
+
+-   **19.1 Library interface (ADR-045).** One documented module,
+    `alpha.library`, with the plain functions another project may call:
+    read a GPX or FIT file into tracks, analyse, run a scenario method,
+    collect fit samples, fit and validate personal speeds. Everything
+    else stays internal. A test pins the names and signatures; a change
+    to them is noted in the CHANGELOG. No new behaviour, no database.
+-   **19.2 More duration methods (ADR-046).** Published methods beside
+    DIN 33466 as new entries in `SCENARIO_METHODS`, each with its source,
+    formula, assumptions, and a breakdown: Tobler's hiking function
+    (integrated along the profile), Naismith's rule with Langmuir's
+    corrections, and the Swiss "Leistungskilometer" method (Munter).
+    Hand-computed unit tests per method, and the scenario invariants
+    (slower assumptions never shorter). Shown on the Scenarios tab and
+    in `alpha scenarios --method`; DIN stays the default.
+-   **19.3 Which method fits your hikes.** For the owner's activities,
+    each method's moving-time error, validated by route (leave one route
+    out), on Personal speeds and in `alpha baseline`. A method is not
+    called "better" below the documented minimum of routes; the ranking
+    describes the recorded hikes only.
+-   **19.4 Small items from the reviews:** a German-locale CSV in the
+    export (semicolon, decimal comma) next to the existing one; one
+    factor sign ("×") in the page's explanations.
+-   **19.5 Release 0.5.0** so the dataset project can pin a version:
+    clean install, upgrade check, the tag after the owner's OK.
+
+Exit criteria: `alpha.library` documented and pinned by a test; three
+more methods with hand-checked tests and their sources in ADR-046;
+per-method errors shown with route counts; 0.5.0 tagged.
+
+Not in this phase (they belong to the dataset project): downloading or
+storing other people's hikes; the Garmin FIT SDK; benchmark reports.
 
 ## Open items
 
@@ -84,11 +122,6 @@ None planned yet; ideas wait in Project_Backlog.md.
 
 -   **Page, from the UX reviews (Phase 11 to 18.5):**
     -   On a phone, wide tables scroll sideways inside their box.
-    -   Explanation factors read "x1,52" while the page's tables use
-        "×1,48"; the template character is part of the validated English
-        text.
-    -   A German-locale CSV for Excel (semicolon, decimal comma); today
-        the README says how to import `tracks.csv`.
 -   **Repeats by shape (ADR-032, ADR-034, ADR-040):** thresholds and the
     day-to-day range come from synthetic walks; recheck on real repeats.
 -   **FIT files (ADR-041):** checked only on generated files; a real
