@@ -187,6 +187,29 @@ def test_scenarios(client: TestClient) -> None:
     assert error_code(bad) == "INVALID_PARAMS"
 
 
+@pytest.mark.parametrize("method", ["naismith_langmuir", "tobler", "swiss"])
+def test_scenarios_with_another_method(client: TestClient, method: str) -> None:
+    """Phase 19.2 (ADR-046): a published method with its own speeds."""
+    plan, act = upload(client, ROUTE), upload(client, ACTIVITY)
+    client.patch(f"/tracks/{act}", json={"planned_track_id": plan})
+    s = client.get(
+        f"/tracks/{plan}/scenarios", params={"method": method, "break_min": 10}
+    ).json()
+    assert s["method"]["name"] == method and s["method"]["label"]
+    assert s["assumptions"]["horizontal_speed_m_h"] is None
+    assert s["assumptions"]["break_s"] == 600
+    moving = [x["breakdown_s"]["moving"] for x in s["scenarios"]]
+    assert moving[0] < moving[1] < moving[2]  # faster, baseline, slower
+    assert s["observed"][0]["implied_speed_multiplier"] is not None
+    for params in ({"horizontal_speed_km_h": 5}, {"assumptions": "personal"}):
+        bad = client.get(
+            f"/tracks/{plan}/scenarios", params={"method": method, **params}
+        )
+        assert error_code(bad) == "INVALID_PARAMS"
+    unknown = client.get(f"/tracks/{plan}/scenarios", params={"method": "naismith"})
+    assert unknown.status_code == 422
+
+
 def test_scenarios_need_elevation(client: TestClient) -> None:
     no_ele = (
         b'<?xml version="1.0" encoding="UTF-8"?>'

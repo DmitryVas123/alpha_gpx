@@ -49,6 +49,7 @@ text); a reversed decision gets a new ADR that supersedes it.
 | [043](043-server-texts-in-the-page-language.md) | ALPHA's own texts in the page language: built by `msg()` from a template that is the page dictionary's key; the page recognises the template and fills in the values; reports unchanged | 18 | Accepted |
 | [044](044-map-relief-from-stored-dem-tiles.md) | Shaded relief on the map from the stored elevation tiles: terrain-RGB tiles built locally from one dataset (the coarsest stored) on a shared grid, cached, nothing downloaded; off by default | 18 | Accepted |
 | [045](045-alpha-as-a-library.md) | ALPHA as a library: one module, `alpha.library`, re-exports reading, analysis, duration methods, and fitting for other projects; names and parameters pinned by a test; no storage or network | 19 | Accepted |
+| [046](046-more-duration-methods.md) | Published duration methods beside DIN 33466: Naismith–Langmuir and Tobler along the profile, the Swiss hiking trails rule of thumb; their own speeds (typed or fitted speeds refused), DIN stays the default | 19 | Accepted |
 
 Numbers not in the table were reserved during planning and never
 written:

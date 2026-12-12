@@ -53,9 +53,11 @@ def scenarios_json(
     delay_s: float = 0.0,
     start_s: float | None = None,
     day: date | None = None,
+    method: str = "din33466",
 ) -> dict[str, Any]:
     """With ``assumptions`` the given (standard or user) speeds; without,
-    personal speeds fitted with ``baseline`` (raises if none is fitted)."""
+    personal speeds fitted with ``baseline`` (raises if none is fitted).
+    ``method`` other than DIN 33466 takes only standard assumptions."""
     view: ScenarioView
     if assumptions is None:
         view = estimate_personal(
@@ -74,6 +76,7 @@ def scenarios_json(
             assumptions,
             multipliers or DEFAULT_SPEED_MULTIPLIERS,
             params,
+            method=method,
         )
     r = view.record
     return scenario_report(

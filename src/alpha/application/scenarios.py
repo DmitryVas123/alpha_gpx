@@ -30,10 +30,11 @@ from alpha.domain.scenarios import (
     DEFAULT_SPEED_MULTIPLIERS,
     DIN_33466_STANDARD,
     DinAssumptions,
+    ScenarioInputError,
     ScenarioResult,
     implied_speed_multiplier,
+    method_inputs,
     run_scenarios,
-    scenario_inputs,
 )
 from alpha.domain.text import msg
 from alpha.domain.timing import cumulative_moving_s
@@ -78,8 +79,10 @@ def estimate_duration(
     speed_multipliers: tuple[float, ...] = DEFAULT_SPEED_MULTIPLIERS,
     params: AnalysisParams | None = None,
     extra_notes: tuple[str, ...] = (),
+    method: str = "din33466",
 ) -> ScenarioView:
-    """Raises ``ScenarioInputError`` when the track has no usable elevation."""
+    """Raises ``ScenarioInputError`` when the track has no usable elevation,
+    or when DIN speeds are set for another method (ADR-046)."""
     p = params or AnalysisParams()
     with ws.db.transaction() as repo:
         record = require_track(repo, track_id)
@@ -89,6 +92,7 @@ def estimate_duration(
             analysis,
             assumptions,
             speed_multipliers,
+            method=method,
             extra_notes=extra_notes,
             timeline_marks=timeline_marks(repo, record, p),
         )
@@ -103,14 +107,21 @@ def estimate_duration(
         ]
         observed = []
         for other, relation in sources:
-            summary = analysis_for(repo, other.id, p)[1].summary
+            other_analysis = analysis_for(repo, other.id, p)[1]
+            summary = other_analysis.summary
             # Use the activity's own distance and ascent: a linked activity
             # may have taken a different path than the plan.
             implied = None
             if summary.moving_time_s is not None and summary.ascent_m is not None:
-                implied = implied_speed_multiplier(
-                    scenario_inputs(summary), assumptions, summary.moving_time_s
-                )
+                try:
+                    implied = implied_speed_multiplier(
+                        method_inputs(other_analysis),
+                        assumptions,
+                        summary.moving_time_s,
+                        method,
+                    )
+                except ScenarioInputError:
+                    implied = None
             observed.append(
                 ObservedTime(
                     track_id=other.id,

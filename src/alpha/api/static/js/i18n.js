@@ -14,6 +14,14 @@ export const LANGUAGE_NAMES = { en: "English", de: "Deutsch" };
 // Keys passed to t() through variables (tab names, kinds, efforts, categories,
 // labels). Listed so the test can check that every language has them.
 export const INDIRECT_KEYS = [
+  // duration methods (scenarios.js METHODS, Phase 19.2)
+  "DIN 33466",
+  "Naismith–Langmuir",
+  "Tobler",
+  "Swiss hiking trails rule of thumb",
+  "Naismith's rule with Langmuir's descent corrections: 1 h per 5 km plus 1 h per 600 m of ascent; per 300 m of descent 10 min less on slopes of 5 to 12°, 10 min more on steeper ones.",
+  "Tobler's hiking function on paths: walking speed 6 · e^(−3.5 · |gradient + 0.05|) km/h, applied to every 50 m of the profile (5 km/h on the flat, fastest on a slight descent).",
+  "The Swiss hiking trails rule of thumb: 15 min per km, plus 15 min per 100 m of ascent and per 200 m of descent, all added.",
   // the trip notes (report.TRIP_NOTES)
   "Each day is estimated on its own, with the same assumptions: tiredness or recovery from earlier days is not in the estimate.",
   "Day n is on the trip's first date plus n - 1 days; without a first date there are no dates and no daylight.",

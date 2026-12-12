@@ -15,7 +15,19 @@ export const TIMELINE_KINDS = {
 
 // Kept while the page is open, so switching tracks keeps your inputs. The
 // start time and breaks are shared with the printable sheet (Phase 15.8).
-const form = { source: "standard", h: "", up: "", down: "", breakMin: "0", start: "", date: "" };
+const form = { source: "standard", method: "din33466", h: "", up: "", down: "", breakMin: "0", start: "", date: "" };
+
+// Duration methods (Phase 19.2, ADR-046). Only DIN 33466 takes typed or
+// personal speeds; the others use their own published values.
+const METHODS = {
+  din33466: { label: "DIN 33466", text: null },
+  naismith_langmuir: { label: "Naismith–Langmuir",
+    text: "Naismith's rule with Langmuir's descent corrections: 1 h per 5 km plus 1 h per 600 m of ascent; per 300 m of descent 10 min less on slopes of 5 to 12°, 10 min more on steeper ones." },
+  tobler: { label: "Tobler",
+    text: "Tobler's hiking function on paths: walking speed 6 · e^(−3.5 · |gradient + 0.05|) km/h, applied to every 50 m of the profile (5 km/h on the flat, fastest on a slight descent)." },
+  swiss: { label: "Swiss hiking trails rule of thumb",
+    text: "The Swiss hiking trails rule of thumb: 15 min per km, plus 15 min per 100 m of ascent and per 200 m of descent, all added." },
+};
 export const planInputs = form;
 
 // Start time and breaks as query parameters (empty start: none).
@@ -110,6 +122,9 @@ export function renderScenarios(box, id) {
     field.addEventListener("change", run); // the results never lag behind the fields (UX 15.12)
     return field;
   };
+  const method = el("select", { "aria-label": t("Method") },
+    ...Object.entries(METHODS).map(([value, m]) => el("option", { value }, t(m.label))));
+  method.value = form.method;
   const source = el("select", { "aria-label": t("Assumptions") },
     el("option", { value: "standard" }, t("DIN 33466 standard (or speeds I enter)")),
     el("option", { value: "personal" }, t("Personal (fitted from my activities)")));
@@ -123,11 +138,17 @@ export function renderScenarios(box, id) {
     el("label", {}, t("Descent (m/h)"), speedFields[2]));
   const hint = el("p", { class: "muted" }, t("Empty speeds use the DIN 33466 standard values (an average hiker, not you). "
     + "Personal speeds are fitted from your normal-effort activities and need enough routes (see Personal speeds)."));
-  const syncHidden = () => { speeds.hidden = hint.hidden = form.source === "personal"; };
+  const sourceLabel = el("label", {}, t("Assumptions") + " ", source);
+  const syncHidden = () => {
+    const din = form.method === "din33466";
+    sourceLabel.hidden = !din;
+    speeds.hidden = hint.hidden = !din || form.source === "personal";
+  };
   source.addEventListener("change", () => { form.source = source.value; syncHidden(); run(); });
+  method.addEventListener("change", () => { form.method = method.value; syncHidden(); run(); });
   syncHidden();
   box.replaceChildren(
-    el("div", { class: "row form-row" }, el("label", {}, t("Assumptions") + " ", source), speeds),
+    el("div", { class: "row form-row" }, el("label", {}, t("Method") + " ", method), sourceLabel, speeds),
     el("div", { class: "row form-row" },
       el("label", {}, t("Breaks (min)"), input("breakMin", "5", "0")),
       startInput(run),
@@ -159,9 +180,11 @@ export function startInput(onChange) {
 
 async function estimate(out, id) {
   const q = new URLSearchParams();
-  const personal = form.source === "personal";
+  const din = form.method === "din33466";
+  const personal = din && form.source === "personal";
   const add = (key, value) => { if (value !== "") q.set(key, value); };
-  if (personal) q.set("assumptions", "personal");
+  if (!din) q.set("method", form.method);
+  else if (personal) q.set("assumptions", "personal");
   else { add("horizontal_speed_km_h", form.h); add("ascent_rate_m_h", form.up); add("descent_rate_m_h", form.down); }
   add("break_min", form.breakMin);
   add("start", form.start);
@@ -178,7 +201,11 @@ async function estimate(out, id) {
       el("td", { class: "num" }, hm(b.moving)), el("td", { class: "num" }, hm(b.break + b.delay)),
       el("td", { class: "num estimated" }, hm(sc.estimated_duration_s)));
   });
+  const methodText = METHODS[s.method.name]?.text;
   const parts = [
+    methodText ? el("p", {}, t("Method {label} v{version}: {text} Breaks {breaks}. Inputs (calculated): {distance}, +{ascent}, −{descent}.", {
+      label: t(METHODS[s.method.name].label), version: s.method.version, text: t(methodText), breaks: hm(a.break_s),
+      distance: km(s.inputs.distance_m), ascent: metres(s.inputs.ascent_m), descent: metres(s.inputs.descent_m) })) :
     el("p", {}, t("Method {name} v{version}. Assumptions ({source}{label}): {h} km/h, {up} m/h up, {down} m/h down, "
       + "breaks {breaks}. Inputs (calculated): {distance}, +{ascent}, −{descent}.", {
       name: s.method.name, version: s.method.version, source: t(a.source), label: a.label ? ": " + noteText(a.label) : "",
@@ -210,7 +237,7 @@ async function estimate(out, id) {
       endLine(s.timeline, labels),
       daylightLine(s.daylight),
       el("p", { class: "muted" }, noteText(s.timeline.clock_note || s.timeline.note)));
-    if (trackItem(id)?.record.kind.value === "planned") parts.push(gpxLink(id, personal));
+    if (din && trackItem(id)?.record.kind.value === "planned") parts.push(gpxLink(id, personal));
   }
   parts.push(...heightsBlock(s.heights, true));
   if (s.observed.length) {
@@ -227,6 +254,9 @@ async function estimate(out, id) {
   const eq = new URLSearchParams({ topic: "scenarios", elevation: state.elevation });
   if (personal) eq.set("personal", "true");
   if (form.breakMin !== "") eq.set("break_min", form.breakMin);
-  parts.push(explainBlock(`/tracks/${id}/explanation`, eq, t("Explain this estimate")));
+  // The explanation templates describe DIN 33466 (ADR-020); another method
+  // is not explained in words.
+  if (din) parts.push(explainBlock(`/tracks/${id}/explanation`, eq, t("Explain this estimate")));
+  else parts.push(el("p", { class: "muted" }, t("Explanations in words cover the DIN 33466 estimate only.")));
   out.replaceChildren(...parts.filter((x) => x != null));
 }

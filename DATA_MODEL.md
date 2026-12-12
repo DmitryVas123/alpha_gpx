@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `44`, schema `9`.
+Current versions: algorithm `0.3.0`, report format `45`, schema `9`.
 
 ## 1. Modelling principles
 
@@ -654,6 +654,9 @@ Format history:
     templates it was built from (§7.7, ADR-043).
 -   44 (Phase 18.3): `carried_kg` on track records, the progress report's
     activities, and in `tracks.csv` (§4, §7.19).
+-   45 (Phase 19.2): the scenario report's `method` gains `label` and
+    `description`; its `assumptions` speeds are `null` for a method with
+    its own published speeds (§7.2, ADR-046).
 
 The report itself contains:
 
@@ -771,6 +774,25 @@ domain, `fitted`).
 `distance_m` is the jitter-filtered 2D distance (§5.1). If ascent or
 descent is unknown, `ScenarioInputError` is raised; a duration is never
 computed from a missing value.
+
+**Other methods** (Phase 19.2, ADR-046; version "1" each), with their
+own published speeds; typed or fitted speeds are refused for them:
+
+-   `naismith_langmuir`: `horizontal_s = distance_m / 5000 * 3600`,
+    `vertical_s = ascent_m / 600 * 3600` minus 2 s per metre of descent in
+    profile bins sloping 5 to 12°, plus 2 s per metre in bins steeper
+    than 12° (10 min per 300 m); `moving_s = horizontal_s + vertical_s`.
+-   `tobler`: `moving_s` = the sum over profile bins of
+    `length / (6000 * exp(-3.5 * |change / length + 0.05|)) * 3600`;
+    `horizontal_s = distance_m / (6000 * exp(-0.175)) * 3600` (5.04 km/h);
+    `vertical_s = moving_s - horizontal_s`.
+-   `swiss`: `horizontal_s = distance_m / 4000 * 3600`, `vertical_s =
+    (ascent_m / 400 + descent_m / 800) * 3600`, `moving_s` their sum.
+
+All times are divided by the speed multiplier. The profile methods use the
+50 m bins as `ScenarioInputs.steps` (horizontal length, elevation change),
+scaled to the totals like the timeline; without a complete profile they
+raise `ScenarioInputError`.
 
 **Preset** "DIN 33466 standard" = 4000 m/h, 300 m/h up, 500 m/h down,
 source `preset`. These are published reference values for an average

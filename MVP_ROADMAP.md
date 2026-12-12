@@ -42,7 +42,7 @@ has one place: the detailed record of finished phases is in
 | 18 German page, carried weight, relief, release 0.4.0 | ✅ | ALPHA's own texts and explanations in German on the German page; the weight carried per activity; shaded relief from the stored elevation tiles; UX review; release 0.4.0 | 043, 044 |
 
 Release `0.4.0` (CHANGELOG.md) has Phases 0 to 18.
-Versions: algorithm `0.3.0`, report format `44`, database schema `9`.
+Versions: algorithm `0.3.0`, report format `45`, database schema `9`.
 The test suite has about 1,850 tests, including architecture rules,
 golden outputs, and the adversarial explanation set.
 
@@ -62,14 +62,9 @@ database, or the owner's personal fit. This phase gives ALPHA what the
 dataset project needs, and is useful on its own.
 
 -   **19.1 Library interface: done (2026-12-12; CHANGELOG, ADR-045).**
--   **19.2 More duration methods (ADR-046).** Published methods beside
-    DIN 33466 as new entries in `SCENARIO_METHODS`, each with its source,
-    formula, assumptions, and a breakdown: Tobler's hiking function
-    (integrated along the profile), Naismith's rule with Langmuir's
-    corrections, and the Swiss "Leistungskilometer" method (Munter).
-    Hand-computed unit tests per method, and the scenario invariants
-    (slower assumptions never shorter). Shown on the Scenarios tab and
-    in `alpha scenarios --method`; DIN stays the default.
+-   **19.2 More duration methods: done (2026-12-12; CHANGELOG, ADR-046).**
+    The Swiss hiking trails rule of thumb replaced "Munter", for which no
+    primary source was found.
 -   **19.3 Which method fits your hikes.** For the owner's activities,
     each method's moving-time error, validated by route (leave one route
     out), on Personal speeds and in `alpha baseline`. A method is not

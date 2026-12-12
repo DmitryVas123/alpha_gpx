@@ -431,12 +431,20 @@ def scenarios(
     source = f"{a.source}: {a.label}" if a.label else str(a.source)
     print(file=out)
     print(f"  Assumptions ({source})", file=out)
-    print(
-        f"    horizontal {a.horizontal_speed_m_h / 1000:.3g} km/h, "
-        f"ascent {a.ascent_rate_m_h:.0f} m/h, descent {a.descent_rate_m_h:.0f} m/h, "
-        f"breaks {hm(a.break_s)}, delay {hm(a.delay_s)}",
-        file=out,
-    )
+    if spec.uses_din_speeds:
+        print(
+            f"    horizontal {a.horizontal_speed_m_h / 1000:.3g} km/h, "
+            f"ascent {a.ascent_rate_m_h:.0f} m/h, "
+            f"descent {a.descent_rate_m_h:.0f} m/h, "
+            f"breaks {hm(a.break_s)}, delay {hm(a.delay_s)}",
+            file=out,
+        )
+    else:
+        print(
+            f"    the method's own published speeds; "
+            f"breaks {hm(a.break_s)}, delay {hm(a.delay_s)}",
+            file=out,
+        )
     if v.personal is not None:
         q = v.personal
         print(

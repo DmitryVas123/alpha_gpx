@@ -403,14 +403,17 @@ class PlanAgainstActivity(Strict):
 class Method(Strict):
     name: str
     version: str
+    label: str
+    description: str
 
 
 class Assumptions(Strict):
     source: Literal["user", "preset", "fitted"]
     label: str | None
-    horizontal_speed_m_h: float
-    ascent_rate_m_h: float
-    descent_rate_m_h: float
+    # None for a method with its own published speeds (ADR-046)
+    horizontal_speed_m_h: float | None
+    ascent_rate_m_h: float | None
+    descent_rate_m_h: float | None
     break_s: float
     delay_s: float
 

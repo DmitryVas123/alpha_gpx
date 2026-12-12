@@ -53,6 +53,7 @@ from alpha.domain.profile import ProfileBin
 from alpha.domain.quality import QualityWarning
 from alpha.domain.reference_elevation import ElevationDrift
 from alpha.domain.scenarios import (
+    SCENARIO_METHODS,
     DinAssumptions,
     ScenarioResult,
     clock_times,
@@ -86,7 +87,7 @@ from alpha.weather import SOURCE_URL as WEATHER_SOURCE_URL
 # 9: track records gained "effort"; baseline report gained "effort"
 # 10: scenario report gained "personal" (fitted assumptions, ADR-019)
 # 11: explanation report (ADR-020)
-REPORT_FORMAT_VERSION = "44"
+REPORT_FORMAT_VERSION = "45"
 
 
 def elevation_series_report(dem: DemProfileRecord | None) -> dict[str, Any]:
@@ -438,12 +439,20 @@ def scenario_report(
     ``start_s`` (seconds after midnight, Phase 15.8) the timeline carries
     estimated clock times."""
     a = result.assumptions
+    spec = SCENARIO_METHODS[result.method]
+    # Methods with their own published speeds (ADR-046) report no DIN speeds.
+    speeds = spec.uses_din_speeds
     clocks = None if start_s is None else clock_times(result, start_s)
     return {
         "format_version": REPORT_FORMAT_VERSION,
         "track": ref,
         "provenance": "estimated",
-        "method": {"name": result.method, "version": result.method_version},
+        "method": {
+            "name": result.method,
+            "version": result.method_version,
+            "label": spec.label,
+            "description": spec.description,
+        },
         "analysis": {
             "algorithm_version": result.algorithm_version,
             "params_hash": result.params_hash,
@@ -451,9 +460,9 @@ def scenario_report(
         "assumptions": {
             "source": str(a.source),
             "label": a.label,
-            "horizontal_speed_m_h": a.horizontal_speed_m_h,
-            "ascent_rate_m_h": a.ascent_rate_m_h,
-            "descent_rate_m_h": a.descent_rate_m_h,
+            "horizontal_speed_m_h": a.horizontal_speed_m_h if speeds else None,
+            "ascent_rate_m_h": a.ascent_rate_m_h if speeds else None,
+            "descent_rate_m_h": a.descent_rate_m_h if speeds else None,
             "break_s": a.break_s,
             "delay_s": a.delay_s,
         },

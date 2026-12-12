@@ -195,6 +195,7 @@ alpha scenarios 1 --horizontal-speed-km-h 5 --ascent-rate-m-h 500  # your own sp
 alpha baseline                    # personal speeds fitted from your hikes
 alpha progress                    # speed factor by date, months, repeated routes (by plan and by shape), bests
 alpha scenarios 1 --personal --break-min 30   # estimate with your fitted speeds
+alpha scenarios 1 --method tobler              # another published method: naismith_langmuir, tobler, swiss
 alpha scenarios 1 --start 10:00 --break-min 45  # with clock times: when at the top, when back
 alpha scenarios 1 --start 10:00 --date 2026-12-20 # and sunrise, sunset, civil dusk at the start
 ```

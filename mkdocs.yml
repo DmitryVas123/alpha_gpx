@@ -111,4 +111,5 @@ nav:
       - adr/043-server-texts-in-the-page-language.md
       - adr/044-map-relief-from-stored-dem-tiles.md
       - adr/045-alpha-as-a-library.md
+      - adr/046-more-duration-methods.md
   - For AI assistants: ai-assistants.md

@@ -6,6 +6,17 @@ with each release.
 
 ## Unreleased
 
+-   **More duration methods (19.2, ADR-046):** Naismith's rule with
+    Langmuir's descent corrections and Tobler's hiking function (both
+    along the 50 m profile), and the Swiss hiking trails rule of thumb,
+    beside DIN 33466: `alpha scenarios --method`, `?method=` on
+    `/tracks/{id}/scenarios`, and a "Method" choice on the Scenarios tab.
+    They use their own published speeds; typed or personal speeds are
+    refused for them. The timeline, height bands, and observed speed
+    factors follow the chosen method; DIN stays the default. Report format
+    `45` (`method.label`, `method.description`; speeds `null` for the
+    other methods). Goldens: `format_version` only.
+
 -   **ALPHA as a library (19.1, ADR-045):** `alpha.library` re-exports
     what another project may call without a database: `read_file` (GPX
     or FIT bytes), `analyse`, `run_scenarios` and the method registry,
