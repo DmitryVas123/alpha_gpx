@@ -47,10 +47,8 @@ from alpha.gpx.reader import (
     PARSER_NAME,
     PARSER_VERSION,
     GpxDocument,
-    GpxReadError,
-    ReadErrorCode,
-    read_gpx,
 )
+from alpha.library import read_file
 from alpha.persistence import (
     Database,
     DemProfileRecord,
@@ -194,22 +192,15 @@ class SourceRead:
 
 
 def read_source(data: bytes, file_name: str = "") -> SourceRead:
-    """GPX or FIT bytes, told apart by the FIT header. The name only makes the
-    error clearer: a ".fit" file without a FIT header is not read as GPX.
-    Raises ``GpxReadError`` if the file cannot be read."""
-    if file_name.lower().endswith(".fit") and data and not fit_reader.is_fit(data):
-        raise GpxReadError(
-            ReadErrorCode.INVALID_FIT,
-            msg("The file has no FIT header: not a FIT file."),
-        )
+    """GPX or FIT bytes, told apart by the FIT header (``alpha.library.read_file``),
+    with the parser that read them. Raises ``GpxReadError`` if the file cannot
+    be read."""
+    document = read_file(data, file_name)
     if fit_reader.is_fit(data):
         return SourceRead(
-            fit_reader.read_fit(data),
-            fit_reader.PARSER_NAME,
-            fit_reader.PARSER_VERSION,
-            ".fit",
+            document, fit_reader.PARSER_NAME, fit_reader.PARSER_VERSION, ".fit"
         )
-    return SourceRead(read_gpx(data), PARSER_NAME, PARSER_VERSION, ".gpx")
+    return SourceRead(document, PARSER_NAME, PARSER_VERSION, ".gpx")
 
 
 def import_file(

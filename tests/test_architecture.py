@@ -112,6 +112,35 @@ def test_modelling_is_pure() -> None:
             )
 
 
+# ALPHA as a library (ADR-045): reading, analysis, scenarios, and fitting
+# only; no storage, network, or entry points. Only the application layer and
+# the entry points may use it.
+LIBRARY_ALLOWED = (
+    "alpha.domain",
+    "alpha.gpx",
+    "alpha.fit",
+    "alpha.modelling",
+)
+LIBRARY_USERS = ("application", "cli", "api")
+
+
+def test_library_uses_only_reading_domain_and_modelling() -> None:
+    path = SRC / "library.py"
+    for module, level in _imports(path):
+        assert level == 0, "library.py: use absolute imports"
+        assert module == "alpha" or module.startswith(LIBRARY_ALLOWED), (
+            f"alpha.library must not import {module}"
+        )
+    for path in _python_files(SRC):
+        package = path.relative_to(SRC).parts[0]
+        if package in LIBRARY_USERS or path.name == "library.py":
+            continue
+        for module, _ in _imports(path):
+            assert not module.startswith("alpha.library"), (
+                f"{path.relative_to(SRC)} must not import {module}"
+            )
+
+
 @pytest.mark.parametrize("layer", sorted(FORBIDDEN_LAYER_IMPORTS))
 def test_layers_do_not_import_outer_layers(layer: str) -> None:
     forbidden = FORBIDDEN_LAYER_IMPORTS[layer]

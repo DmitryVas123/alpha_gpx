@@ -6,6 +6,14 @@ with each release.
 
 ## Unreleased
 
+-   **ALPHA as a library (19.1, ADR-045):** `alpha.library` re-exports
+    what another project may call without a database: `read_file` (GPX
+    or FIT bytes), `analyse`, `run_scenarios` and the method registry,
+    `sample_from_summary`, `fit_speed_multiplier`, `fit_split_speeds`,
+    and `route_groups`. A test pins the names and parameters. The fit
+    sample checks moved unchanged into `alpha.modelling`. No output
+    changes.
+
 ## 0.4.0 --- 2026-12-12
 
 Phases 17 and 18: data export, trips of several days, the activity

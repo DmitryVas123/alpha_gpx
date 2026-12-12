@@ -37,7 +37,7 @@ from alpha.modelling import (
     pace_vs_models,
     trend_checks,
 )
-from alpha.modelling.baseline import t975
+from alpha.modelling.baseline import sample_from_summary, t975
 from alpha.persistence import Repository, TrackRecord
 
 
@@ -171,26 +171,14 @@ def _sample(
             "no {dataset_id} elevation stored (alpha enrich)",
             dataset_id=exc.dataset_id,
         )
-    if summary.moving_time_s is None:
-        return "no timestamps, so no moving time"
-    if summary.moving_time_s < bp.min_moving_s:
-        return msg(
-            "moving time {moving_time_s} min < {min_moving_s} min",
-            moving_time_s=f"{summary.moving_time_s / 60:.0f}",
-            min_moving_s=f"{bp.min_moving_s / 60:.0f}",
-        )
-    if summary.ascent_m is None or summary.descent_m is None:
-        return "ascent unknown (incomplete elevation)"
-    return ActivitySample(
+    return sample_from_summary(
+        summary,
         track_id=record.id,
         group=record.planned_track_id or record.id,
         name=record.name,
         started_at_utc=record.started_at_utc,
-        distance_m=summary.distance_m,
-        ascent_m=summary.ascent_m,
-        descent_m=summary.descent_m,
-        moving_time_s=summary.moving_time_s,
         effort=record.effort,
+        params=bp,
     )
 
 

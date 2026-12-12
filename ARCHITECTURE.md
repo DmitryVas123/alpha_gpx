@@ -16,6 +16,7 @@ when a phase needs them, never ahead of time.
 | `persistence` | SQLite schema, repository, file store | SQLAlchemy (only here) | ✅ |
 | `dem` | Elevation models: datasets, tiles, OpenTopography download, local GeoTIFF tiles, metalinks, sampling | rasterio (only here), network | ✅ |
 | `modelling` | Pure fitting of personal speeds from samples | stdlib, NumPy, `domain` | ✅ |
+| `library` | ALPHA as a library for other projects (ADR-045): reading, analysis, duration methods, fitting; `__all__` is the interface | `domain`, `gpx`, `fit`, `modelling`; used inside ALPHA only by `application`, `cli`, `api` | ✅ |
 | `application` | Use cases: coordinate domain, adapters, and storage; own transactions | everything above; never `cli`, `api`, `report` | ✅ |
 | `report` | The only place JSON reports are built | `application` and below, `explain` | — |
 | `explain` | Facts, template explanations, validation of model text | stdlib and `alpha.domain.text` | ✅ |
@@ -155,6 +156,7 @@ gpx_model/
 │   │   ├── daylight.py            # daylight_at_start: local times, no coordinates out
 │   │   └── backup.py              # create_backup, list_backups, restore_backup
 │   ├── report.py                  # every JSON report (shared by CLI and API)
+│   ├── library.py                 # ALPHA as a library: the pinned interface (ADR-045)
 │   ├── explain/
 │   │   ├── facts.py               # Fact, FactSet
 │   │   ├── templates.py           # scenarios / elevation / baseline templates

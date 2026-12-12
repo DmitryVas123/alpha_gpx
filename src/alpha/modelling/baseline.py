@@ -23,6 +23,7 @@ from enum import StrEnum
 
 import numpy as np
 
+from alpha.domain.analysis import TrackSummary
 from alpha.domain.scenarios import (
     DIN_33466_STANDARD,
     AssumptionSource,
@@ -159,6 +160,45 @@ class MultiplierFit:
     single_interval: tuple[float, float] | None = None  # 95 %, one new activity
     validation: Validation | None = None
     assumptions: DinAssumptions | None = None  # reference speeds x k, fitted
+
+
+def sample_from_summary(
+    summary: TrackSummary,
+    *,
+    track_id: int,
+    group: int,
+    name: str | None = None,
+    started_at_utc: datetime | None = None,
+    effort: Effort | None = None,
+    params: BaselineParams | None = None,
+) -> ActivitySample | str:
+    """An activity's sample for a fit, or why it cannot be one.
+
+    ``group`` is the route: activities of the same route share it, so the
+    fit and its validation treat them as one (ADR-016).
+    """
+    p = params or BaselineParams()
+    if summary.moving_time_s is None:
+        return "no timestamps, so no moving time"
+    if summary.moving_time_s < p.min_moving_s:
+        return msg(
+            "moving time {moving_time_s} min < {min_moving_s} min",
+            moving_time_s=f"{summary.moving_time_s / 60:.0f}",
+            min_moving_s=f"{p.min_moving_s / 60:.0f}",
+        )
+    if summary.ascent_m is None or summary.descent_m is None:
+        return "ascent unknown (incomplete elevation)"
+    return ActivitySample(
+        track_id=track_id,
+        group=group,
+        name=name,
+        started_at_utc=started_at_utc,
+        distance_m=summary.distance_m,
+        ascent_m=summary.ascent_m,
+        descent_m=summary.descent_m,
+        moving_time_s=summary.moving_time_s,
+        effort=effort,
+    )
 
 
 def _group_means(log_k: np.ndarray, groups: list[int]) -> dict[int, float]:

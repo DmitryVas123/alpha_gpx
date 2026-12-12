@@ -61,12 +61,7 @@ a library; other people's hikes never enter ALPHA's repository, its
 database, or the owner's personal fit. This phase gives ALPHA what the
 dataset project needs, and is useful on its own.
 
--   **19.1 Library interface (ADR-045).** One documented module,
-    `alpha.library`, with the plain functions another project may call:
-    read a GPX or FIT file into tracks, analyse, run a scenario method,
-    collect fit samples, fit and validate personal speeds. Everything
-    else stays internal. A test pins the names and signatures; a change
-    to them is noted in the CHANGELOG. No new behaviour, no database.
+-   **19.1 Library interface: done (2026-12-12; CHANGELOG, ADR-045).**
 -   **19.2 More duration methods (ADR-046).** Published methods beside
     DIN 33466 as new entries in `SCENARIO_METHODS`, each with its source,
     formula, assumptions, and a breakdown: Tobler's hiking function

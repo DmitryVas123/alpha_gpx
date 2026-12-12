@@ -466,6 +466,21 @@ rules in [ARCHITECTURE.md](ARCHITECTURE.md). Tests never use the network.
 Tests on your personal files run only when those files exist in
 `data/local/`.
 
+### Using ALPHA from another project
+
+`alpha.library` holds the functions another project may call, with no
+database or profile: read GPX or FIT bytes, analyse, run a duration
+method, build fit samples, and fit and validate speeds by route
+(ADR-045). Only its `__all__` is the interface.
+
+``` python
+from alpha import library as alpha
+
+document = alpha.read_file(data, "hike.gpx")
+analysis = alpha.analyse(document.tracks[0].track)
+sample = alpha.sample_from_summary(analysis.summary, track_id=1, group=1)
+```
+
 If an intended change alters results, bump `ALGORITHM_VERSION` and
 refresh the golden outputs with
 `python -m pytest tests/regression --update-golden`. They live in
