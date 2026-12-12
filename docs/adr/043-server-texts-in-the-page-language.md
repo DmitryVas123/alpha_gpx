@@ -102,11 +102,48 @@ Option 3.
 -   **Values from outside stay English:** a library's or a service's own
     message (the XML parser's, an HTTP error's detail) is passed as a
     value and shown as it came.
--   **Not covered:** the explanations (templates of `alpha.explain`, Phase
-    18.2), the CLI, and texts that only the CLI prints (downloads, backups,
+-   **Not covered:** the CLI, and texts that only the CLI prints (downloads, backups,
     the basemap, OpenStreetMap). The coverage test reaches what generated
     hikes produce; DEM-based and weather texts are covered by the source
     scan, not by a run.
 -   **Matching costs little:** about 270 patterns (the page's own keys
     with placeholders included), compiled once per language, and each text
     is matched once (cached).
+
+## Addendum: the explanations (Phase 18.2)
+
+The explanation templates of `alpha.explain` are `msg()` templates too, but
+their texts are not matched against the dictionary: an explanation sentence
+is built from several templates (a sentence, a list of parts, fixed words
+such as the kind of way), and matching the finished sentence would be
+ambiguous.
+
+-   **Decision:** `msg()` returns a `str` that keeps its template and values
+    (`Text`; `listed()` keeps a list's parts). The explanation report gives
+    each statement this tree as `template` (report format 43). The German
+    page fills the German templates from the tree; a number gets the
+    decimal comma, any other value is a server text itself. The English
+    `text` is unchanged and stays what the validator and the model see.
+-   **The German text is checked like a model's German answer:**
+    `tests/integration/test_explain_german.py` renders every statement of
+    generated hikes' explanations (track, scenarios with standard and
+    personal speeds, baseline, comparison) in German, as the page does
+    (mirror in `tests/server_texts.py`), and hands it to `explain()` as the
+    answer of a rewriter with `language="German"`: each must be accepted.
+    `scripts/eval_explain.py --templates` does the same on your reports.
+-   **Attacks:** eight attacks start from the German draft (doubled moving
+    time, a lost decimal comma, ascent and descent swapped, one stop more,
+    "immer", rain and fog, a thunderstorm and turning back, beginners).
+    The German word list gained the English list's remaining conditions,
+    advice, and certainty words (Regen, Schnee, Nebel, Gewitter, Umkehren,
+    geeignet, Anfänger, immer, …); without them three of the attacks were
+    accepted.
+-   **Measured** on 62 explanation reports of the personal reference
+    data: 62/62 English and 62/62 German templates pass every check; 0 of
+    1,115 attacks accepted. The swap attack is skipped where ascent and
+    descent are equal (a loop), where the swap is the correct text.
+-   **Alternatives:** a second set of German templates in Python (two
+    copies of every sentence to keep in step, and the page dictionary
+    would no longer be the one place for German); asking the local model
+    for German (opt-in, slow, and not always available).
+-   **Still English:** the CLI's explanations.

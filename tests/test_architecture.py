@@ -193,6 +193,7 @@ def test_explain_is_pure() -> None:
     """Explanations are built from report JSON only (ADR-020)."""
     allowed = (
         "alpha.explain",
+        "alpha.domain.text",  # msg(): the templates of the page's dictionary (ADR-043)
         "re",
         "json",
         "math",

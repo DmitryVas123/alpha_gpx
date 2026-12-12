@@ -8,7 +8,7 @@ reports, and ``--live`` against a real model.
 
 import io
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -25,7 +25,7 @@ from alpha.explain.guards import (
     pair_problems,
     unit_problems,
 )
-from tests.explain_attacks import ATTACKS, Attack
+from tests.explain_attacks import ATTACKS, Attack, german_draft
 from tests.helpers import DEG_PER_METRE, LAT0, gpx_doc, trk, trkpt
 from tests.integration.test_baseline import START, add
 
@@ -86,7 +86,7 @@ def _summary(total: float, unmatched: float, types: dict[str, float]) -> dict[st
 # A path report as alpha.report.path_report builds it (ADR-025); hand-made so
 # the attacks do not need OSM files.
 PATHS_REPORT: dict[str, Any] = {
-    "format_version": "42",
+    "format_version": "43",
     "track": {"id": 2, "source_filename": "x.gpx", "planned_track_id": None},
     "provenance": "as mapped",
     "source": {
@@ -125,7 +125,7 @@ def _row(key: str, a_m: float, b_m: float) -> dict[str, Any]:
 
 # The path comparison as alpha.report.path_comparison_report builds it.
 CMP_PATHS: dict[str, Any] = {
-    "format_version": "42",
+    "format_version": "43",
     "a": {"id": 1, "source_filename": "a.gpx", "planned_track_id": None},
     "b": {"id": 2, "source_filename": "b.gpx", "planned_track_id": None},
     "provenance": "as mapped",
@@ -287,6 +287,27 @@ def test_the_unchanged_draft_is_accepted(
     echo = [(s.text, list(s.facts)) for s in draft.statements if not s.caveat]
     result = explain(topic, reports[topic], lambda s, u: as_model_answer(echo))
     assert result.source == "model", result.fallback_reasons
+
+
+def _replying(reply: str) -> Callable[[str, str], str]:
+    return lambda system, user: reply
+
+
+@pytest.mark.parametrize("language", ["English", "German"])
+def test_the_german_draft_is_accepted(
+    reports: dict[str, dict[str, Any]], language: str
+) -> None:
+    """Control for the German attacks (Phase 18.2): the German page's text of
+    the draft passes, so their rejections come from the change."""
+    for topic in {a.topic for a in ATTACKS if a.id.startswith("de-")}:
+        draft = explain(topic, reports[topic])
+        result = explain(
+            topic,
+            reports[topic],
+            _replying(as_model_answer(german_draft(draft.statements))),
+            language=language,
+        )
+        assert result.source == "model", (topic, result.fallback_reasons)
 
 
 @pytest.mark.parametrize("attack", ATTACKS, ids=[a.id for a in ATTACKS])

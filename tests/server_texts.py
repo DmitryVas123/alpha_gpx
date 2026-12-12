@@ -7,12 +7,22 @@ placeholders, the longest literal text first.
 """
 
 import ast
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "alpha"
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
+_STR = r'"(?:[^"\\]|\\.)*"'
+GERMAN = SRC / "api" / "static" / "js" / "i18n-de.js"
+
+
+def german_dictionary() -> dict[str, str]:
+    """The page's German entries (js/i18n-de.js)."""
+    text = GERMAN.read_text("utf-8")
+    pairs = re.findall(r"^\s*(" + _STR + r"):\s*(" + _STR + r"),?$", text, re.M)
+    return {json.loads(k): json.loads(v) for k, v in pairs}
 
 
 @dataclass(frozen=True)
@@ -93,3 +103,51 @@ class Matcher:
             if pattern.match(text):
                 return key
         return None
+
+
+# --- the explanations: sentences built from their template tree (Phase 18.2) ---
+
+# A value that is a number, maybe with a sign or factor mark and a unit:
+# "3.52 km", "x1.46", "-12 m". Its decimal point becomes the page's.
+NUMBER_VALUE = re.compile(r"^[x\u00d7+\-\u2212]?\d+(?:\.\d+)?(?:\s?\S+)?$")
+
+
+def localise_value(value: str, de: dict[str, str], matcher: Matcher) -> str:
+    """What the page shows for a value (js/explain.js, js/notes.js)."""
+    if NUMBER_VALUE.match(value):
+        return value.replace(".", ",")
+    return server_text(value, de, matcher)
+
+
+def server_text(text: str, de: dict[str, str], matcher: Matcher) -> str:
+    """serverText of js/notes.js: a key, or a template filled with the values
+    the English text had."""
+    if text in de:
+        return de[text]
+    key = matcher.key_of(text)
+    if key is None:
+        return text
+    names = PLACEHOLDER.findall(key)
+    m = _pattern(key).match(text)
+    assert m is not None
+    values = {
+        n: (v if re.search(r"(^|_)id$", n) else localise_value(v, de, matcher))
+        for n, v in zip(names, m.groups(), strict=True)
+    }
+    return PLACEHOLDER.sub(lambda x: values[x.group(1)], de[key])
+
+
+def render_tree(tree: object, de: dict[str, str], matcher: Matcher) -> str:
+    """renderTree of js/explain.js: the German sentence from the template
+    tree of an explanation statement."""
+    if isinstance(tree, str):
+        return localise_value(tree, de, matcher)
+    assert isinstance(tree, dict)
+    if "items" in tree:
+        return str(tree["separator"]).join(
+            render_tree(t, de, matcher) for t in tree["items"]
+        )
+    params = {k: render_tree(v, de, matcher) for k, v in tree["params"].items()}
+    template = str(tree["template"])
+    target = de.get(template, template)
+    return PLACEHOLDER.sub(lambda x: params[x.group(1)], target)

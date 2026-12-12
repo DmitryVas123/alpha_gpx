@@ -126,7 +126,8 @@ in MVP_ROADMAP.md.
     Fitting and ML belong in a separate `alpha.modelling` package, never
     in `alpha.domain` (ADR-005). `alpha.modelling` is pure (numpy and
     domain only); `alpha.application` collects the samples (ADR-016).
--   `alpha.explain` is pure (stdlib only) and works on the JSON reports.
+-   `alpha.explain` is pure (stdlib and `alpha.domain.text` only) and
+    works on the JSON reports.
 
 ## 5. Data and calculation rules
 

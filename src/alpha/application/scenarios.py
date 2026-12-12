@@ -142,7 +142,7 @@ def estimate_personal(
     assumptions = dataclasses.replace(
         personal.assumptions, break_s=break_s, delay_s=delay_s
     )
-    notes = [
+    notes: list[str] = [
         msg(
             "Personal speeds: model '{model}', fitted on {n_activities} "
             "activities on {n_routes} routes (effort '{effort}'); "

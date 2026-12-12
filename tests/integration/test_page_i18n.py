@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from tests.server_texts import template_keys
+from tests.server_texts import german_dictionary, template_keys
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "alpha" / "api" / "static"
 STR = r'"(?:[^"\\]|\\.)*"'
@@ -39,9 +39,7 @@ def used_keys() -> set[str]:
 
 
 def german() -> dict[str, str]:
-    text = (STATIC / "js" / "i18n-de.js").read_text("utf-8")
-    pairs = re.findall(r"^\s*(" + STR + r"):\s*(" + STR + r"),?$", text, re.M)
-    return {json.loads(k): json.loads(v) for k, v in pairs}
+    return german_dictionary()
 
 
 def placeholders(text: str) -> set[str]:

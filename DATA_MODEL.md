@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `42`, schema `8`.
+Current versions: algorithm `0.3.0`, report format `43`, schema `8`.
 
 ## 1. Modelling principles
 
@@ -642,6 +642,8 @@ Format history:
     `warning_count` and `note` to `values_missing_reason` and gains
     `recording_gap_s`; a new `trips.csv`; the manifest gains `trips` and
     `trip_columns` (§7.19).
+-   43 (Phase 18.2): each explanation statement gains `template`, the
+    templates it was built from (§7.7, ADR-043).
 
 The report itself contains:
 
@@ -1180,9 +1182,15 @@ are not part of `params_hash`. The baseline is fitted with the same
     languages the word lists cover. The value enters the prompt, so free
     text is refused (CLI choices, API 422).
 -   JSON: `alpha.report.explanation_report`: `topic`, `source`, `model`,
-    `statements[{text, facts, caveat}]`, `boundary`, `fallback_reasons`,
-    `notes`,
-    and `facts[{key, label, display, provenance}]`.
+    `statements[{text, facts, caveat, template}]`, `boundary`,
+    `fallback_reasons`, `notes`, and `facts[{key, label, display,
+    provenance}]`.
+-   `template` (format 43, ADR-043): how a template statement's English
+    text was built, for the German page. `{template, params}` with each
+    value again a tree or a plain string; `{items, separator}` for a list;
+    `null` when the statement is a fixed text (a report note). A number
+    keeps its English form in the tree; the page writes it with a decimal
+    comma.
 
 ### 7.8 Profiles and synthetic data (ADR-021)
 

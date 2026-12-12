@@ -18,7 +18,7 @@ when a phase needs them, never ahead of time.
 | `modelling` | Pure fitting of personal speeds from samples | stdlib, NumPy, `domain` | ✅ |
 | `application` | Use cases: coordinate domain, adapters, and storage; own transactions | everything above; never `cli`, `api`, `report` | ✅ |
 | `report` | The only place JSON reports are built | `application` and below, `explain` | — |
-| `explain` | Facts, template explanations, validation of model text | stdlib only | ✅ |
+| `explain` | Facts, template explanations, validation of model text | stdlib and `alpha.domain.text` | ✅ |
 | `llm` | Local language model (Ollama on a loopback address) | network (stdlib `urllib`) | ✅ |
 | `basemap` | Offline map extract: tile math, PMTiles range-request extract, Protomaps builds | pmtiles (only here), network | ✅ |
 | `osm` | OpenStreetMap paths: Geofabrik regions and verified downloads, reader and cache | osmium (only here), network | ✅ |

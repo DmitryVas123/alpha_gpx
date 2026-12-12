@@ -6,6 +6,18 @@ with each release.
 
 ## Unreleased
 
+-   **ALPHA's explanations in German on the German page (18.2, ADR-043
+    addendum):** each explanation statement carries the templates it was
+    built from (`template`, report format `43`), and the page fills the
+    German templates with the same values. Every German draft passes the
+    checks a model's German answer must pass (a test on generated hikes;
+    `scripts/eval_explain.py --templates` on your reports: 62/62 in both
+    languages). Eight attacks on German drafts; the German word list gains
+    weather, advice, and certainty words (Regen, Nebel, Gewitter, Umkehren,
+    geeignet, Anfänger, immer, …). The swap attack is skipped on a loop with
+    equal ascent and descent. Report notes shown as explanation statements
+    are translated too. Goldens: `format_version` only.
+
 -   **ALPHA's own texts in German on the German page (18.1, ADR-043):**
     warnings, report notes and reasons, `alpha check` findings, file read
     errors, and API error messages are built by `msg()` from templates

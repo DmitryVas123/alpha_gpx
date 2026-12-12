@@ -58,7 +58,7 @@ from alpha.domain.scenarios import (
     format_clock,
 )
 from alpha.domain.terrain import TerrainSlopeSummary
-from alpha.domain.text import msg
+from alpha.domain.text import msg, text_tree
 from alpha.domain.track import Track
 from alpha.explain import Explanation
 from alpha.gpx.reader import GpxDocument, SourceTrack
@@ -85,7 +85,7 @@ from alpha.weather import SOURCE_URL as WEATHER_SOURCE_URL
 # 9: track records gained "effort"; baseline report gained "effort"
 # 10: scenario report gained "personal" (fitted assumptions, ADR-019)
 # 11: explanation report (ADR-020)
-REPORT_FORMAT_VERSION = "42"
+REPORT_FORMAT_VERSION = "43"
 
 
 def elevation_series_report(dem: DemProfileRecord | None) -> dict[str, Any]:
@@ -980,7 +980,12 @@ def explanation_report(e: Explanation, notes: Sequence[str] = ()) -> dict[str, A
         "source": e.source,
         "model": e.model,
         "statements": [
-            {"text": s.text, "facts": list(s.facts), "caveat": s.caveat}
+            {
+                "text": s.text,
+                "facts": list(s.facts),
+                "caveat": s.caveat,
+                "template": _statement_template(s.text),
+            }
             for s in e.statements
         ],
         "boundary": e.boundary,
@@ -996,6 +1001,14 @@ def explanation_report(e: Explanation, notes: Sequence[str] = ()) -> dict[str, A
             for f in (e.facts or ())
         ],
     }
+
+
+def _statement_template(text: str) -> Any:
+    """How a template statement was made (Phase 18.2, ADR-043): the page
+    builds the same sentence in its language from it. None for a model's text
+    or a text taken from a report."""
+    tree = text_tree(text)
+    return None if isinstance(tree, str) else tree
 
 
 def profiles_report(profiles: Sequence[Profile], active: Profile) -> dict[str, Any]:

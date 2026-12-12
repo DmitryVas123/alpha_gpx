@@ -835,6 +835,12 @@ class ExplanationStatement(Strict):
     text: str
     facts: list[str]
     caveat: bool = Field(description="fixed qualification, never reworded by a model")
+    template: Any = Field(
+        default=None,
+        description="how a template statement was made: {template, params} or "
+        "{items, separator}, values nested the same way; the page builds the "
+        "sentence in its language from it (ADR-043). None for a model's text",
+    )
 
 
 class ExplanationFact(Strict):

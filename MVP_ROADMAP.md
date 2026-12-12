@@ -59,14 +59,8 @@ the offline map shows relief. Phases 17 and 18 are released together as
 
 -   **18.1 Server texts on the German page: done (2026-12-12, ADR-043;
     CHANGELOG).**
--   **18.2 German explanation templates.** The templates (ADR-020) get a
-    German version chosen by the page language (`language` is already an
-    allow-list). Every German template passes its own validator; the
-    German word lists in `alpha.explain` are extended where needed; new
-    attacks in German in `tests/explain_attacks.py`;
-    `scripts/eval_explain.py --templates --attacks` stays at 0 rejected
-    templates and 0 accepted attacks in both languages. Caveats stay
-    template-only. The local model still only rewords.
+-   **18.2 German explanation templates: done (2026-12-12, ADR-043
+    addendum; CHANGELOG).**
 -   **18.3 Backpack weight.** A note per activity: carried weight in kg,
     your value, never guessed or defaulted. Database schema 9 (one
     nullable column, backup first). Shown and editable with the other

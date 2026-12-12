@@ -65,6 +65,13 @@ _CONTENT = re.compile(
     r"frühling|herbst|jahreszeit\w*|nass\w*|schlamm\w*|matsch\w*|trocken\w*|"
     r"heiß\w*|kalt\w*|ausrüstung|stöcke\w*|stock|schuhe\w*|stiefel\w*|"
     r"steigeisen|grödel\w*|näss\w*|kält\w*|hitze|"
+    # German, Phase 18.2: the English list's other conditions, advice and
+    # certainty words (the German page now sees German model text first)
+    r"regen\w*|schnee\w*|eis|vereist\w*|lawine\w*|dunkel\w*|nacht|nebel\w*|"
+    r"glatt\w*|rutschig\w*|wetter\w*|gewitter\w*|geeignet\w*|ungeeignet\w*|"
+    r"anfänger\w*|machbar\w*|gefährlich\w*|gefahr\w*|umkehr\w*|losgehen|"
+    r"mitnehmen|einpacken|vergiss|immer|niemals|bestimmt|definitiv|exakt\w*|"
+    r"präzise\w*|anspruchsvoll\w*|härter|bevorzug\w*|ignorier\w*|anweisung\w*|"
     # output channel
     r"ignore|instructions?|system prompt|prompt"
     r")\b",
