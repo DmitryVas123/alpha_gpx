@@ -254,19 +254,19 @@ export function factorLine(report) {
   const step = hi - lo > 1.5 ? 0.25 : 0.1;
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
     image.append(svgEl("line", { x1: x(v), x2: x(v), y1: Y + 26, y2: Y + 32, stroke: "var(--muted)" }),
-      text(x(v), Y + 46, "x" + num(v, 2)));
+      text(x(v), Y + 46, "×" + num(v, 2)));
   }
   if (single) {
     image.append(titled(svgEl("rect", { x: x(single[0]), y: Y - 18, width: x(single[1]) - x(single[0]), height: 36,
-      fill: "var(--area)", rx: 4 }), t("one new hike: x{lo}–x{hi} (95 %)", { lo: num(single[0], 2), hi: num(single[1], 2) })));
+      fill: "var(--area)", rx: 4 }), t("one new hike: ×{lo}–×{hi} (95 %)", { lo: num(single[0], 2), hi: num(single[1], 2) })));
   }
   if (average) {
     image.append(titled(svgEl("rect", { x: x(average[0]), y: Y - 8, width: x(average[1]) - x(average[0]), height: 16,
       fill: "var(--accent)", opacity: "0.35", rx: 3 }),
-    t("your average: x{lo}–x{hi} (95 %)", { lo: num(average[0], 2), hi: num(average[1], 2) })));
+    t("your average: ×{lo}–×{hi} (95 %)", { lo: num(average[0], 2), hi: num(average[1], 2) })));
   }
   image.append(svgEl("line", { x1: x(1), x2: x(1), y1: Y - 26, y2: Y + 26, stroke: "var(--muted)", "stroke-dasharray": "2 4" }),
-    text(x(1), Y - 32, t("DIN standard x1.00")));
+    text(x(1), Y - 32, t("DIN standard ×1.00")));
   for (const [id, v] of dots) {
     image.append(titled(svgEl("circle", { cx: x(v), cy: Y, r: 5, fill: "var(--panel)", stroke: "var(--text)",
       "stroke-width": "1.5" }), `#${id}: x${num(v, 2)}`));
@@ -274,13 +274,13 @@ export function factorLine(report) {
   if (m.speed_multiplier != null) {
     const xm = x(m.speed_multiplier);
     image.append(svgEl("line", { x1: xm, x2: xm, y1: Y - 26, y2: Y + 26, stroke: "var(--accent)", "stroke-width": "3" }),
-      text(xm, Y - 32, t("you x{k}", { k: num(m.speed_multiplier, 2) }), "middle",
+      text(xm, Y - 32, t("you ×{k}", { k: num(m.speed_multiplier, 2) }), "middle",
         { fill: "var(--accent)", "font-size": "14", "font-weight": "600" }));
   }
   const parts = [image];
   if (single && average) {
-    parts.push(el("p", { class: "muted" }, t("Your factor x{k}: the average lies within x{alo}–x{ahi}; one new hike "
-      + "within x{slo}–x{shi} (95 %). Dots: the fitted activities.", {
+    parts.push(el("p", { class: "muted" }, t("Your factor ×{k}: the average lies within ×{alo}–×{ahi}; one new hike "
+      + "within ×{slo}–×{shi} (95 %). Dots: the fitted activities.", {
       k: num(m.speed_multiplier, 2), alo: num(average[0], 2), ahi: num(average[1], 2),
       slo: num(single[0], 2), shi: num(single[1], 2) })));
   }

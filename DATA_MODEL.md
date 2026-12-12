@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `46`, schema `9`.
+Current versions: algorithm `0.3.0`, report format `47`, schema `9`.
 
 ## 1. Modelling principles
 
@@ -659,6 +659,8 @@ Format history:
     its own published speeds (§7.2, ADR-046).
 -   46 (Phase 19.3): `duration_methods` in the baseline report, each
     published method's error on the fitted activities (§7.10a, ADR-046).
+-   47 (Phase 19.4): the data export gains `tracks_de.csv` (§7.19), and
+    explanations write a factor with the multiplication sign (`×1.52`).
 
 The report itself contains:
 
@@ -1675,10 +1677,14 @@ def compare_line(reference, others, params) -> LineComparison | None
 -   Empty means unknown, never 0. A track without the chosen DEM series
     keeps its row, without values and with the reason in
     `values_missing_reason`.
--   `trips.csv` (same format, `report.TRIP_EXPORT_COLUMNS`): one row per
-    trip day: `trip_id`, `trip_name`, `first_date`, `day`, `date`,
-    `start_time`, `planned_track_id`, `activity_track_id`. Track ids
-    only; the values are in `tracks.csv`.
+-   `tracks_de.csv` (Phase 19.4): the same rows and columns for
+    spreadsheets set to German: semicolon-separated and a comma as
+    decimal mark; every other value is unchanged.
+-   `trips.csv` (same format as `tracks.csv`,
+    `report.TRIP_EXPORT_COLUMNS`): one row per trip day: `trip_id`,
+    `trip_name`, `first_date`, `day`, `date`, `start_time`,
+    `planned_track_id`, `activity_track_id`. Track ids only; the values
+    are in `tracks.csv`.
 -   `reports/track_<id>.json`: the stored track report (`alpha show
     --json`) of each track with values. `manifest.json`: `format_version`,
     `package_version`, `algorithm_version`, `created_at_utc`, `elevation`,

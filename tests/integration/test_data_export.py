@@ -104,6 +104,29 @@ def test_one_row_per_track_with_notes_and_values(stored: Path) -> None:
     assert plan["distance_m"] != ""
 
 
+def test_german_csv_has_the_same_values(stored: Path) -> None:
+    # Semicolons between values and a decimal comma, for spreadsheets set to
+    # German; every value is the one in tracks.csv.
+    ws = Workspace(stored)
+    files = data_export_files(export_data(ws), CREATED)
+    ws.close()
+    data = files["tracks_de.csv"]
+    assert data.startswith(b"\xef\xbb\xbf")
+    text = data.decode("utf-8-sig")
+    assert text.splitlines()[0] == ";".join(DATA_EXPORT_COLUMNS)
+    german = list(csv.DictReader(io.StringIO(text), delimiter=";"))
+    for en, de in zip(rows(files["tracks.csv"]), german, strict=True):
+        assert set(en) == set(de)
+        for column, value in en.items():
+            if "." in value and value.replace(".", "", 1).lstrip("-").isdigit():
+                assert de[column] == value.replace(".", ","), column
+            else:
+                assert de[column] == value, column
+    # The list of conditions keeps its own separator inside one cell.
+    assert german[1]["conditions"] == "wet;cold"
+    assert "," in german[1]["distance_m"]
+
+
 def test_reports_and_manifest(stored: Path) -> None:
     ws = Workspace(stored)
     files = data_export_files(export_data(ws), CREATED)
@@ -111,6 +134,7 @@ def test_reports_and_manifest(stored: Path) -> None:
     assert set(files) == {
         "manifest.json",
         "tracks.csv",
+        "tracks_de.csv",
         "trips.csv",
         "reports/track_1.json",
         "reports/track_2.json",
@@ -168,7 +192,10 @@ def test_cli_folder_zip_and_no_silent_overwrite(stored: Path) -> None:
     folder, archive = stored / "export", stored / "export.zip"
     args = ["--data-dir", str(stored), "export-data", "--out"]
     assert main([*args, str(folder)], out := io.StringIO()) == EXIT_OK
-    assert "2 tracks in tracks.csv, 0 trips in trips.csv, 5 files" in out.getvalue()
+    assert (
+        "2 tracks in tracks.csv (tracks_de.csv: German spreadsheets), 0 trips in "
+        "trips.csv, 6 files" in out.getvalue()
+    )
     assert (folder / "reports" / "track_2.json").is_file()
     assert main([*args, str(folder)], out := io.StringIO()) == EXIT_BAD_PARAMS
     assert "add --force" in out.getvalue()

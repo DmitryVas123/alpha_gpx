@@ -100,7 +100,7 @@ function contextFactors(c) {
     const x = (v) => L + ((v - lo) / (hi - lo)) * (W - L - R);
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": t("Pace with each note") });
     svg.append(svgEl("line", { x1: x(1), x2: x(1), y1: 4, y2: H - 22, stroke: "var(--muted)", "stroke-dasharray": "3 4" }));
-    for (const [v, text] of [[lo + 0.02, t("slower")], [1, "x1.00"], [hi - 0.02, t("faster")]]) {
+    for (const [v, text] of [[lo + 0.02, t("slower")], [1, "×1.00"], [hi - 0.02, t("faster")]]) {
       const label = svgEl("text", { x: x(v), y: H - 6, "text-anchor": "middle" }); label.textContent = text; svg.append(label);
     }
     fitted.forEach((f, i) => {
@@ -112,11 +112,11 @@ function contextFactors(c) {
       }
       const dot = svgEl("circle", { cx: x(f.factor), cy: y, r: 6, fill: "var(--accent)" });
       const title = svgEl("title");
-      title.textContent = t("{note}: x{f} ({lo}–{hi}, 95 %); {n} of the fitted activities, on {routes}", {
+      title.textContent = t("{note}: ×{f} ({lo}–{hi}, 95 %); {n} of the fitted activities, on {routes}", {
         note: noteLabel(f.note), f: num(f.factor, 2), lo: num(f.interval_95[0], 2), hi: num(f.interval_95[1], 2),
         n: f.n_with, routes: routes(f.n_with_routes) });
       dot.append(title); svg.append(dot);
-      const value = svgEl("text", { x: W - R + 8, y: y + 4 }); value.textContent = "x" + num(f.factor, 2); svg.append(value);
+      const value = svgEl("text", { x: W - R + 8, y: y + 4 }); value.textContent = "×" + num(f.factor, 2); svg.append(value);
     });
     parts.push(svg);
   }

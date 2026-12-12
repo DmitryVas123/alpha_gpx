@@ -6,6 +6,13 @@ with each release.
 
 ## Unreleased
 
+-   **Small items from the reviews (19.4):** the data export also writes
+    `tracks_de.csv`, the same rows with semicolons and decimal commas for
+    Excel with German settings. Explanations and the page write every
+    factor with the multiplication sign (`×1.52`), as the tables do; the
+    CLI tables keep `x`. Report format `47` (the manifest lists the new
+    file). Goldens: `format_version` only.
+
 -   **Which method fits your hikes (19.3, ADR-046):** `alpha baseline`
     and Personal speeds show, for the activities of the personal fit,
     each duration method's error as published and with a personal factor

@@ -48,7 +48,7 @@ class Fact:
             case "km/h":
                 return f"{v / 1000:.1f} km/h"
             case "factor":
-                return f"x{v:.2f}"
+                return f"\u00d7{v:.2f}"  # the multiplication sign
             case "percent":
                 return f"{v * 100:.0f} %"
             case "deg":

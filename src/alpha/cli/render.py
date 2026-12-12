@@ -1861,7 +1861,8 @@ def data_export(v: DataExport, path: Path, files: int, out: TextIO) -> None:
     """Counts only: no values, names, or coordinates are printed."""
     missing = [t for t in v.tracks if t.view is None]
     print(
-        f"Wrote {path}: {len(v.tracks)} tracks in tracks.csv, {len(v.trips)} "
+        f"Wrote {path}: {len(v.tracks)} tracks in tracks.csv (tracks_de.csv: German "
+        f"spreadsheets), {len(v.trips)} "
         f"trips in trips.csv, {files} files "
         f"(elevation: {v.params.elevation}). No coordinates or places.",
         file=out,

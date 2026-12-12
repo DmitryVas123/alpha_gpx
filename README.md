@@ -551,7 +551,7 @@ copied: they can be downloaded again. Stop `alpha serve` before a restore.
 ### Taking your values out
 
 ``` bash
-alpha export-data --out data/local/exports/hikes      # a new folder: tracks.csv, trips.csv, manifest.json, reports/
+alpha export-data --out data/local/exports/hikes      # a new folder: tracks.csv, tracks_de.csv, trips.csv, manifest.json, reports/
 alpha export-data --out data/local/exports/hikes.zip  # the same as one ZIP
 alpha export-data --out data/local/exports/cop30 --elevation dem:COP30  # on the terrain model
 ```
@@ -560,9 +560,9 @@ alpha export-data --out data/local/exports/cop30 --elevation dem:COP30  # on the
 (kind, effort, conditions, equipment, linked plan) and the values
 (distance, ascent, descent, elevation range, elapsed and moving time,
 speed factor against DIN 33466). An empty cell means unknown, never 0.
-It is UTF-8 with a comma between columns and a dot as the decimal mark:
-in Excel with German settings, use Data > From Text/CSV with the
-delimiter "comma" and the locale "English (United States)". `trips.csv`
+It is UTF-8 with a comma between columns and a dot as the decimal mark.
+`tracks_de.csv` has the same rows with semicolons and decimal commas, so
+Excel with German settings opens it with a double click. `trips.csv`
 has one row per trip day with its track ids. `reports/track_<id>.json` is each track's full report (`alpha show
 --json`); `manifest.json` names the versions and columns. The export has
 no coordinates or places (the original files are in `alpha backup`), but

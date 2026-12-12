@@ -87,7 +87,7 @@ from alpha.weather import SOURCE_URL as WEATHER_SOURCE_URL
 # 9: track records gained "effort"; baseline report gained "effort"
 # 10: scenario report gained "personal" (fitted assumptions, ADR-019)
 # 11: explanation report (ADR-020)
-REPORT_FORMAT_VERSION = "46"
+REPORT_FORMAT_VERSION = "47"
 
 
 def elevation_series_report(dem: DemProfileRecord | None) -> dict[str, Any]:
@@ -2085,6 +2085,7 @@ DATA_EXPORT_NOTE = (
     "standard speeds divided by the recorded moving time: above 1 is faster "
     "than the standard hiker. elapsed_time_s is moving + stopped + "
     "recording_gap_s. values_missing_reason says why a row has no values. "
+    "tracks_de.csv has the same rows with semicolons and decimal commas. "
     "trips.csv has one row per trip day, with track ids. Calculated from the "
     "stored files; no coordinates or places are exported (the original files "
     "are in alpha backup)."
@@ -2133,14 +2134,25 @@ def _export_row(t: ExportedTrack) -> dict[str, Any]:
     return {c: row.get(c) for c in DATA_EXPORT_COLUMNS}
 
 
-def data_export_csv(export: DataExport) -> str:
-    """``tracks.csv``: comma-separated, a dot as decimal mark, one header row."""
+def _cell(value: Any, decimal: str) -> Any:
+    if value is None:
+        return ""
+    if isinstance(value, float) and decimal != ".":
+        return repr(value).replace(".", decimal)
+    return value
+
+
+def data_export_csv(export: DataExport, *, german: bool = False) -> str:
+    """``tracks.csv``: comma-separated, a dot as decimal mark, one header row.
+    ``german`` gives ``tracks_de.csv`` for spreadsheets set to German:
+    semicolon-separated, a comma as decimal mark, the same columns and values."""
+    delimiter, decimal = (";", ",") if german else (",", ".")
     buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
+    writer = csv.writer(buffer, delimiter=delimiter, lineterminator="\n")
     writer.writerow(DATA_EXPORT_COLUMNS)
     for t in export.tracks:
         row = _export_row(t)
-        writer.writerow("" if row[c] is None else row[c] for c in DATA_EXPORT_COLUMNS)
+        writer.writerow(_cell(row[c], decimal) for c in DATA_EXPORT_COLUMNS)
     return buffer.getvalue()
 
 
@@ -2188,6 +2200,8 @@ def data_export_manifest(
         ],
         "files": {
             "tracks.csv": "one row per track (columns: see columns)",
+            "tracks_de.csv": "tracks.csv for spreadsheets set to German: "
+            "semicolons between values, a comma as decimal mark",
             "trips.csv": "one row per trip day (columns: see trip_columns)",
             "reports/track_<id>.json": "the stored track report (alpha show "
             "--json); none for a track without values",
@@ -2206,6 +2220,7 @@ def data_export_files(export: DataExport, created_at_utc: datetime) -> dict[str,
             "utf-8"
         ),
         "tracks.csv": data_export_csv(export).encode("utf-8-sig"),
+        "tracks_de.csv": data_export_csv(export, german=True).encode("utf-8-sig"),
         "trips.csv": trips_export_csv(export).encode("utf-8-sig"),
     }
     for t in export.tracks:
