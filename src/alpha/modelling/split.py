@@ -27,6 +27,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from alpha.domain.scenarios import AssumptionSource, DinAssumptions
+from alpha.domain.text import msg
 from alpha.modelling.baseline import (
     ActivitySample,
     BaselineParams,
@@ -169,14 +170,22 @@ def fit_split_speeds(
     if n_groups < p.split_min_groups:
         return not_fitted(
             FitStatus.NOT_ENOUGH_DATA,
-            f"{n_groups} of {p.split_min_groups} distinct routes",
+            msg(
+                "{n_groups} of {split_min_groups} distinct routes",
+                n_groups=n_groups,
+                split_min_groups=p.split_min_groups,
+            ),
         )
     assert ratio_range is not None
     if ratio_range < p.split_min_ratio_range:
         return not_fitted(
             FitStatus.NOT_IDENTIFIABLE,
-            f"routes are too alike: vertical/horizontal mix varies by "
-            f"x{ratio_range:.2f}, needs x{p.split_min_ratio_range:g}",
+            msg(
+                "routes are too alike: vertical/horizontal mix varies by "
+                "x{ratio_range}, needs x{split_min_ratio_range}",
+                ratio_range=f"{ratio_range:.2f}",
+                split_min_ratio_range=f"{p.split_min_ratio_range:g}",
+            ),
         )
 
     ln_kh, ln_kv, on_edge = _fit_two(h, v, obs, groups)
@@ -245,8 +254,14 @@ def fit_split_speeds(
             ascent_rate_m_h=ref.ascent_rate_m_h * kv,
             descent_rate_m_h=ref.descent_rate_m_h * kv,
             source=AssumptionSource.FITTED,
-            label=f"personal flat x{kh:.2f} / vertical x{kv:.2f} on "
-            f"{ref.label or 'reference'} ({len(samples)} activities, "
-            f"{n_groups} routes)",
+            label=msg(
+                "personal flat x{kh} / vertical x{kv} on {label} ({n} "
+                "activities, {n_groups} routes)",
+                kh=f"{kh:.2f}",
+                kv=f"{kv:.2f}",
+                label=f"{ref.label or 'reference'}",
+                n=f"{len(samples)}",
+                n_groups=n_groups,
+            ),
         ),
     )

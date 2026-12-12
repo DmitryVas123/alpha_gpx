@@ -79,6 +79,12 @@ in MVP_ROADMAP.md.
     (pinned, hash-checked). No framework and no build step; every text
     goes through `t()` in `js/i18n.js`, and a new text needs its German
     entry in `js/i18n-de.js` (`tests/integration/test_page_i18n.py`).
+-   A text for people that the server writes (warning, note, reason,
+    error message) is built with `msg("template", **params)` from
+    `alpha.domain.text`: a literal template, plain `{name}` placeholders,
+    numbers formatted by the caller. The template needs its German entry
+    too; the page recognises it (ADR-043,
+    `tests/integration/test_server_texts.py`).
 -   Coordinates leave the backend only through `GET /tracks/{id}/geometry`
     for the local map (ADR-022), and in the GPX export of a planned route
     the user asks for (`alpha export-plan --out`, `GET

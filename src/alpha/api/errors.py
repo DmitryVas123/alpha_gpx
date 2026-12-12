@@ -21,6 +21,7 @@ from alpha.application.trips import TripDayNotFoundError, TripNotFoundError
 from alpha.application.weather import WeatherNotPossibleError
 from alpha.dem import DemDownloadError, DemUnavailableError
 from alpha.domain.scenarios import ScenarioInputError
+from alpha.domain.text import msg
 from alpha.gpx.reader import GpxReadError, ReadErrorCode
 from alpha.weather import WeatherDownloadError
 
@@ -118,5 +119,5 @@ def install_error_handlers(app: FastAPI) -> None:
             for e in exc.errors()
         ]
         return error_response(
-            422, "INVALID_REQUEST", "request validation failed", details
+            422, "INVALID_REQUEST", msg("request validation failed"), details
         )

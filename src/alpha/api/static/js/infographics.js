@@ -2,6 +2,7 @@
 // draws: shares are value / total for the bar widths, nothing is estimated.
 // Colours come from the page's tokens (gradient bands, A grey, B blue).
 
+import { noteText } from "./notes.js";
 import { el, hm, km, metres, num, svgEl } from "./dom.js";
 import { t } from "./i18n.js";
 
@@ -303,6 +304,6 @@ export function routeGates(report) {
       el("div", { class: "gate-fill" + (done ? " done" : ""), style: `width: ${Math.round((100 * have) / model.min_routes)}%` })),
       el("div", { class: "muted" }, t("{n} routes (needs {need})", { n: report.n_routes, need: model.min_routes })
         // The server's reason, when it is more than the count (e.g. too similar routes).
-        + (model.reason && !done && report.n_routes >= model.min_routes ? ` · ${model.reason}` : "")));
+        + (model.reason && !done && report.n_routes >= model.min_routes ? ` · ${noteText(model.reason)}` : "")));
   }));
 }

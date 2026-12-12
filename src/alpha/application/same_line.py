@@ -24,6 +24,7 @@ from alpha.domain.line_comparison import (
     compare_line,
 )
 from alpha.domain.route_groups import followers
+from alpha.domain.text import msg
 from alpha.domain.track import TrackKind
 from alpha.persistence import DemProfileRecord, TrackRecord
 
@@ -83,7 +84,7 @@ def same_line_of(
             )
 
         if record.kind is not TrackKind.ACTIVITY:
-            return view(None, "a planned route has no recorded time", {})
+            return view(None, msg("a planned route has no recorded time"), {})
         lines = [(track_id, track)] + [(r.id, repo.load_track(r.id)) for r in others]
         scores = dict(followers(track_id, lines, lp.route_group_params))
         by_id = {r.id: r for r in others}
@@ -99,7 +100,10 @@ def same_line_of(
                     LeftOut(
                         other.id,
                         other.name,
-                        f"no {exc.dataset_id} elevation stored (alpha enrich)",
+                        msg(
+                            "no {dataset_id} elevation stored (alpha enrich)",
+                            dataset_id=exc.dataset_id,
+                        ),
                     )
                 )
                 continue
@@ -122,5 +126,7 @@ def same_line_of(
             )
     walks = {i: by_id[i] for i in compared if i != track_id}
     walks[track_id] = record
-    reason = None if len(comparison.walks) > 1 else "no other activity follows its line"
+    reason = (
+        None if len(comparison.walks) > 1 else msg("no other activity follows its line")
+    )
     return view(comparison, reason, walks)

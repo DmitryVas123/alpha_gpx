@@ -61,7 +61,7 @@ export async function renderProgress(container) {
     r.repeated_climbs ? repeatedClimbs(r) : null,
     r.left_out.length ? el("h3", {}, t("Not included")) : null,
     r.left_out.length ? el("ul", { class: "notes" }, ...r.left_out.map((x) =>
-      el("li", {}, `#${x.track_id} ${x.name || t("(unnamed)")}: ${x.reason}`))) : null,
+      el("li", {}, `#${x.track_id} ${x.name || t("(unnamed)")}: ${noteText(x.reason)}`))) : null,
     el("h3", {}, t("Notes")),
     el("ul", { class: "notes" }, ...r.notes.map((n) => el("li", {}, noteText(n)))),
   ].filter((part) => part != null));

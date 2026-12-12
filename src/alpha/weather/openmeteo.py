@@ -18,6 +18,7 @@ from datetime import date
 from typing import Any
 from urllib.parse import urlencode, urlsplit
 
+from alpha.domain.text import msg
 from alpha.domain.weather import GRID_DEG, HourlyWeather, coarse_location
 
 HOST = "archive-api.open-meteo.com"
@@ -98,10 +99,18 @@ def fetch_hourly(
             raw = response.read(MAX_BYTES + 1)
     except urllib.error.HTTPError as exc:
         raise WeatherDownloadError(
-            f"the weather archive answered HTTP {exc.code}"
+            msg(
+                "the weather archive answered HTTP {code}",
+                code=exc.code,
+            )
         ) from None
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise WeatherDownloadError(f"cannot reach the weather archive: {exc}") from None
+        raise WeatherDownloadError(
+            msg(
+                "cannot reach the weather archive: {exc}",
+                exc=exc,
+            )
+        ) from None
     if len(raw) > MAX_BYTES:
         raise WeatherDownloadError("the weather archive's answer is too large")
     try:

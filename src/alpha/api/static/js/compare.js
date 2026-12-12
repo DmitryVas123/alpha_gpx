@@ -58,7 +58,7 @@ async function compare(out, a, b) {
   try { c = await api(`/comparisons?a=${a}&b=${b}&${elevationQuery()}`); } catch (e) {
     if (e.code !== "DEM_PROFILE_MISSING") { showError(out, e); return; }
     // Which one lacks it: the server names the track ("track 15 has no ...").
-    const id = Number((/track (\d+)/.exec(e.message) || [])[1]) || null;
+    const id = Number((/track (\d+)/.exec(e.english || "") || [])[1]) || null;
     out.replaceChildren(...demFallback(id ? demMissingText(id) : e.message, id));
     return;
   }

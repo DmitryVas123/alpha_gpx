@@ -6,6 +6,18 @@ with each release.
 
 ## Unreleased
 
+-   **ALPHA's own texts in German on the German page (18.1, ADR-043):**
+    warnings, report notes and reasons, `alpha check` findings, file read
+    errors, and API error messages are built by `msg()` from templates
+    that are the page dictionary's keys; the page recognises a template,
+    shows the German text with the same values (numbers in German format),
+    and keeps English for anything it does not know. Replaces the
+    hand-written patterns of `notes.js`. A source scan checks every
+    template's German entry; a run over generated hikes checks that every
+    text of the reports and errors can be translated. Report JSON, goldens,
+    export, and CLI unchanged, except the wording of the note on comparing
+    two kinds of track and of the XML/GPX read errors.
+
 -   **UX review (17.6), three independent reviews (trips, sheets, export):**
     -   `alpha <command> --help` crashed for every command with analysis
         options (a `%` in a help text); fixed and tested for all commands.

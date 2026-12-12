@@ -181,7 +181,7 @@ async function estimate(out, id) {
   const parts = [
     el("p", {}, t("Method {name} v{version}. Assumptions ({source}{label}): {h} km/h, {up} m/h up, {down} m/h down, "
       + "breaks {breaks}. Inputs (calculated): {distance}, +{ascent}, −{descent}.", {
-      name: s.method.name, version: s.method.version, source: t(a.source), label: a.label ? ": " + t(a.label) : "",
+      name: s.method.name, version: s.method.version, source: t(a.source), label: a.label ? ": " + noteText(a.label) : "",
       h: num(a.horizontal_speed_m_h / 1000, 2, 0), up: Math.round(a.ascent_rate_m_h), down: Math.round(a.descent_rate_m_h), breaks: hm(a.break_s),
       distance: km(s.inputs.distance_m), ascent: metres(s.inputs.ascent_m), descent: metres(s.inputs.descent_m) })),
     scenarioRange(s) || el("span", {}),

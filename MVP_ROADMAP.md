@@ -57,15 +57,8 @@ Goal: the German page is German throughout; carried weight can be noted;
 the offline map shows relief. Phases 17 and 18 are released together as
 0.4.0 at the end.
 
--   **18.1 Server texts on the German page (ADR-043).** Today warnings,
-    notes with numbers, `alpha check` findings, and API error messages
-    stay English. Plan: the report keeps its English `message` and adds a
-    stable `code` and `params` wherever a text has numbers or names; the
-    page translates by code with `t()` and fills the params, and falls back
-    to the English message for an unknown code. API errors already have a
-    `code`; their `params` are added the same way. The CLI stays English.
-    `test_page_i18n.py` checks that every code the server can send has a
-    German entry. Report format bump.
+-   **18.1 Server texts on the German page: done (2026-12-12, ADR-043;
+    CHANGELOG).**
 -   **18.2 German explanation templates.** The templates (ADR-020) get a
     German version chosen by the page language (`language` is already an
     allow-list). Every German template passes its own validator; the
@@ -95,7 +88,7 @@ the offline map shows relief. Phases 17 and 18 are released together as
     (schema 7 → 9) with its backup; the tag only after your OK.
 
 Exit criteria: no English server text on the German page for the
-covered reports and errors (the test lists every code); German
+covered reports and errors (the tests check every template); German
 templates at 0/0 in the explanation evaluation; weight noted, exported,
 and filterable, never inferred; hillshade works offline from stored
 tiles; 0.4.0 tagged.

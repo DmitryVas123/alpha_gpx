@@ -23,6 +23,7 @@ from alpha.domain.geodesy import (
     within_segment,
 )
 from alpha.domain.quality import QualityWarning, WarningCode
+from alpha.domain.text import msg
 from alpha.domain.track import ElevationSource, FloatArray, Inference, Track
 
 IntArray = np.ndarray[tuple[int], np.dtype[np.intp]]
@@ -166,10 +167,17 @@ def drift_warning(
         far, far_at = drift.max_m, drift.max_at_m
     return QualityWarning(
         WarningCode.ELEVATION_DRIFT,
-        f"recorded elevation drifts against the reference: {drift.start_m:+.0f} m "
-        f"at the start, {far:+.0f} m at km {far_at / 1000:.1f} "
-        f"({drift.range_m:.0f} m range, {drift.window_m:g} m median windows); "
-        "ascent from the recorded series is affected",
+        msg(
+            "recorded elevation drifts against the reference: {start_m} m at "
+            "the start, {far} m at km {far_at} ({range_m} m range, "
+            "{window_m} m median windows); ascent from the recorded series "
+            "is affected",
+            start_m=f"{drift.start_m:+.0f}",
+            far=f"{far:+.0f}",
+            far_at=f"{far_at / 1000:.1f}",
+            range_m=f"{drift.range_m:.0f}",
+            window_m=f"{drift.window_m:g}",
+        ),
     )
 
 

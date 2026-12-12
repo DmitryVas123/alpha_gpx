@@ -32,6 +32,7 @@ from alpha.domain.scenarios import (
     din_assumptions,
     format_clock,
 )
+from alpha.domain.text import msg
 from alpha.domain.track import TrackKind
 from alpha.gpx.writer import Waypoint, write_gpx
 from alpha.modelling import BaselineParams
@@ -94,8 +95,11 @@ def export_plan(
         record = require_track(repo, track_id)
         if record.kind is not TrackKind.PLANNED:
             raise InvalidEditError(
-                f"track {track_id} is not a planned route; only plans are "
-                "exported with estimated times"
+                msg(
+                    "track {track_id} is not a planned route; only plans are "
+                    "exported with estimated times",
+                    track_id=track_id,
+                )
             )
         track = route_track(repo, track_id)  # with the way back (Phase 15)
     view: ScenarioView = (
@@ -107,7 +111,10 @@ def export_plan(
     points = result.timeline[1:]  # the start needs no time
     if not points:
         raise InvalidEditError(
-            f"track {track_id} has no complete elevation profile, so no timeline"
+            msg(
+                "track {track_id} has no complete elevation profile, so no timeline",
+                track_id=track_id,
+            )
         )
     labels = [s.label for s in result.scenarios]
     base = labels.index("baseline") if "baseline" in labels else 0

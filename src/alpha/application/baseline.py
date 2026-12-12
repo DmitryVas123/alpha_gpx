@@ -16,6 +16,7 @@ from alpha.application.tracks import (
 )
 from alpha.domain.analysis import AnalysisParams
 from alpha.domain.scenarios import DinAssumptions
+from alpha.domain.text import msg
 from alpha.domain.track import Condition, TrackKind
 from alpha.modelling import (
     ActivitySample,
@@ -100,8 +101,13 @@ def personal_baseline(
                     ExcludedActivity(
                         record.id,
                         record.name,
-                        f"effort {outcome.effort or 'not stated'} (fitting "
-                        f"'{bp.effort}' efforts; see the effort section)",
+                        msg(
+                            "effort {effort} (fitting '{effort2}' efforts; "
+                            "see the effort "
+                            "section)",
+                            effort=f"{outcome.effort or 'not stated'}",
+                            effort2=bp.effort,
+                        ),
                     )
                 )
             else:
@@ -153,20 +159,25 @@ def _sample(
 ) -> ActivitySample | str:
     """The activity's sample, or why it cannot be used."""
     if record.activity_type not in bp.activity_types:
-        return (
-            f"activity type {record.activity_type or 'unknown'} "
-            f"(used: {', '.join(bp.activity_types)})"
+        return msg(
+            "activity type {activity_type} (used: {items})",
+            activity_type=f"{record.activity_type or 'unknown'}",
+            items=f"{', '.join(bp.activity_types)}",
         )
     try:
         summary = analysis_for(repo, record.id, p)[1].summary
     except DemProfileMissingError as exc:
-        return f"no {exc.dataset_id} elevation stored (alpha enrich)"
+        return msg(
+            "no {dataset_id} elevation stored (alpha enrich)",
+            dataset_id=exc.dataset_id,
+        )
     if summary.moving_time_s is None:
         return "no timestamps, so no moving time"
     if summary.moving_time_s < bp.min_moving_s:
-        return (
-            f"moving time {summary.moving_time_s / 60:.0f} min "
-            f"< {bp.min_moving_s / 60:.0f} min"
+        return msg(
+            "moving time {moving_time_s} min < {min_moving_s} min",
+            moving_time_s=f"{summary.moving_time_s / 60:.0f}",
+            min_moving_s=f"{bp.min_moving_s / 60:.0f}",
         )
     if summary.ascent_m is None or summary.descent_m is None:
         return "ascent unknown (incomplete elevation)"
@@ -220,9 +231,15 @@ def personal_assumptions(view: BaselineView) -> PersonalAssumptions:
         candidates.append((two.validation.median_abs_error, 2, "split"))
     if not candidates:
         raise BaselineNotFittedError(
-            f"no personal model is fitted yet: {one.n_groups} of {one.min_groups} "
-            f"routes for model 1 (effort '{view.baseline_params.effort}', elevation "
-            f"{view.params.elevation}); see 'alpha baseline'"
+            msg(
+                "no personal model is fitted yet: {n_groups} of {min_groups} "
+                "routes for model 1 (effort '{effort}', elevation {elevation}); "
+                "see 'alpha baseline'",
+                n_groups=one.n_groups,
+                min_groups=one.min_groups,
+                effort=view.baseline_params.effort,
+                elevation=view.params.elevation,
+            )
         )
     error, _, model = min(candidates)
     if model == "multiplier":
@@ -243,7 +260,13 @@ def personal_assumptions(view: BaselineView) -> PersonalAssumptions:
     if synthetic:
         # Fitted on generated hikes (ADR-021): the label travels with the
         # assumptions into every scenario and explanation.
-        chosen = replace(chosen, label=f"{chosen.label} [synthetic data]")
+        chosen = replace(
+            chosen,
+            label=msg(
+                "{label} [synthetic data]",
+                label=chosen.label,
+            ),
+        )
     return PersonalAssumptions(
         assumptions=chosen,
         model=model,

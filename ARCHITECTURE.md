@@ -80,6 +80,7 @@ gpx_model/
 │   │   ├── track.py               # Track, TrackKind, ElevationSource, Inference, Effort
 │   │   ├── classify.py            # kind / elevation-source heuristics
 │   │   ├── quality.py             # QualityParams, warnings, check_track
+│   │   ├── text.py                # msg(): texts for people from templates (ADR-043)
 │   │   ├── geodesy.py             # step distances, jitter filter
 │   │   ├── elevation.py           # hysteresis ascent/descent
 │   │   ├── profile.py             # profile bins, gradient, distribution

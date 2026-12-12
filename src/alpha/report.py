@@ -58,6 +58,7 @@ from alpha.domain.scenarios import (
     format_clock,
 )
 from alpha.domain.terrain import TerrainSlopeSummary
+from alpha.domain.text import msg
 from alpha.domain.track import Track
 from alpha.explain import Explanation
 from alpha.gpx.reader import GpxDocument, SourceTrack
@@ -406,17 +407,20 @@ PLAN_NOTE = (
     "planned; the difference is what happened, not a judgement."
 )
 
-PLAN_POINTS_NOTE = (
+PLAN_POINTS_NOTE = msg(
     "Per timeline point: the estimated moving time from the plan's start "
     "(baseline, per estimate) and the recorded moving and elapsed time from "
     "where the activity passed the start to where it passed the point (its "
     "nearest point, the offset in metres). Points the activity did not pass "
     "have no recorded time."
 )
-PLAN_POINTS_NOTE_OFF = (
-    PLAN_POINTS_NOTE
-    + " The activity did not pass the plan's start: its recorded times count "
-    "from the activity's own start."
+PLAN_POINTS_NOTE_OFF = msg(
+    "Per timeline point: the estimated moving time from the plan's start "
+    "(baseline, per estimate) and the recorded moving and elapsed time from "
+    "where the activity passed the start to where it passed the point (its "
+    "nearest point, the offset in metres). Points the activity did not pass "
+    "have no recorded time. The activity did not pass the plan's start: its "
+    "recorded times count from the activity's own start."
 )
 
 
@@ -526,16 +530,6 @@ def scenario_report(
     }
 
 
-HEIGHTS_NOTE = (
-    "Distance and estimated moving time (baseline scenario, no breaks) in "
-    "each height band, from the elevation profile; a stretch of the profile "
-    "that crosses a band edge is split in proportion. Climbing stretches: "
-    "from a low point to a high point without a descent of more than {drop} "
-    "m in between, the longest by estimated time. Elevation only: it says "
-    "nothing about weather, snow, or conditions at that height."
-)
-
-
 def heights_report(h: HeightProfile | None) -> dict[str, Any] | None:
     """Phase 15.11: height bands and climbing stretches, estimated."""
     if h is None:
@@ -570,7 +564,16 @@ def heights_report(h: HeightProfile | None) -> dict[str, Any] | None:
             "stretch_min_gain_m": p.stretch_min_gain_m,
             "stretch_count": p.stretch_count,
         },
-        "note": HEIGHTS_NOTE.format(drop=f"{p.stretch_drop_m:g}"),
+        "note": msg(
+            "Distance and estimated moving time (baseline scenario, no breaks) in "
+            "each height band, from the elevation profile; a stretch of the "
+            "profile that crosses a band edge is split in proportion. Climbing "
+            "stretches: from a low point to a high point without a descent of "
+            "more than {drop} m in between, the longest by estimated time. "
+            "Elevation only: it says nothing about weather, snow, or conditions "
+            "at that height.",
+            drop=f"{p.stretch_drop_m:g}",
+        ),
     }
 
 
@@ -881,7 +884,7 @@ def baseline_report(view: BaselineView) -> dict[str, Any]:
 
 
 CONTEXT_PARAMS = ContextParams()  # the gates personal_baseline uses
-CONTEXT_NOTE = (
+CONTEXT_NOTE = msg(
     "A context factor compares the pace of your fitted activities with and "
     "without a note, other notes held equal: 0.85 means 15 % slower with it. "
     "It describes what went together, not a cause, and is not used in "
@@ -1268,12 +1271,21 @@ def progress_report(view: ProgressView) -> dict[str, Any]:
     notes = list(PROGRESS_NOTES)
     undated = sum(1 for a in view.points if a.started_at_utc is None)
     if undated:
-        notes.append(f"{undated} activities have no start time: not in months.")
+        notes.append(
+            msg(
+                "{undated} activities have no start time: not in months.",
+                undated=undated,
+            )
+        )
     if f.multiplier is None:
         notes.append(
-            f"No band: the personal model is not fitted ({f.n_groups} of "
-            f"{f.min_groups} routes with effort "
-            f"'{view.baseline.baseline_params.effort}')."
+            msg(
+                "No band: the personal model is not fitted ({n_groups} of "
+                "{min_groups} routes with effort '{effort}').",
+                n_groups=f.n_groups,
+                min_groups=f.min_groups,
+                effort=view.baseline.baseline_params.effort,
+            )
         )
     if not view.repeated:
         notes.append(

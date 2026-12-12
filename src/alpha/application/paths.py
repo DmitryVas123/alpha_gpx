@@ -31,6 +31,7 @@ from alpha.domain.paths import (
     match_bins,
     summarize,
 )
+from alpha.domain.text import msg
 from alpha.osm import (
     Region,
     covering,
@@ -195,7 +196,7 @@ def path_comparison(
 def _cached(base: Path) -> tuple[PathNetwork, dict[str, Any]]:
     cached = load(osm_dir(base))
     if cached is None:
-        raise OsmDataMissingError("no OSM path data yet; run 'alpha get-osm'")
+        raise OsmDataMissingError(msg("no OSM path data yet; run 'alpha get-osm'"))
     return cached
 
 

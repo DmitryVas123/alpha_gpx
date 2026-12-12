@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from alpha.domain.analysis import Analysis
 from alpha.domain.climbs import ClimbSection, Direction
+from alpha.domain.text import msg
 from alpha.domain.track import Track, TrackKind
 
 # metric -> (kind of threshold, value). "ratio": material if |b/a - 1| >= value;
@@ -146,30 +147,42 @@ def _notes(
                 if track.kind is TrackKind.PLANNED
                 else "no complete timestamps"
             )
-            notes.append(f"{label}: time metrics are unknown ({reason}).")
+            notes.append(
+                msg(
+                    "{label}: time metrics are unknown ({reason}).",
+                    label=label,
+                    reason=reason,
+                )
+            )
         if analysis.summary.ascent_m is None:
             notes.append(
-                f"{label}: elevation metrics are unknown (incomplete elevation)."
+                msg(
+                    "{label}: elevation metrics are unknown (incomplete elevation).",
+                    label=label,
+                )
             )
     if track_a.elevation_source != track_b.elevation_source:
         notes.append(
-            f"Elevation sources differ ({track_a.elevation_source} vs "
-            f"{track_b.elevation_source}); ascent and gradients may not be directly "
-            "comparable."
+            msg(
+                "Elevation sources differ ({elevation_source} vs "
+                "{elevation_source2}); ascent and gradients may not be directly "
+                "comparable.",
+                elevation_source=track_a.elevation_source,
+                elevation_source2=track_b.elevation_source,
+            )
         )
     if track_a.kind != track_b.kind:
         notes.append(
-            f"Comparing {_article(track_a.kind)} {track_a.kind} track with "
-            f"{_article(track_b.kind)} {track_b.kind} track; distances "
-            "follow the recorded or planned line, which may differ from the path "
-            "actually walked."
+            msg(
+                "Comparing a track of kind {kind} with one of kind {kind2}; "
+                "distances follow the recorded or planned line, which may differ "
+                "from the path actually walked.",
+                kind=track_a.kind,
+                kind2=track_b.kind,
+            )
         )
     notes.append(
         "Differences describe the tracks only; they say nothing about conditions, "
         "technical difficulty, or safety."
     )
     return tuple(notes)
-
-
-def _article(word: str) -> str:
-    return "an" if word[:1] in "aeiou" else "a"

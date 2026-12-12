@@ -21,6 +21,7 @@ from alpha.dem.datasets import DATASETS, DemDataset
 from alpha.dem.opentopography import DemDownloadError
 from alpha.dem.sampling import FloatArray, Grid, bilinear
 from alpha.dem.tiles import Tile, assign_tiles
+from alpha.domain.text import msg
 
 Fetcher = Callable[[str, tuple[float, float, float, float], str], bytes]
 
@@ -69,7 +70,11 @@ class DemProvider:
     ) -> None:
         if dataset_id not in DATASETS:
             raise ValueError(
-                f"unknown DEM dataset {dataset_id!r}; known: {', '.join(DATASETS)}"
+                msg(
+                    "unknown DEM dataset {dataset_id}; known: {items}",
+                    dataset_id=f"{dataset_id!r}",
+                    items=f"{', '.join(DATASETS)}",
+                )
             )
         self.dataset = DATASETS[dataset_id]
         self.directory = cache_dir / dataset_id
@@ -107,8 +112,11 @@ class DemProvider:
             return TileUse(tile.name, False, retrieved)
         if not self._api_key:
             raise DemUnavailableError(
-                f"DEM tile {tile.name} is not cached and no API key is configured "
-                "(set OPENTOPOGRAPHY_API_KEY)"
+                msg(
+                    "DEM tile {name} is not cached and no API key is configured (set "
+                    "OPENTOPOGRAPHY_API_KEY)",
+                    name=tile.name,
+                )
             )
         # Resolved at call time so tests can replace the network function.
         fetch = self._fetch or opentopography.fetch_geotiff
@@ -146,5 +154,10 @@ class DemProvider:
                 values[values == src.nodata] = np.nan
             t = src.transform
             if t.b != 0 or t.d != 0 or t.e >= 0:
-                raise DemDownloadError(f"tile {tile.name} is not a north-up raster")
+                raise DemDownloadError(
+                    msg(
+                        "tile {name} is not a north-up raster",
+                        name=tile.name,
+                    )
+                )
             return Grid(values=values, x0=t.c, y0=t.f, dx=t.a, dy=t.e)

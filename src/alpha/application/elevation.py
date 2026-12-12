@@ -47,6 +47,7 @@ from alpha.domain.terrain import (
     summarize_slope,
     terrain_slope_deg,
 )
+from alpha.domain.text import msg
 from alpha.domain.track import FloatArray, Track
 from alpha.persistence import DemProfileRecord, TerrainSlopeRecord, TrackRecord
 
@@ -142,7 +143,10 @@ def enrich_track(
         try:
             values = provider.sample(probes.lat_deg.ravel(), probes.lon_deg.ravel())
         except DemUnavailableError as exc:
-            note = f"terrain slope not computed: {exc}"
+            note = msg(
+                "terrain slope not computed: {exc}",
+                exc=exc,
+            )
         else:
             downloaded = tuple(t.name for t in values.tiles if t.downloaded)
             slope = _slope_record(
@@ -173,8 +177,12 @@ def elevation_check(
     note = (
         None
         if slope is not None
-        else f"terrain slope not stored yet; run 'alpha enrich {track_id} "
-        f"--dataset {dataset_id}'"
+        else msg(
+            "terrain slope not stored yet; run 'alpha enrich {track_id} "
+            "--dataset {dataset_id}'",
+            track_id=track_id,
+            dataset_id=dataset_id,
+        )
     )
     return _view(record, track, stored, slope, p, (), True, note)
 

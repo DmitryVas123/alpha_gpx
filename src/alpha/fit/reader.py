@@ -29,6 +29,7 @@ import numpy as np
 
 from alpha.domain.classify import infer_elevation_source, infer_kind
 from alpha.domain.quality import QualityWarning, WarningCode
+from alpha.domain.text import msg
 from alpha.domain.track import Track
 from alpha.gpx.reader import (
     DEFAULT_MAX_BYTES,
@@ -173,7 +174,9 @@ def _messages(
         compressed = bool(header & 0x80)
         if not compressed and header & 0x40:  # a definition message
             if at + 5 > end:
-                raise _invalid("a definition message runs past the end of the data")
+                raise _invalid(
+                    msg("a definition message runs past the end of the data")
+                )
             big_endian = data[at + 1] == 1
             number = struct.unpack(">H" if big_endian else "<H", data[at + 2 : at + 4])[
                 0
@@ -181,7 +184,9 @@ def _messages(
             count = data[at + 4]
             at += 5
             if at + 3 * count > end:
-                raise _invalid("a definition message runs past the end of the data")
+                raise _invalid(
+                    msg("a definition message runs past the end of the data")
+                )
             fields = tuple(
                 _Field(data[at + 3 * k], data[at + 3 * k + 1], data[at + 3 * k + 2])
                 for k in range(count)
@@ -192,7 +197,9 @@ def _messages(
                 dev_count = data[at]
                 at += 1
                 if at + 3 * dev_count > end:
-                    raise _invalid("a definition message runs past the end of the data")
+                    raise _invalid(
+                        msg("a definition message runs past the end of the data")
+                    )
                 developer = sum(data[at + 3 * k + 1] for k in range(dev_count))
                 at += 3 * dev_count
             definitions[header & 0x0F] = _Definition(
@@ -203,10 +210,13 @@ def _messages(
         definition = definitions.get(local)
         if definition is None:
             raise _invalid(
-                f"a data message uses local type {local} before its definition"
+                msg(
+                    "a data message uses local type {local} before its definition",
+                    local=local,
+                )
             )
         if at + definition.size > end:
-            raise _invalid("a data message runs past the end of the data")
+            raise _invalid(msg("a data message runs past the end of the data"))
         values: dict[int, int | None] = {}
         offset = at
         for f in definition.fields:
@@ -217,7 +227,9 @@ def _messages(
         at += definition.size
         if compressed:
             if last_time is None:
-                raise _invalid("a compressed timestamp comes before any full timestamp")
+                raise _invalid(
+                    msg("a compressed timestamp comes before any full timestamp")
+                )
             time_offset = header & 0x1F
             expanded = (last_time & ~0x1F) + time_offset
             if time_offset < (last_time & 0x1F):
@@ -278,10 +290,10 @@ def _files(data: bytes) -> Iterator[tuple[int, int]]:
     at = 0
     while at < len(data):
         if len(data) - at < 12:
-            raise _invalid("trailing bytes after the last FIT file")
+            raise _invalid(msg("trailing bytes after the last FIT file"))
         size = data[at]
         if size not in (12, 14) or data[at + 8 : at + 12] != b".FIT":
-            raise _invalid("not a FIT header")
+            raise _invalid(msg("not a FIT header"))
         if size == 14 and len(data) - at >= 14:
             stored = struct.unpack("<H", data[at + 12 : at + 14])[0]
             if stored != 0 and stored != crc16(data[at : at + 12]):
@@ -291,10 +303,12 @@ def _files(data: bytes) -> Iterator[tuple[int, int]]:
         data_size = struct.unpack("<I", data[at + 4 : at + 8])[0]
         start, end = at + size, at + size + data_size
         if end + 2 > len(data):
-            raise _invalid("the file is shorter than its header says: it is truncated")
+            raise _invalid(
+                msg("the file is shorter than its header says: it is truncated")
+            )
         stored = struct.unpack("<H", data[end : end + 2])[0]
         if stored != crc16(data[at:end]):
-            raise _invalid("the file checksum does not match: the file is damaged")
+            raise _invalid(msg("the file checksum does not match: the file is damaged"))
         yield start, end
         at = end + 2
 
@@ -303,11 +317,15 @@ def read_fit(data: bytes, max_bytes: int = DEFAULT_MAX_BYTES) -> GpxDocument:
     """Parse FIT bytes into one track. Raises :class:`GpxReadError` (code
     ``INVALID_FIT``) when the file cannot be read at all."""
     if len(data) == 0:
-        raise GpxReadError(ReadErrorCode.EMPTY_FILE, "The file is empty.")
+        raise GpxReadError(ReadErrorCode.EMPTY_FILE, msg("The file is empty."))
     if len(data) > max_bytes:
         raise GpxReadError(
             ReadErrorCode.FILE_TOO_LARGE,
-            f"The file is {len(data)} bytes; the limit is {max_bytes}.",
+            msg(
+                "The file is {n} bytes; the limit is {max_bytes}.",
+                n=f"{len(data)}",
+                max_bytes=max_bytes,
+            ),
         )
     state = _State()
     for start, end in _files(data):
@@ -316,7 +334,10 @@ def read_fit(data: bytes, max_bytes: int = DEFAULT_MAX_BYTES) -> GpxDocument:
     types = {t for t in state.file_types if t is not None}
     if types and FILE_TYPE_ACTIVITY not in types:
         raise _invalid(
-            f"FIT file type {sorted(types)[0]}: only activity files (type 4) are read"
+            msg(
+                "FIT file type {type}: only activity files (type 4) are read",
+                type=sorted(types)[0],
+            )
         )
 
     creator = "FIT"
@@ -345,9 +366,12 @@ def read_fit(data: bytes, max_bytes: int = DEFAULT_MAX_BYTES) -> GpxDocument:
         read_warnings = (
             QualityWarning(
                 WarningCode.INVALID_COORDINATE,
-                f"{len(state.invalid)} point(s) with out-of-range or missing "
-                "coordinates were excluded. Indices refer to the order in the "
-                "file, not to the track arrays.",
+                msg(
+                    "{n} point(s) with out-of-range or missing coordinates were "
+                    "excluded. Indices refer to the order in the file, not to the "
+                    "track arrays.",
+                    n=f"{len(state.invalid)}",
+                ),
                 tuple(state.invalid),
                 len(state.invalid),
             ),

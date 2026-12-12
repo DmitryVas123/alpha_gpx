@@ -25,6 +25,7 @@ from alpha.dem.provider import (
     Fetcher,
     TileUse,
 )
+from alpha.domain.text import msg
 
 __all__ = [
     "DATASETS",
@@ -59,7 +60,11 @@ def open_dem(
     dataset = DATASETS.get(dataset_id)
     if dataset is None:
         raise ValueError(
-            f"unknown DEM dataset {dataset_id!r}; known: {', '.join(DATASETS)}"
+            msg(
+                "unknown DEM dataset {dataset_id}; known: {items}",
+                dataset_id=f"{dataset_id!r}",
+                items=f"{', '.join(DATASETS)}",
+            )
         )
     if dataset.source == "local":
         return LocalTileProvider(dem_dir / dataset_id, dataset_id)

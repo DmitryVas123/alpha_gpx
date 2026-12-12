@@ -8,6 +8,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from alpha.domain.text import msg
+
 API_URL = "https://portal.opentopography.org/API/globaldem"
 TIMEOUT_S = 120
 MAX_TILE_BYTES = 64 * 1024 * 1024
@@ -46,18 +48,35 @@ def fetch_geotiff(
         detail = detail.replace(api_key, "***")
         if exc.code in (401, 403):
             raise DemDownloadError(
-                f"OpenTopography rejected the API key (HTTP {exc.code})"
+                msg(
+                    "OpenTopography rejected the API key (HTTP {code})",
+                    code=exc.code,
+                )
             ) from None
         raise DemDownloadError(
-            f"OpenTopography returned HTTP {exc.code}: {detail[:200]}"
+            msg(
+                "OpenTopography returned HTTP {code}: {detail}",
+                code=exc.code,
+                detail=detail[:200],
+            )
         ) from None
     except (urllib.error.URLError, TimeoutError) as exc:
         reason = getattr(exc, "reason", exc)
-        raise DemDownloadError(f"cannot reach OpenTopography: {reason}") from None
+        raise DemDownloadError(
+            msg(
+                "cannot reach OpenTopography: {reason}",
+                reason=reason,
+            )
+        ) from None
 
     if len(data) > MAX_TILE_BYTES:
         raise DemDownloadError("tile larger than expected; refusing to store it")
     if not (data.startswith(b"II*\x00") or data.startswith(b"MM\x00*")):
         text = data[:300].decode("utf-8", "replace").replace(api_key, "***")
-        raise DemDownloadError(f"OpenTopography did not return a GeoTIFF: {text}")
+        raise DemDownloadError(
+            msg(
+                "OpenTopography did not return a GeoTIFF: {text}",
+                text=text,
+            )
+        )
     return data

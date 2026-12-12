@@ -63,7 +63,7 @@ def test_unknown_values_stay_unknown() -> None:
     assert moving.a is None and moving.b is not None
     assert (moving.delta, moving.ratio, moving.material) == (None, None, None)
     assert any("A: time metrics are unknown (planned route)" in n for n in r.notes)
-    assert any("an activity track" in n for n in r.notes)
+    assert any("with one of kind activity" in n for n in r.notes)
 
 
 def test_zero_baseline_has_no_ratio() -> None:

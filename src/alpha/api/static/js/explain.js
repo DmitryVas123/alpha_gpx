@@ -45,8 +45,8 @@ function renderExplanation(out, x, reword) {
   parts.push(el("p", { class: "muted" }, x.source === "model"
     ? t("Worded by the local model {model}; every number was checked against ALPHA's report.", { model: x.model })
     : t("Explained by ALPHA's templates.")));
-  for (const r of x.fallback_reasons) parts.push(el("p", { class: "warn" }, t("The model's text was not used: ") + r));
-  for (const n of x.notes) parts.push(el("p", { class: "muted" }, t("Note: ") + n));
+  for (const r of x.fallback_reasons) parts.push(el("p", { class: "warn" }, t("The model's text was not used: ") + noteText(r)));
+  for (const n of x.notes) parts.push(el("p", { class: "muted" }, t("Note: ") + noteText(n)));
   parts.push(el("p", { class: "muted" }, noteText(x.boundary)));
   if (x.source === "template" && explanationLanguage() !== "English") {
     parts.push(el("p", { class: "muted" }, t("ALPHA's own explanations are in English; “Reword with local model” "
@@ -65,7 +65,7 @@ async function checkModel(out) {
   out.textContent = t("Asking Ollama…");
   try {
     const m = await api("/llm/status");
-    if (!m.reachable || !m.model_installed) { out.textContent = m.problem; out.className = "warn"; return; }
+    if (!m.reachable || !m.model_installed) { out.textContent = noteText(m.problem); out.className = "warn"; return; }
     out.className = "muted";
     out.textContent = !m.model_loaded ? t("Ollama {v} is running; {model} loads on the next request.", { v: m.version, model: m.model })
       : m.on_gpu ? t("Ollama {v} is running; {model} is loaded on the GPU.", { v: m.version, model: m.model })
