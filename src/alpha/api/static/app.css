@@ -89,6 +89,10 @@ main.fill { overflow: hidden; }
   .list-open .list-toggle::after { content: " ▴"; }
   .split > aside { display: none; border-right: 0; border-bottom: 1px solid var(--line); }
   .split.list-open > aside { display: flex; max-height: 70vh; }
+  /* 18.5: the menu wraps instead of widening the page; a wider page made
+     phones lay out at about 560 px and shrink everything to fit. */
+  nav.views { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  nav.views a { padding: 6px 8px; }
 }
 
 /* --- track list -------------------------------------------------------------------- */
@@ -160,7 +164,8 @@ label input[type="time"], label input[type="date"] { margin-left: 4px; }
 .time-cell .clock { font-size: 12px; }
 .map { height: 420px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .maplibregl-ctrl-group button.relief-toggle { width: auto; padding: 0 8px; font: inherit; font-size: 12px; color: #333; }
-.maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"] { background: #dde6f0; font-weight: 600; }
+.maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"] { background: #2c5d8f; color: #fff; font-weight: 600; }
+.maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"]:hover { background: #244e79; }
 .maplibregl-ctrl-group button.relief-toggle:disabled { color: #999; cursor: help; }
 .explain { margin-top: 12px; }
 .synthetic-banner { margin: 8px 16px 0; padding: 6px 10px; border: 1px solid var(--warn);
@@ -196,7 +201,7 @@ svg.profile text.readout { fill: var(--text); font-size: 13px; font-weight: 600;
                            stroke: var(--bg); stroke-width: 4px; }
 .shape { margin: 10px 0 0; }
 .shape svg.compact text { font-size: 10px; }
-.years { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
+.years { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 10px; }
 .year { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .year-title { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
 .year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

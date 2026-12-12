@@ -6,6 +6,19 @@ with each release.
 
 ## Unreleased
 
+-   **UX review of the German page, the weight note and the relief
+    (18.5):**
+    -   the weight field accepts a decimal comma ("8,5"). Before, a
+        browser in English read it as empty and cleared the note; a value
+        that is not a number is now refused with a message;
+    -   on a phone, the menu wraps instead of widening the page (it made
+        phones lay the page out at about 560 px and shrink it, which also
+        left the lower part of screenshots blank), and the year cards on
+        Progress fit the screen. No page is wider than a 390 px phone now;
+    -   the pressed "Relief" button is clearly marked;
+    -   German: "Aktivitäten mit deiner Angabe „normal“ (12) hatten …"
+        instead of a relative clause before the count.
+
 -   **Shaded relief on the map (18.4, ADR-044):** a "Relief" button on
     every map, off by default, draws the land from the elevation tiles
     already stored (COP30, otherwise DGM1). ALPHA builds terrain-RGB tiles

@@ -67,8 +67,7 @@ the offline map shows relief. Phases 17 and 18 are released together as
 -   **18.4 Map hillshade: done (2026-12-12; CHANGELOG, ADR-044).** One
     dataset is drawn (the coarsest stored); with DGM1 only, faint lines can
     show at some tile edges in the filled area.
--   **18.5 UX review** of the German page (server texts and explanations),
-    the weight note, and the hillshade; fix the findings.
+-   **18.5 UX review: done (2026-12-12; CHANGELOG).**
 -   **18.6 Release 0.4.0** (Phases 17 and 18): version bump, CHANGELOG
     section, clean install and tests, upgrade of a 0.3.0 database
     (schema 7 → 9) with its backup; the tag only after your OK.
@@ -109,9 +108,11 @@ downloaded tiles; FIT courses as plans (no course file to test with).
 
 ### Optional improvements
 
--   **Page, from the UX reviews (Phase 11 to 17.6):**
-    -   On a phone, wide tables scroll sideways, and the top bar is wider
-        than the screen on every page.
+-   **Page, from the UX reviews (Phase 11 to 18.5):**
+    -   On a phone, wide tables scroll sideways inside their box.
+    -   Explanation factors read "x1,52" while the page's tables use
+        "×1,48"; the template character is part of the validated English
+        text.
     -   A German-locale CSV for Excel (semicolon, decimal comma); today
         the README says how to import `tracks.csv`.
 -   **Repeats by shape (ADR-032, ADR-034, ADR-040):** thresholds and the

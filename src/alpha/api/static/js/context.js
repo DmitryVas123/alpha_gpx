@@ -67,14 +67,18 @@ export function contextPicker(record, save, { compact = false, status = "" } = {
     return el("div", { class: "chip-row" }, el("span", { class: "chip-title" }, title), ...chips);
   };
   // Carried weight: a number in kg, saved when it changes; empty clears it.
-  const weight = el("input", { type: "number", min: "0", max: String(MAX_CARRIED_KG), step: "0.5",
-    inputmode: "decimal", class: "kg-input", "aria-label": t("Carried weight in kg") });
-  if (record.carried_kg != null) weight.value = String(record.carried_kg);
+  // A text field, not type=number: a number field reads "8,5" as empty in
+  // an English browser, which would clear the note (18.5 review). Both a
+  // decimal point and a decimal comma are accepted.
+  const weight = el("input", { type: "text", inputmode: "decimal", class: "kg-input",
+    "aria-label": t("Carried weight in kg") });
+  if (record.carried_kg != null) weight.value = num(record.carried_kg, 1, 0);
   weight.addEventListener("change", async () => {
     const text = weight.value.trim();
-    const kg = Number(text);
+    const kg = /^\d+([.,]\d+)?$/.test(text) ? Number(text.replace(",", ".")) : NaN;
     if (text && (!Number.isFinite(kg) || kg < 0 || kg > MAX_CARRIED_KG)) {
-      note.textContent = t("Carried weight: 0 to {max} kg.", { max: MAX_CARRIED_KG });
+      note.textContent = t("Not saved: the carried weight must be a number from 0 to {max} kg.",
+        { max: MAX_CARRIED_KG });
       return;
     }
     weight.disabled = true;
