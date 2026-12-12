@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `44`, schema `9`.
+Current versions: algorithm `0.3.0`, report format `47`, schema `9`.
 
 ## 1. Modelling principles
 
@@ -654,6 +654,13 @@ Format history:
     templates it was built from (§7.7, ADR-043).
 -   44 (Phase 18.3): `carried_kg` on track records, the progress report's
     activities, and in `tracks.csv` (§4, §7.19).
+-   45 (Phase 19.2): the scenario report's `method` gains `label` and
+    `description`; its `assumptions` speeds are `null` for a method with
+    its own published speeds (§7.2, ADR-046).
+-   46 (Phase 19.3): `duration_methods` in the baseline report, each
+    published method's error on the fitted activities (§7.10a, ADR-046).
+-   47 (Phase 19.4): the data export gains `tracks_de.csv` (§7.19), and
+    explanations write a factor with the multiplication sign (`×1.52`).
 
 The report itself contains:
 
@@ -771,6 +778,25 @@ domain, `fitted`).
 `distance_m` is the jitter-filtered 2D distance (§5.1). If ascent or
 descent is unknown, `ScenarioInputError` is raised; a duration is never
 computed from a missing value.
+
+**Other methods** (Phase 19.2, ADR-046; version "1" each), with their
+own published speeds; typed or fitted speeds are refused for them:
+
+-   `naismith_langmuir`: `horizontal_s = distance_m / 5000 * 3600`,
+    `vertical_s = ascent_m / 600 * 3600` minus 2 s per metre of descent in
+    profile bins sloping 5 to 12°, plus 2 s per metre in bins steeper
+    than 12° (10 min per 300 m); `moving_s = horizontal_s + vertical_s`.
+-   `tobler`: `moving_s` = the sum over profile bins of
+    `length / (6000 * exp(-3.5 * |change / length + 0.05|)) * 3600`;
+    `horizontal_s = distance_m / (6000 * exp(-0.175)) * 3600` (5.04 km/h);
+    `vertical_s = moving_s - horizontal_s`.
+-   `swiss`: `horizontal_s = distance_m / 4000 * 3600`, `vertical_s =
+    (ascent_m / 400 + descent_m / 800) * 3600`, `moving_s` their sum.
+
+All times are divided by the speed multiplier. The profile methods use the
+50 m bins as `ScenarioInputs.steps` (horizontal length, elevation change),
+scaled to the totals like the timeline; without a complete profile they
+raise `ScenarioInputError`.
 
 **Preset** "DIN 33466 standard" = 4000 m/h, 300 m/h up, 500 m/h down,
 source `preset`. These are published reference values for an average
@@ -1320,6 +1346,36 @@ def fit_context_factors(samples: list[ContextSample], params, baseline) -> Conte
     `multiplier_without_notes`, `factors[]`, `validation`, `note`).
     Descriptive; not used in scenarios or explanations.
 
+### 7.10a Published methods on your hikes (Phase 19.3, ADR-046)
+
+``` python
+def method_reference_times(inputs: ScenarioInputs, reference) -> dict[str, float]
+def compare_methods(samples: list[MethodSample], params: BaselineParams) -> MethodComparison
+```
+
+-   Samples: model 1's fitted activities, each with every method's moving
+    time at its published speeds (`method_inputs(analysis)`: the profile
+    bins scaled to the totals; DIN at `BaselineParams.reference`). An
+    activity a method cannot run on (no complete profile) is listed in
+    `left_out` with the reason.
+-   As published (observed): `method / recorded moving time - 1`, median
+    and median absolute value over activities; positive means the method
+    gives more time.
+-   With a personal factor (fitted): one multiplier per method, the
+    geometric mean of the per-route factors as in model 1, and its
+    leave-one-route-out errors. DIN's equal model 1's validation.
+-   Below `min_groups` routes: `status` `not enough data`, no factor, no
+    validation, `lowest` empty. Otherwise `lowest` lists the methods whose
+    median validated error is within `method_tie_error` (default 0.01) of
+    the lowest. It describes the recorded hikes only.
+-   JSON: `duration_methods` in the baseline report (`status`,
+    `min_routes`, `n_activities`, `n_routes`, `tie_error`, `note`,
+    `methods[]` with `method`, `label`, `published`
+    (`provenance` `observed`, `median_error`, `median_abs_error`) and
+    `with_factor` (`provenance` `fitted`, `speed_multiplier`,
+    `validation`), `lowest`, `left_out`). Not used in scenarios or
+    explanations.
+
 ### 7.11 Weather of a past activity (Phase 12.3, ADR-029)
 
 ``` python
@@ -1621,10 +1677,14 @@ def compare_line(reference, others, params) -> LineComparison | None
 -   Empty means unknown, never 0. A track without the chosen DEM series
     keeps its row, without values and with the reason in
     `values_missing_reason`.
--   `trips.csv` (same format, `report.TRIP_EXPORT_COLUMNS`): one row per
-    trip day: `trip_id`, `trip_name`, `first_date`, `day`, `date`,
-    `start_time`, `planned_track_id`, `activity_track_id`. Track ids
-    only; the values are in `tracks.csv`.
+-   `tracks_de.csv` (Phase 19.4): the same rows and columns for
+    spreadsheets set to German: semicolon-separated and a comma as
+    decimal mark; every other value is unchanged.
+-   `trips.csv` (same format as `tracks.csv`,
+    `report.TRIP_EXPORT_COLUMNS`): one row per trip day: `trip_id`,
+    `trip_name`, `first_date`, `day`, `date`, `start_time`,
+    `planned_track_id`, `activity_track_id`. Track ids only; the values
+    are in `tracks.csv`.
 -   `reports/track_<id>.json`: the stored track report (`alpha show
     --json`) of each track with values. `manifest.json`: `format_version`,
     `package_version`, `algorithm_version`, `created_at_utc`, `elevation`,

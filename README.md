@@ -16,7 +16,7 @@ from a watch) on your own computer. It shows:
 It explains its results in plain language, optionally reworded by a
 local language model.
 
-**Status:** release `0.4.0`; Phases 0–18 are done and released:
+**Status:** release `0.5.0`; Phases 0–19 are done and released:
 -   analysis, storage, comparison, duration scenarios, API and page;
 -   terrain models, personal speeds, and explanations;
 -   an offline map, and path type and surface from OpenStreetMap;
@@ -35,7 +35,9 @@ local language model.
 -   a download of all values, trips of several days, and a printable
     activity sheet (Phase 17);
 -   the German page in German throughout, the weight you carried, and
-    shaded relief on the map (Phase 18).
+    shaded relief on the map (Phase 18);
+-   ALPHA as a library for other projects, three more published duration
+    methods, and how each fits your hikes (Phase 19).
 
 See [MVP_ROADMAP.md](MVP_ROADMAP.md), [Project_Backlog.md](Project_Backlog.md),
 [CHANGELOG.md](CHANGELOG.md), and [PHASE_HISTORY.md](PHASE_HISTORY.md).
@@ -195,6 +197,7 @@ alpha scenarios 1 --horizontal-speed-km-h 5 --ascent-rate-m-h 500  # your own sp
 alpha baseline                    # personal speeds fitted from your hikes
 alpha progress                    # speed factor by date, months, repeated routes (by plan and by shape), bests
 alpha scenarios 1 --personal --break-min 30   # estimate with your fitted speeds
+alpha scenarios 1 --method tobler              # another published method: naismith_langmuir, tobler, swiss
 alpha scenarios 1 --start 10:00 --break-min 45  # with clock times: when at the top, when back
 alpha scenarios 1 --start 10:00 --date 2026-12-20 # and sunrise, sunset, civil dusk at the start
 ```
@@ -271,7 +274,10 @@ page: the Scenarios tab of a planned route, or its printable sheet.
     in steepness;
 -   a pace factor for a condition or equipment note (e.g. mud x0.85: 15 %
     slower) once 8 noted activities on 5 routes, and 5 routes without it,
-    support it (ADR-030). Descriptive only: not used in scenarios.
+    support it (ADR-030). Descriptive only: not used in scenarios;
+-   how far each published duration method (DIN 33466, Naismith–Langmuir,
+    Tobler, the Swiss rule) is from your recorded times, as published and
+    with a personal factor validated by route. Also on Personal speeds.
 
 Until then it says "not enough data" instead of guessing. It also shows
 whether your speed factor trends with how steep or how long your routes
@@ -466,6 +472,21 @@ rules in [ARCHITECTURE.md](ARCHITECTURE.md). Tests never use the network.
 Tests on your personal files run only when those files exist in
 `data/local/`.
 
+### Using ALPHA from another project
+
+`alpha.library` holds the functions another project may call, with no
+database or profile: read GPX or FIT bytes, analyse, run a duration
+method, build fit samples, and fit and validate speeds by route
+(ADR-045). Only its `__all__` is the interface.
+
+``` python
+from alpha import library as alpha
+
+document = alpha.read_file(data, "hike.gpx")
+analysis = alpha.analyse(document.tracks[0].track)
+sample = alpha.sample_from_summary(analysis.summary, track_id=1, group=1)
+```
+
 If an intended change alters results, bump `ALGORITHM_VERSION` and
 refresh the golden outputs with
 `python -m pytest tests/regression --update-golden`. They live in
@@ -532,7 +553,7 @@ copied: they can be downloaded again. Stop `alpha serve` before a restore.
 ### Taking your values out
 
 ``` bash
-alpha export-data --out data/local/exports/hikes      # a new folder: tracks.csv, trips.csv, manifest.json, reports/
+alpha export-data --out data/local/exports/hikes      # a new folder: tracks.csv, tracks_de.csv, trips.csv, manifest.json, reports/
 alpha export-data --out data/local/exports/hikes.zip  # the same as one ZIP
 alpha export-data --out data/local/exports/cop30 --elevation dem:COP30  # on the terrain model
 ```
@@ -541,9 +562,9 @@ alpha export-data --out data/local/exports/cop30 --elevation dem:COP30  # on the
 (kind, effort, conditions, equipment, linked plan) and the values
 (distance, ascent, descent, elevation range, elapsed and moving time,
 speed factor against DIN 33466). An empty cell means unknown, never 0.
-It is UTF-8 with a comma between columns and a dot as the decimal mark:
-in Excel with German settings, use Data > From Text/CSV with the
-delimiter "comma" and the locale "English (United States)". `trips.csv`
+It is UTF-8 with a comma between columns and a dot as the decimal mark.
+`tracks_de.csv` has the same rows with semicolons and decimal commas, so
+Excel with German settings opens it with a double click. `trips.csv`
 has one row per trip day with its track ids. `reports/track_<id>.json` is each track's full report (`alpha show
 --json`); `manifest.json` names the versions and columns. The export has
 no coordinates or places (the original files are in `alpha backup`), but

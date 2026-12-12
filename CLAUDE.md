@@ -128,6 +128,10 @@ in MVP_ROADMAP.md.
     domain only); `alpha.application` collects the samples (ADR-016).
 -   `alpha.explain` is pure (stdlib and `alpha.domain.text` only) and
     works on the JSON reports.
+-   `alpha.library` is the interface for other projects (ADR-045): it
+    imports only `domain`, `gpx`, `fit`, and `modelling`, and its names
+    and parameters are pinned by `tests/integration/test_library.py`.
+    Change them only on purpose, with a CHANGELOG line.
 
 ## 5. Data and calculation rules
 

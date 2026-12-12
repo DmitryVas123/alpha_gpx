@@ -9,8 +9,9 @@ from a labelled preset, or, later, fitted from personal history by code outside
 the domain; the domain only records their source.
 """
 
+import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from alpha.domain.analysis import Analysis, TrackSummary
@@ -91,11 +92,18 @@ class DurationScenario:
 
 @dataclass(frozen=True)
 class ScenarioInputs:
-    """The analysed values the method used (all calculated, never estimated)."""
+    """The analysed values the method used (all calculated, never estimated).
+
+    ``steps`` are the 50 m profile bins as (horizontal length m, elevation
+    change m), scaled so that they add up to the totals; methods that work
+    along the profile (Tobler, Langmuir's descent corrections) need them.
+    Empty when the caller has only the totals.
+    """
 
     distance_m: float
     ascent_m: float
     descent_m: float
+    steps: tuple[tuple[float, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -149,12 +157,121 @@ def din33466_breakdown(
     return ScenarioBreakdown(horizontal, vertical, moving, a.break_s, a.delay_s)
 
 
+# --- other published methods (Phase 19.2, ADR-046) -----------------------------------
+#
+# Each uses its own published constants; the speed multiplier scales every
+# speed (all times are divided by it), breaks and delay are added unchanged.
+# "horizontal" is the time on the flat at the method's flat speed, "vertical"
+# the time the method adds (or, on gentle descents, removes) for climbing.
+
+NAISMITH_FLAT_M_H = 5000.0  # 1 h per 5 km
+NAISMITH_ASCENT_M_H = 600.0  # 1 h per 600 m of ascent
+LANGMUIR_GENTLE_DEG = (5.0, 12.0)  # descents between: 10 min less per 300 m
+LANGMUIR_S_PER_M = 600.0 / 300.0  # 10 min per 300 m of descent
+TOBLER_MAX_M_H = 6000.0  # W = 6 exp(-3.5 |s + 0.05|) km/h, on paths
+TOBLER_FLAT_M_H = 6000.0 * math.exp(-3.5 * 0.05)  # 5.04 km/h at s = 0
+SWISS_FLAT_M_H = 4000.0  # Schweizer Wanderwege rule of thumb: 15 min per km,
+SWISS_ASCENT_M_H = 400.0  # + 15 min per 100 m up,
+SWISS_DESCENT_M_H = 800.0  # + 15 min per 200 m down; all added
+
+
+def _check_multiplier(speed_multiplier: float) -> None:
+    if not speed_multiplier > 0:
+        raise ValueError("speed_multiplier must be > 0")
+
+
+def _require_steps(inputs: ScenarioInputs, method: str) -> None:
+    if not inputs.steps and (inputs.ascent_m > 0 or inputs.descent_m > 0):
+        raise ScenarioInputError(
+            msg(
+                "{method} works along the elevation profile, which is not "
+                "available for this track",
+                method=method,
+            )
+        )
+
+
+def naismith_langmuir_breakdown(
+    inputs: ScenarioInputs, a: DinAssumptions, speed_multiplier: float = 1.0
+) -> ScenarioBreakdown:
+    """Naismith's rule (1 h per 5 km plus 1 h per 600 m of ascent) with
+    Langmuir's descent corrections: per 300 m of descent, 10 min less on
+    slopes of 5 to 12 degrees and 10 min more on slopes steeper than 12
+    degrees; times are added. The DIN speeds in ``a`` are not used."""
+    _check_multiplier(speed_multiplier)
+    _require_steps(inputs, "Naismith-Langmuir")
+    horizontal = inputs.distance_m / NAISMITH_FLAT_M_H * 3600
+    vertical = inputs.ascent_m / NAISMITH_ASCENT_M_H * 3600
+    low, high = LANGMUIR_GENTLE_DEG
+    for length, change in inputs.steps:
+        if change >= 0 or length <= 0:
+            continue
+        angle = math.degrees(math.atan(-change / length))
+        if low <= angle <= high:
+            vertical -= -change * LANGMUIR_S_PER_M
+        elif angle > high:
+            vertical += -change * LANGMUIR_S_PER_M
+    horizontal /= speed_multiplier
+    vertical /= speed_multiplier
+    return ScenarioBreakdown(
+        horizontal, vertical, horizontal + vertical, a.break_s, a.delay_s
+    )
+
+
+def tobler_breakdown(
+    inputs: ScenarioInputs, a: DinAssumptions, speed_multiplier: float = 1.0
+) -> ScenarioBreakdown:
+    """Tobler's hiking function on paths, W = 6 exp(-3.5 |s + 0.05|) km/h
+    with s the gradient (dh/dx), applied to each 50 m profile bin. The DIN
+    speeds in ``a`` are not used."""
+    _check_multiplier(speed_multiplier)
+    _require_steps(inputs, "Tobler")
+    if inputs.steps:
+        moving = (
+            sum(
+                length / (TOBLER_MAX_M_H * math.exp(-3.5 * abs(change / length + 0.05)))
+                for length, change in inputs.steps
+                if length > 0
+            )
+            * 3600
+        )
+    else:  # flat: no ascent and no descent
+        moving = inputs.distance_m / TOBLER_FLAT_M_H * 3600
+    horizontal = inputs.distance_m / TOBLER_FLAT_M_H * 3600
+    moving /= speed_multiplier
+    horizontal /= speed_multiplier
+    return ScenarioBreakdown(
+        horizontal, moving - horizontal, moving, a.break_s, a.delay_s
+    )
+
+
+def swiss_breakdown(
+    inputs: ScenarioInputs, a: DinAssumptions, speed_multiplier: float = 1.0
+) -> ScenarioBreakdown:
+    """The Schweizer Wanderwege rule of thumb: 15 min per km on the flat,
+    plus 15 min per 100 m of ascent and per 200 m of descent; times are
+    added. The DIN speeds in ``a`` are not used."""
+    _check_multiplier(speed_multiplier)
+    horizontal = inputs.distance_m / SWISS_FLAT_M_H * 3600 / speed_multiplier
+    vertical = (
+        (inputs.ascent_m / SWISS_ASCENT_M_H + inputs.descent_m / SWISS_DESCENT_M_H)
+        * 3600
+        / speed_multiplier
+    )
+    return ScenarioBreakdown(
+        horizontal, vertical, horizontal + vertical, a.break_s, a.delay_s
+    )
+
+
 @dataclass(frozen=True)
 class ScenarioMethod:
     name: str
     version: str
     description: str
     breakdown: Callable[[ScenarioInputs, DinAssumptions, float], ScenarioBreakdown]
+    label: str = ""  # shown as the assumptions' label (a published method)
+    uses_din_speeds: bool = False  # True only for DIN 33466: speeds can be set
+    along_profile: bool = False  # needs the profile bins (``steps``)
 
 
 # Registry of methods by name. A new method (e.g. pace per gradient band) is a new
@@ -165,6 +282,41 @@ SCENARIO_METHODS: dict[str, ScenarioMethod] = {
         version="1",
         description="DIN 33466 hiking time: max(h, v) + min(h, v) / 2",
         breakdown=din33466_breakdown,
+        label="DIN 33466 standard",
+        uses_din_speeds=True,
+    ),
+    "naismith_langmuir": ScenarioMethod(
+        name="naismith_langmuir",
+        version="1",
+        description=(
+            "Naismith's rule with Langmuir's descent corrections: 1 h per 5 km "
+            "+ 1 h per 600 m up; per 300 m down -10 min at 5-12 degrees, "
+            "+10 min above 12 degrees"
+        ),
+        breakdown=naismith_langmuir_breakdown,
+        label="Naismith-Langmuir",
+        along_profile=True,
+    ),
+    "tobler": ScenarioMethod(
+        name="tobler",
+        version="1",
+        description=(
+            "Tobler's hiking function on paths: 6 exp(-3.5 |s + 0.05|) km/h "
+            "per 50 m profile bin"
+        ),
+        breakdown=tobler_breakdown,
+        label="Tobler",
+        along_profile=True,
+    ),
+    "swiss": ScenarioMethod(
+        name="swiss",
+        version="1",
+        description=(
+            "Schweizer Wanderwege rule of thumb: 15 min per km + 15 min per "
+            "100 m up + 15 min per 200 m down"
+        ),
+        breakdown=swiss_breakdown,
+        label="Swiss hiking trails rule of thumb",
     ),
 }
 
@@ -176,6 +328,17 @@ def scenario_inputs(summary: TrackSummary) -> ScenarioInputs:
             "DIN 33466 needs both"
         )
     return ScenarioInputs(summary.distance_m, summary.ascent_m, summary.descent_m)
+
+
+def method_inputs(analysis: Analysis) -> ScenarioInputs:
+    """The totals and, where the profile is complete, its 50 m bins as steps
+    scaled to the totals (the same scaling as the timeline)."""
+    base = scenario_inputs(analysis.summary)
+    scaled = _scales(analysis)
+    if scaled is None:
+        return base
+    ups, downs, scales = scaled
+    return replace(base, steps=_steps(analysis, ups, downs, scales))
 
 
 def _label(multiplier: float, multipliers: tuple[float, ...]) -> str:
@@ -205,7 +368,19 @@ def run_scenarios(
     if method not in SCENARIO_METHODS:
         raise ValueError(f"unknown scenario method {method!r}")
     spec = SCENARIO_METHODS[method]
-    inputs = scenario_inputs(analysis.summary)
+    if not spec.uses_din_speeds:
+        # The method has its own published speeds (ADR-046): typed-in or
+        # fitted DIN speeds would be silently ignored, so they are refused.
+        if assumptions.source is not AssumptionSource.PRESET:
+            raise ScenarioInputError(
+                msg(
+                    "{method} uses its own published speeds; set speeds only "
+                    "with DIN 33466",
+                    method=spec.label,
+                )
+            )
+        assumptions = replace(assumptions, label=spec.label)
+    inputs = method_inputs(analysis)
     scenarios = tuple(
         DurationScenario(
             label=_label(k, speed_multipliers),
@@ -223,7 +398,7 @@ def run_scenarios(
         params_hash=analysis.params_hash,
         inputs=inputs,
         scenarios=scenarios,
-        uncertainty_notes=_notes(analysis, assumptions, speed_multipliers)
+        uncertainty_notes=_notes(analysis, assumptions, speed_multipliers, spec)
         + extra_notes,
         timeline=timeline(
             analysis, assumptions, speed_multipliers, spec.breakdown, timeline_marks
@@ -277,10 +452,19 @@ def timeline(
     for distance, kind in marks:
         kinds[min(range(len(ends)), key=lambda i: abs(ends[i] - distance))] = kind
 
+    steps = _steps(analysis, ups, downs, (scale_d, scale_up, scale_down))
+
     def point(
-        distance: float, up: float, down: float, ele: float | None, kind: str
+        distance: float,
+        up: float,
+        down: float,
+        ele: float | None,
+        kind: str,
+        upto: int = 0,
     ) -> TimelinePoint:
-        inputs = ScenarioInputs(distance * scale_d, up * scale_up, down * scale_down)
+        inputs = ScenarioInputs(
+            distance * scale_d, up * scale_up, down * scale_down, steps[:upto]
+        )
         return TimelinePoint(
             distance,
             ele,
@@ -294,8 +478,23 @@ def timeline(
         up += ups[i]
         down += downs[i]
         if i in kinds:
-            points.append(point(b.end_distance_m, up, down, b.ele_end_m, kinds[i]))
+            points.append(
+                point(b.end_distance_m, up, down, b.ele_end_m, kinds[i], i + 1)
+            )
     return tuple(points)
+
+
+def _steps(
+    analysis: Analysis,
+    ups: list[float],
+    downs: list[float],
+    scales: tuple[float, float, float],
+) -> tuple[tuple[float, float], ...]:
+    scale_d, scale_up, scale_down = scales
+    return tuple(
+        (b.length_m * scale_d, u * scale_up - d * scale_down)
+        for b, u, d in zip(analysis.profile, ups, downs, strict=True)
+    )
 
 
 def _scales(
@@ -340,13 +539,17 @@ def heights(
     if scaled is None:
         return None
     ups, downs, (scale_d, scale_up, scale_down) = scaled
+    steps = _steps(analysis, ups, downs, (scale_d, scale_up, scale_down))
     moving = [0.0]
     up = down = 0.0
-    for b, u, d in zip(analysis.profile, ups, downs, strict=True):
+    for i, (b, u, d) in enumerate(zip(analysis.profile, ups, downs, strict=True)):
         up += u
         down += d
         inputs = ScenarioInputs(
-            b.end_distance_m * scale_d, up * scale_up, down * scale_down
+            b.end_distance_m * scale_d,
+            up * scale_up,
+            down * scale_down,
+            steps[: i + 1],
         )
         moving.append(calc(inputs, assumptions, speed_multiplier).moving_s)
     return height_profile(
@@ -355,27 +558,41 @@ def heights(
 
 
 def implied_speed_multiplier(
-    inputs: ScenarioInputs, assumptions: DinAssumptions, observed_moving_s: float
+    inputs: ScenarioInputs,
+    assumptions: DinAssumptions,
+    observed_moving_s: float,
+    method: str = "din33466",
 ) -> float | None:
     """The speed multiplier at which the method's moving time equals an observed
-    moving time. DIN moving time scales exactly with 1 / multiplier, so this is
-    a ratio, not a fit. One observation is a reference point, not a personal
-    model. ``None`` if either time is zero."""
-    baseline = din33466_breakdown(inputs, assumptions).moving_s
+    moving time. Every method's moving time scales exactly with 1 / multiplier,
+    so this is a ratio, not a fit. One observation is a reference point, not a
+    personal model. ``None`` if either time is zero or not positive."""
+    baseline = SCENARIO_METHODS[method].breakdown(inputs, assumptions, 1.0).moving_s
     if observed_moving_s <= 0 or baseline <= 0:
         return None
     return baseline / observed_moving_s
 
 
 def _notes(
-    analysis: Analysis, a: DinAssumptions, multipliers: tuple[float, ...]
+    analysis: Analysis,
+    a: DinAssumptions,
+    multipliers: tuple[float, ...],
+    spec: ScenarioMethod | None = None,
 ) -> tuple[str, ...]:
     notes = [
         "Estimates follow from the stated assumptions only. Real time also "
         "depends on terrain, weather, snow, load, fitness, route-finding, and "
         "breaks.",
     ]
-    if a.source is AssumptionSource.PRESET:
+    if spec is not None and not spec.uses_din_speeds:
+        notes.append(
+            msg(
+                "'{label}' is a published method with its own fixed "
+                "speeds; it describes no particular hiker.",
+                label=a.label,
+            )
+        )
+    elif a.source is AssumptionSource.PRESET:
         notes.append(
             msg(
                 "'{label}' are published reference values for an average hiker "
@@ -407,7 +624,7 @@ def _notes(
         for band, metres in analysis.gradient_distribution.items()
         if band in ("< -25", "25..40", ">= 40")
     )
-    if steep_m > 0:
+    if steep_m > 0 and (spec is None or not spec.along_profile):
         notes.append(
             msg(
                 "{steep_m} km of the route is steeper than 25 %. The method uses "

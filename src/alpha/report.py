@@ -11,7 +11,7 @@ import io
 import json
 import math
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import fields
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -53,6 +53,7 @@ from alpha.domain.profile import ProfileBin
 from alpha.domain.quality import QualityWarning
 from alpha.domain.reference_elevation import ElevationDrift
 from alpha.domain.scenarios import (
+    SCENARIO_METHODS,
     DinAssumptions,
     ScenarioResult,
     clock_times,
@@ -86,7 +87,7 @@ from alpha.weather import SOURCE_URL as WEATHER_SOURCE_URL
 # 9: track records gained "effort"; baseline report gained "effort"
 # 10: scenario report gained "personal" (fitted assumptions, ADR-019)
 # 11: explanation report (ADR-020)
-REPORT_FORMAT_VERSION = "44"
+REPORT_FORMAT_VERSION = "47"
 
 
 def elevation_series_report(dem: DemProfileRecord | None) -> dict[str, Any]:
@@ -438,12 +439,20 @@ def scenario_report(
     ``start_s`` (seconds after midnight, Phase 15.8) the timeline carries
     estimated clock times."""
     a = result.assumptions
+    spec = SCENARIO_METHODS[result.method]
+    # Methods with their own published speeds (ADR-046) report no DIN speeds.
+    speeds = spec.uses_din_speeds
     clocks = None if start_s is None else clock_times(result, start_s)
     return {
         "format_version": REPORT_FORMAT_VERSION,
         "track": ref,
         "provenance": "estimated",
-        "method": {"name": result.method, "version": result.method_version},
+        "method": {
+            "name": result.method,
+            "version": result.method_version,
+            "label": spec.label,
+            "description": spec.description,
+        },
         "analysis": {
             "algorithm_version": result.algorithm_version,
             "params_hash": result.params_hash,
@@ -451,9 +460,9 @@ def scenario_report(
         "assumptions": {
             "source": str(a.source),
             "label": a.label,
-            "horizontal_speed_m_h": a.horizontal_speed_m_h,
-            "ascent_rate_m_h": a.ascent_rate_m_h,
-            "descent_rate_m_h": a.descent_rate_m_h,
+            "horizontal_speed_m_h": a.horizontal_speed_m_h if speeds else None,
+            "ascent_rate_m_h": a.ascent_rate_m_h if speeds else None,
+            "descent_rate_m_h": a.descent_rate_m_h if speeds else None,
             "break_s": a.break_s,
             "delay_s": a.delay_s,
         },
@@ -877,10 +886,59 @@ def baseline_report(view: BaselineView) -> dict[str, Any]:
             ],
         },
         "context_factors": _context_report(view.context),
+        "duration_methods": _methods_report(view, validation),
         "activities": [activity(r) for r in f.samples],
         "excluded": [
             {"track_id": e.track_id, "name": e.name, "reason": e.reason}
             for e in view.excluded
+        ],
+    }
+
+
+METHODS_NOTE = msg(
+    "Each published method's moving time against your recorded moving time, "
+    "on the activities of the personal fit. With a personal factor, each method "
+    "was validated by leaving one route out at a time. The errors describe "
+    "these hikes only."
+)
+
+
+def _methods_report(
+    view: BaselineView, validation: Callable[[Validation | None], Any]
+) -> dict[str, Any] | None:
+    c = view.methods
+    if c is None:
+        return None
+    return {
+        "status": str(c.status),
+        "min_routes": c.min_groups,
+        "n_activities": c.n_activities,
+        "n_routes": c.n_groups,
+        "tie_error": view.baseline_params.method_tie_error,
+        "note": METHODS_NOTE,
+        "methods": [
+            {
+                "method": m.method,
+                "label": m.label,
+                "published": {
+                    "provenance": "observed",
+                    "median_error": round(m.published_median_error, 4),
+                    "median_abs_error": round(m.published_median_abs_error, 4),
+                },
+                "with_factor": None
+                if m.multiplier is None or m.validation is None
+                else {
+                    "provenance": "fitted",
+                    "speed_multiplier": round(m.multiplier, 3),
+                    "validation": validation(m.validation),
+                },
+            }
+            for m in c.methods
+        ],
+        "lowest": list(c.lowest),
+        "left_out": [
+            {"track_id": e.track_id, "name": e.name, "reason": e.reason}
+            for e in view.methods_left_out
         ],
     }
 
@@ -2027,6 +2085,7 @@ DATA_EXPORT_NOTE = (
     "standard speeds divided by the recorded moving time: above 1 is faster "
     "than the standard hiker. elapsed_time_s is moving + stopped + "
     "recording_gap_s. values_missing_reason says why a row has no values. "
+    "tracks_de.csv has the same rows with semicolons and decimal commas. "
     "trips.csv has one row per trip day, with track ids. Calculated from the "
     "stored files; no coordinates or places are exported (the original files "
     "are in alpha backup)."
@@ -2075,14 +2134,25 @@ def _export_row(t: ExportedTrack) -> dict[str, Any]:
     return {c: row.get(c) for c in DATA_EXPORT_COLUMNS}
 
 
-def data_export_csv(export: DataExport) -> str:
-    """``tracks.csv``: comma-separated, a dot as decimal mark, one header row."""
+def _cell(value: Any, decimal: str) -> Any:
+    if value is None:
+        return ""
+    if isinstance(value, float) and decimal != ".":
+        return repr(value).replace(".", decimal)
+    return value
+
+
+def data_export_csv(export: DataExport, *, german: bool = False) -> str:
+    """``tracks.csv``: comma-separated, a dot as decimal mark, one header row.
+    ``german`` gives ``tracks_de.csv`` for spreadsheets set to German:
+    semicolon-separated, a comma as decimal mark, the same columns and values."""
+    delimiter, decimal = (";", ",") if german else (",", ".")
     buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
+    writer = csv.writer(buffer, delimiter=delimiter, lineterminator="\n")
     writer.writerow(DATA_EXPORT_COLUMNS)
     for t in export.tracks:
         row = _export_row(t)
-        writer.writerow("" if row[c] is None else row[c] for c in DATA_EXPORT_COLUMNS)
+        writer.writerow(_cell(row[c], decimal) for c in DATA_EXPORT_COLUMNS)
     return buffer.getvalue()
 
 
@@ -2130,6 +2200,8 @@ def data_export_manifest(
         ],
         "files": {
             "tracks.csv": "one row per track (columns: see columns)",
+            "tracks_de.csv": "tracks.csv for spreadsheets set to German: "
+            "semicolons between values, a comma as decimal mark",
             "trips.csv": "one row per trip day (columns: see trip_columns)",
             "reports/track_<id>.json": "the stored track report (alpha show "
             "--json); none for a track without values",
@@ -2148,6 +2220,7 @@ def data_export_files(export: DataExport, created_at_utc: datetime) -> dict[str,
             "utf-8"
         ),
         "tracks.csv": data_export_csv(export).encode("utf-8-sig"),
+        "tracks_de.csv": data_export_csv(export, german=True).encode("utf-8-sig"),
         "trips.csv": trips_export_csv(export).encode("utf-8-sig"),
     }
     for t in export.tracks:

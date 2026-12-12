@@ -15,7 +15,12 @@ from alpha.application.tracks import (
     analysis_for,
 )
 from alpha.domain.analysis import AnalysisParams
-from alpha.domain.scenarios import DinAssumptions
+from alpha.domain.scenarios import (
+    DinAssumptions,
+    ScenarioInputError,
+    ScenarioInputs,
+    method_inputs,
+)
 from alpha.domain.text import msg
 from alpha.domain.track import Condition, TrackKind
 from alpha.modelling import (
@@ -26,18 +31,22 @@ from alpha.modelling import (
     ContextSample,
     EffortGroup,
     Extrapolation,
+    MethodComparison,
+    MethodSample,
     MultiplierFit,
     PaceVsModel,
     SplitFit,
     TrendCheck,
+    compare_methods,
     effort_groups,
     fit_context_factors,
     fit_speed_multiplier,
     fit_split_speeds,
+    method_reference_times,
     pace_vs_models,
     trend_checks,
 )
-from alpha.modelling.baseline import t975
+from alpha.modelling.baseline import sample_from_summary, t975
 from alpha.persistence import Repository, TrackRecord
 
 
@@ -67,6 +76,10 @@ class BaselineView:
     # Context factors from the user's notes on the fitted activities
     # (Phase 12.4, ADR-030); descriptive, not used in scenarios.
     context: ContextFit | None = None
+    # The published duration methods on the fitted activities (Phase 19.3),
+    # and the fitted activities a method could not run on.
+    methods: MethodComparison | None = None
+    methods_left_out: tuple[ExcludedActivity, ...] = ()
 
     @property
     def synthetic_data(self) -> bool:
@@ -88,11 +101,13 @@ def personal_baseline(
     synthetic: set[int] = set()
     other_effort: list[ActivitySample] = []
     excluded: list[ExcludedActivity] = []
+    method_samples: list[MethodSample] = []
+    methods_left_out: list[ExcludedActivity] = []
     with ws.db.transaction() as repo:
         for record in repo.list_tracks():
             if record.kind is not TrackKind.ACTIVITY:
                 continue  # planned routes and unknowns are not observations
-            outcome = _sample(repo, record, p, bp)
+            outcome, inputs = _sample(repo, record, p, bp)
             if isinstance(outcome, str):
                 excluded.append(ExcludedActivity(record.id, record.name, outcome))
             elif outcome.effort not in bp.efforts:
@@ -112,6 +127,18 @@ def personal_baseline(
                 )
             else:
                 samples.append(outcome)
+                # A usable sample has ascent and descent, so inputs exist.
+                try:
+                    assert inputs is not None
+                    method_samples.append(
+                        MethodSample(
+                            outcome, method_reference_times(inputs, bp.reference)
+                        )
+                    )
+                except ScenarioInputError as exc:
+                    methods_left_out.append(
+                        ExcludedActivity(record.id, record.name, str(exc))
+                    )
                 notes[record.id] = record_notes(record)
                 if record.activity_type == SYNTHETIC_ACTIVITY_TYPE:
                     synthetic.add(record.id)
@@ -132,6 +159,8 @@ def personal_baseline(
             context_params or ContextParams(),
             bp,
         ),
+        compare_methods(method_samples, bp),
+        tuple(methods_left_out),
     )
 
 
@@ -156,42 +185,35 @@ def record_notes(record: TrackRecord) -> frozenset[str]:
 
 def _sample(
     repo: Repository, record: TrackRecord, p: AnalysisParams, bp: BaselineParams
-) -> ActivitySample | str:
-    """The activity's sample, or why it cannot be used."""
+) -> tuple[ActivitySample | str, ScenarioInputs | None]:
+    """The activity's sample, or why it cannot be used, and the inputs the
+    duration methods run on (with the profile bins where complete)."""
     if record.activity_type not in bp.activity_types:
         return msg(
             "activity type {activity_type} (used: {items})",
             activity_type=f"{record.activity_type or 'unknown'}",
             items=f"{', '.join(bp.activity_types)}",
-        )
+        ), None
     try:
-        summary = analysis_for(repo, record.id, p)[1].summary
+        analysis = analysis_for(repo, record.id, p)[1]
     except DemProfileMissingError as exc:
         return msg(
             "no {dataset_id} elevation stored (alpha enrich)",
             dataset_id=exc.dataset_id,
-        )
-    if summary.moving_time_s is None:
-        return "no timestamps, so no moving time"
-    if summary.moving_time_s < bp.min_moving_s:
-        return msg(
-            "moving time {moving_time_s} min < {min_moving_s} min",
-            moving_time_s=f"{summary.moving_time_s / 60:.0f}",
-            min_moving_s=f"{bp.min_moving_s / 60:.0f}",
-        )
-    if summary.ascent_m is None or summary.descent_m is None:
-        return "ascent unknown (incomplete elevation)"
-    return ActivitySample(
+        ), None
+    try:
+        inputs: ScenarioInputs | None = method_inputs(analysis)
+    except ScenarioInputError:
+        inputs = None  # no ascent or descent: the sample says why
+    return sample_from_summary(
+        analysis.summary,
         track_id=record.id,
         group=record.planned_track_id or record.id,
         name=record.name,
         started_at_utc=record.started_at_utc,
-        distance_m=summary.distance_m,
-        ascent_m=summary.ascent_m,
-        descent_m=summary.descent_m,
-        moving_time_s=summary.moving_time_s,
         effort=record.effort,
-    )
+        params=bp,
+    ), inputs
 
 
 # --- personal assumptions for scenarios (Phase 7, step 4; ADR-019) -------------------

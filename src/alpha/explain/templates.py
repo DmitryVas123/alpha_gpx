@@ -723,7 +723,7 @@ def baseline(report: dict[str, Any]) -> Draft:
             _say(
                 msg(
                     "Model 1 gives you a speed factor of {k} against the DIN "
-                    "standard hiker (x1.00 is the DIN average). A single new hike "
+                    "standard hiker (\u00d71.00 is the DIN average). A single new hike "
                     "may land anywhere between {klo} and {khi}; with one route left "
                     "out, the predicted moving time was typically off by {e1}.",
                     k=f.show(k),

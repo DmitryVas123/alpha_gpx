@@ -17,12 +17,14 @@ Below ``min_groups`` nothing is fitted: the status says "not enough data".
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
 import numpy as np
 
+from alpha.domain.analysis import TrackSummary
 from alpha.domain.scenarios import (
     DIN_33466_STANDARD,
     AssumptionSource,
@@ -81,6 +83,9 @@ class BaselineParams:
     """Provisional gates and filters (ADR-016)."""
 
     min_groups: int = 5  # distinct routes before anything is fitted
+    # Method comparison (Phase 19.3): validated errors this close to the
+    # lowest count as equally low; no method is singled out among them.
+    method_tie_error: float = 0.01
     min_moving_s: float = 1800.0  # shorter activities are too noisy
     activity_types: tuple[str, ...] = ("hiking", "walking")
     reference: DinAssumptions = DIN_33466_STANDARD  # speeds that k scales
@@ -116,6 +121,8 @@ class BaselineParams:
             )
         if self.split_min_ratio_range < 1:
             raise ValueError("split_min_ratio_range must be >= 1")
+        if self.method_tie_error < 0:
+            raise ValueError("method_tie_error must be >= 0")
         if self.min_moving_s < 0:
             raise ValueError("min_moving_s must be >= 0")
         if self.trend_z <= 0 or self.extrapolation_length_factor < 1:
@@ -161,11 +168,69 @@ class MultiplierFit:
     assumptions: DinAssumptions | None = None  # reference speeds x k, fitted
 
 
+def sample_from_summary(
+    summary: TrackSummary,
+    *,
+    track_id: int,
+    group: int,
+    name: str | None = None,
+    started_at_utc: datetime | None = None,
+    effort: Effort | None = None,
+    params: BaselineParams | None = None,
+) -> ActivitySample | str:
+    """An activity's sample for a fit, or why it cannot be one.
+
+    ``group`` is the route: activities of the same route share it, so the
+    fit and its validation treat them as one (ADR-016).
+    """
+    p = params or BaselineParams()
+    if summary.moving_time_s is None:
+        return "no timestamps, so no moving time"
+    if summary.moving_time_s < p.min_moving_s:
+        return msg(
+            "moving time {moving_time_s} min < {min_moving_s} min",
+            moving_time_s=f"{summary.moving_time_s / 60:.0f}",
+            min_moving_s=f"{p.min_moving_s / 60:.0f}",
+        )
+    if summary.ascent_m is None or summary.descent_m is None:
+        return "ascent unknown (incomplete elevation)"
+    return ActivitySample(
+        track_id=track_id,
+        group=group,
+        name=name,
+        started_at_utc=started_at_utc,
+        distance_m=summary.distance_m,
+        ascent_m=summary.ascent_m,
+        descent_m=summary.descent_m,
+        moving_time_s=summary.moving_time_s,
+        effort=effort,
+    )
+
+
 def _group_means(log_k: np.ndarray, groups: list[int]) -> dict[int, float]:
     by_group: dict[int, list[float]] = {}
     for value, g in zip(log_k.tolist(), groups, strict=True):
         by_group.setdefault(g, []).append(value)
     return {g: float(np.mean(v)) for g, v in by_group.items()}
+
+
+def loro_predictions(
+    samples: Sequence[ActivitySample], reference_moving: Sequence[float]
+) -> tuple[float, ...]:
+    """Leave one route group out: each activity's moving time predicted from
+    its reference time and the multiplier fitted on the *other* route groups
+    (geometric mean of the per-route ``k``). Needs at least two groups."""
+    implied = np.array(
+        [r / s.moving_time_s for r, s in zip(reference_moving, samples, strict=True)]
+    )
+    means = _group_means(np.log(implied), [s.group for s in samples])
+    if len(means) < 2:
+        raise ValueError("leave-one-route-out needs at least two route groups")
+    out: list[float] = []
+    for s, r in zip(samples, reference_moving, strict=True):
+        others = [m for g, m in means.items() if g != s.group]
+        out.append(r / math.exp(float(np.mean(others))))
+    return tuple(out)
 
 
 def fit_speed_multiplier(
@@ -217,12 +282,7 @@ def fit_speed_multiplier(
     half_single = t * sd * math.sqrt(1 + 1 / n_groups)
     k = math.exp(mean_log)
 
-    # Leave one route group out: fit on the others, predict the held-out ones.
-    predicted: list[float | None] = []
-    for s, r in zip(samples, reference_moving, strict=True):
-        others = [m for g, m in means.items() if g != s.group]
-        predicted.append(r / math.exp(float(np.mean(others))))
-    fitted = results(predicted)
+    fitted = results(list(loro_predictions(samples, reference_moving)))
     errors = np.array([abs(x.error_ratio) for x in fitted if x.error_ratio is not None])
 
     ref = p.reference

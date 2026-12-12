@@ -183,7 +183,7 @@ function speedChart(r) {
   for (let v = Math.ceil(y0 / step) * step; v <= y1 + 1e-9; v += step) {
     svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": "0.5" }));
     const label = svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" });
-    label.textContent = "x" + num(v, 2); svg.append(label);
+    label.textContent = "×" + num(v, 2); svg.append(label);
   }
   const months = monthStarts(t0, t1);
   const every = Math.max(1, Math.ceil(months.length / 8));
@@ -206,7 +206,7 @@ function speedChart(r) {
   svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(1), y2: y(1), stroke: "var(--muted)", "stroke-width": "1",
     "stroke-dasharray": "2 4" }));
   const din = svgEl("text", { x: W - R - 4, y: y(1) - 5, "text-anchor": "end" });
-  din.textContent = t("DIN standard hiker (x1.00)"); svg.append(din);
+  din.textContent = t("DIN standard hiker (×1.00)"); svg.append(din);
 
   // Faint (not highlighted) dots first, so the highlighted ones stay on top.
   const shown = points.filter(matches);
@@ -219,7 +219,7 @@ function speedChart(r) {
     const title = svgEl("title");
     const context = contextText(a);
     title.textContent = `#${a.track_id} ${a.name || t("(unnamed)")}, ${a.started_at_utc.slice(0, 10)}: `
-      + `x${num(a.speed_factor, 2)} (${t(a.effort || "not stated")}${a.in_fit ? ", " + t("in the fit") : ""})`
+      + `×${num(a.speed_factor, 2)} (${t(a.effort || "not stated")}${a.in_fit ? ", " + t("in the fit") : ""})`
       + (context ? ` · ${context}` : "");
     dot.append(title); link.append(dot); svg.append(link);
   }
@@ -257,7 +257,7 @@ function legend(r) {
   items.push(el("span", {}, t("filled = used by the fitted model")));
   const band = fit.single_activity_interval_95;
   const text = fit.speed_multiplier != null && band
-    ? t("Band: your fitted factor x{k} ({effort} efforts, {n} routes); shaded: x{lo}–x{hi}, the 95 % range for one new hike.",
+    ? t("Band: your fitted factor ×{k} ({effort} efforts, {n} routes); shaded: ×{lo}–×{hi}, the 95 % range for one new hike.",
       { k: num(fit.speed_multiplier, 2), effort: t(fit.effort), n: fit.n_routes,
         lo: num(band[0], 2), hi: num(band[1], 2) })
     : t("No band: the personal model is not fitted ({n} routes with {effort} efforts).",
@@ -372,7 +372,7 @@ function sameLine(r) {
         el("td", {}, t(DIRECTION[a.direction])),
         el("td", {}, a.route === a.track_id ? "–" : el("a", { href: `#/track/${a.route}/overview` }, `#${a.route}`)),
         el("td", { class: "num" }, hm(a.moving_time_s)),
-        el("td", { class: "num" }, a.speed_factor == null ? "–" : "x" + num(a.speed_factor, 2)))))))));
+        el("td", { class: "num" }, a.speed_factor == null ? "–" : "×" + num(a.speed_factor, 2)))))))));
 }
 
 // A same-line group is named after its first walk; a plan by its name.
@@ -403,6 +403,6 @@ function repeated(r) {
         el("td", {}, el("a", { href: `#/track/${a.track_id}/overview` }, `#${a.track_id} ${a.name || t("(unnamed)")}`)),
         el("td", {}, a.started_at_utc ? a.started_at_utc.slice(0, 10) : t("undated")),
         el("td", { class: "num" }, hm(a.moving_time_s)),
-        el("td", { class: "num" }, a.speed_factor == null ? "–" : "x" + num(a.speed_factor, 2)),
+        el("td", { class: "num" }, a.speed_factor == null ? "–" : "×" + num(a.speed_factor, 2)),
         el("td", { class: "muted" }, contextText(byId.get(a.track_id) || {}) || "–"))))))));
 }

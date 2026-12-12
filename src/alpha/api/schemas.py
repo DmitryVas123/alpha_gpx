@@ -403,14 +403,17 @@ class PlanAgainstActivity(Strict):
 class Method(Strict):
     name: str
     version: str
+    label: str
+    description: str
 
 
 class Assumptions(Strict):
     source: Literal["user", "preset", "fitted"]
     label: str | None
-    horizontal_speed_m_h: float
-    ascent_rate_m_h: float
-    descent_rate_m_h: float
+    # None for a method with its own published speeds (ADR-046)
+    horizontal_speed_m_h: float | None
+    ascent_rate_m_h: float | None
+    descent_rate_m_h: float | None
     break_s: float
     delay_s: float
 
@@ -780,6 +783,37 @@ class BaselineRequirements(Strict):
     activity_types: list[str]
 
 
+class MethodPublished(Strict):
+    provenance: Literal["observed"]
+    median_error: float = Field(description="method / recorded moving time - 1")
+    median_abs_error: float
+
+
+class MethodWithFactor(Strict):
+    provenance: Literal["fitted"]
+    speed_multiplier: float
+    validation: BaselineValidation
+
+
+class MethodErrorItem(Strict):
+    method: str
+    label: str
+    published: MethodPublished
+    with_factor: MethodWithFactor | None
+
+
+class DurationMethods(Strict):
+    status: Literal["fitted", "not enough data"]
+    min_routes: int
+    n_activities: int
+    n_routes: int
+    tie_error: float
+    note: str
+    methods: list[MethodErrorItem]
+    lowest: list[str]
+    left_out: list[BaselineExcluded]
+
+
 class Baseline(Strict):
     format_version: str
     method: Literal["din33466"]
@@ -795,6 +829,7 @@ class Baseline(Strict):
     diagnostics: "BaselineDiagnostics"
     effort: BaselineEffort
     context_factors: "ContextFactors | None"
+    duration_methods: DurationMethods | None
     activities: list[BaselineActivity]
     excluded: list[BaselineExcluded]
 

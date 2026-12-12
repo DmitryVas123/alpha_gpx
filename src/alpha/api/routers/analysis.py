@@ -57,7 +57,7 @@ def _start(text: str | None) -> float | None:
     "/tracks/{track_id}/scenarios",
     response_model=schemas.Scenarios,
     responses=ERROR_RESPONSES,
-    summary="Estimated duration range (DIN 33466) next to observed times",
+    summary="Estimated duration range (DIN 33466 or another method), observed times",
 )
 def scenarios(
     track_id: int,
@@ -93,11 +93,23 @@ def scenarios(
             "default today when a start time is given",
         ),
     ] = None,
+    method: Annotated[
+        Literal["din33466", "naismith_langmuir", "tobler", "swiss"],
+        Query(
+            description="duration method (ADR-046); only DIN 33466 takes "
+            "speeds or personal assumptions"
+        ),
+    ] = "din33466",
 ) -> dict[str, Any]:
     personal = assumptions_source == "personal"
     speeds = (horizontal_speed_km_h, ascent_rate_m_h, descent_rate_m_h)
     if personal and any(v is not None for v in speeds):
         raise invalid_params("personal assumptions use fitted speeds; omit the speeds")
+    if method != "din33466" and (personal or any(v is not None for v in speeds)):
+        raise invalid_params(
+            "this method uses its own published speeds; set speeds or personal "
+            "assumptions only with DIN 33466"
+        )
     if speed_multiplier and any(k <= 0 for k in speed_multiplier):
         raise invalid_params("speed_multiplier values must be > 0")
     if break_min < 0 or delay_min < 0:
@@ -131,6 +143,7 @@ def scenarios(
         delay_s=delay_min * 60,
         start_s=_start(start),
         day=date_,
+        method=method,
     )
 
 

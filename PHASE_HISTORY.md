@@ -1103,3 +1103,30 @@ tiles; 0.4.0 tagged.
 
 Not planned: German CLI output; a fitted weight factor; hillshade from
 downloaded tiles; FIT courses as plans (no course file to test with).
+
+### Phase 19 --- Ready for a dataset project: duration methods and a library interface (done, 2026-12-12)
+
+Goal: ALPHA can be benchmarked on hikes that are not the owner's. The
+owner has no new recorded activities, so the next evidence comes from
+public GPX collections, synthetic hikes, and benchmarks. That work lives
+in a **separate repository** (the dataset project), which uses ALPHA as
+a library; other people's hikes never enter ALPHA's repository, its
+database, or the owner's personal fit. This phase gives ALPHA what the
+dataset project needs, and is useful on its own.
+
+-   **19.1 Library interface: done (2026-12-12; CHANGELOG, ADR-045).**
+-   **19.2 More duration methods: done (2026-12-12; CHANGELOG, ADR-046).**
+    The Swiss hiking trails rule of thumb replaced "Munter", for which no
+    primary source was found.
+-   **19.3 Which method fits your hikes: done (2026-12-12; CHANGELOG,
+    ADR-046).**
+-   **19.4 Small items from the reviews: done (2026-12-12; CHANGELOG).**
+-   **19.5 Release 0.5.0: done (2026-12-12; CHANGELOG).** Clean install
+    and tests; a 0.4.0 database used unchanged (schema 9).
+
+Exit criteria: `alpha.library` documented and pinned by a test; three
+more methods with hand-checked tests and their sources in ADR-046;
+per-method errors shown with route counts; 0.5.0 tagged.
+
+Not in this phase (they belong to the dataset project): downloading or
+storing other people's hikes; the Garmin FIT SDK; benchmark reports.

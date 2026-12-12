@@ -2,6 +2,8 @@ import io
 import json
 from pathlib import Path
 
+import pytest
+
 from alpha.cli import (
     EXIT_BAD_PARAMS,
     EXIT_INVALID,
@@ -86,7 +88,7 @@ def test_analyse_json() -> None:
     assert code == EXIT_OK
     data = json.loads(text)
     (track,) = data["tracks"]
-    assert data["format_version"] == "44"
+    assert data["format_version"] == "47"
     assert track["source"] == {"element": "trk", "index": 0}
     assert track["summary"]["distance_m"]["unit"] == "m"
     assert track["analysis"]["params"]["profile_bin_m"] == 50.0
@@ -234,6 +236,24 @@ def test_scenarios_text_and_json(tmp_path: Path) -> None:
     assert data["assumptions"]["horizontal_speed_m_h"] == 5000.0
     assert data["observed"][0]["provenance"] == "observed"
     assert [s["label"] for s in data["scenarios"]] == ["faster", "baseline", "slower"]
+
+
+def test_scenarios_with_another_method(tmp_path: Path) -> None:
+    """Phase 19.2 (ADR-046)."""
+    run_in(tmp_path, "import", str(FIXTURES / "route_only.gpx"))
+    code, text = run_in(tmp_path, "scenarios", "1", "--method", "swiss")
+    assert code == EXIT_OK
+    assert "method swiss v1 (Schweizer Wanderwege rule of thumb" in text
+    assert "preset: Swiss hiking trails rule of thumb" in text
+    assert "the method's own published speeds" in text
+    code, text = run_in(tmp_path, "scenarios", "1", "--method", "tobler", "--json")
+    assert json.loads(text)["method"]["label"] == "Tobler"
+    code, text = run_in(
+        tmp_path, "scenarios", "1", "--method", "tobler", "--ascent-rate-m-h", "400"
+    )
+    assert code == EXIT_BAD_PARAMS and "own published speeds" in text
+    with pytest.raises(SystemExit):  # argparse: not one of the choices
+        run_in(tmp_path, "scenarios", "1", "--method", "naismith")
 
 
 def test_scenarios_rejects_bad_input(tmp_path: Path) -> None:

@@ -104,6 +104,7 @@ from alpha.domain.progress import ProgressParams
 from alpha.domain.scenarios import (
     DEFAULT_SPEED_MULTIPLIERS,
     DIN_33466_STANDARD,
+    SCENARIO_METHODS,
     DinAssumptions,
     ScenarioInputError,
     din_assumptions,
@@ -341,6 +342,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     sub.add_argument("--break-min", type=float, default=0.0, help="default 0")
     sub.add_argument("--delay-min", type=float, default=0.0, help="default 0")
+    sub.add_argument(
+        "--method",
+        choices=sorted(SCENARIO_METHODS),
+        default="din33466",
+        help="duration method (ADR-046); only din33466 takes speeds or --personal",
+    )
     sub.add_argument(
         "--start",
         metavar="HH:MM",
@@ -1520,6 +1527,13 @@ def _scenarios(args: argparse.Namespace, out: TextIO) -> int:
     if args.personal and speeds_given:
         print("error: --personal uses fitted speeds; omit the speed options", file=out)
         return EXIT_BAD_PARAMS
+    if args.method != "din33466" and (args.personal or speeds_given):
+        print(
+            f"error: {args.method} uses its own published speeds; set speeds or "
+            "--personal only with din33466",
+            file=out,
+        )
+        return EXIT_BAD_PARAMS
     try:
         params = _params(args)
         assumptions = _assumptions(args)
@@ -1552,6 +1566,7 @@ def _scenarios(args: argparse.Namespace, out: TextIO) -> int:
                     assumptions,
                     multipliers or DEFAULT_SPEED_MULTIPLIERS,
                     params,
+                    method=args.method,
                 )
         except ScenarioInputError as exc:
             print(f"error: track {args.track_id}: {exc}", file=out)

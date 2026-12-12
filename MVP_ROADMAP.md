@@ -40,10 +40,11 @@ has one place: the detailed record of finished phases is in
 | 16 Page fixes, climb performance, FIT import | ✅ | Phone layout (details first, list as a drawer), German labels; the same climb by shape on any activity, every walk up it (`alpha climbs`, Map & profile, Progress); FIT activity files with ALPHA's own reader; UX review of the changed views | 040, 041 |
 | 17 Release 0.3.0, data export, trips, activity sheet | ✅ | Release 0.3.0; `alpha export-data` and the ZIP download (tracks, trip days, reports; no coordinates); trips of several days (`alpha trip`, the Trips view, a trip sheet); the activity sheet; three independent UX reviews | 042 |
 | 18 German page, carried weight, relief, release 0.4.0 | ✅ | ALPHA's own texts and explanations in German on the German page; the weight carried per activity; shaded relief from the stored elevation tiles; UX review; release 0.4.0 | 043, 044 |
+| 19 Library interface, duration methods, release 0.5.0 | ✅ | `alpha.library` for other projects (pinned); Naismith–Langmuir, Tobler and the Swiss rule beside DIN 33466 (`--method`, the Scenarios tab); each method's error on your hikes (`alpha baseline`, Personal speeds); `tracks_de.csv`; one factor sign; release 0.5.0 | 045, 046 |
 
-Release `0.4.0` (CHANGELOG.md) has Phases 0 to 18.
-Versions: algorithm `0.3.0`, report format `44`, database schema `9`.
-The test suite has about 1,850 tests, including architecture rules,
+Release `0.5.0` (CHANGELOG.md) has Phases 0 to 19.
+Versions: algorithm `0.3.0`, report format `47`, database schema `9`.
+The test suite has about 1,910 tests, including architecture rules,
 golden outputs, and the adversarial explanation set.
 
 Reference data: two planned routes and seven recorded activities, all in
@@ -53,7 +54,9 @@ hard; COP30 for all of them and DGM1 for the Bavarian ones
 
 ## Next phase
 
-None planned yet; ideas wait in Project_Backlog.md.
+None planned yet. Unscheduled ideas are in
+[Project_Backlog.md](Project_Backlog.md), among them the dataset project
+that uses ALPHA 0.5.0 as a library.
 
 ## Open items
 
@@ -84,11 +87,6 @@ None planned yet; ideas wait in Project_Backlog.md.
 
 -   **Page, from the UX reviews (Phase 11 to 18.5):**
     -   On a phone, wide tables scroll sideways inside their box.
-    -   Explanation factors read "x1,52" while the page's tables use
-        "×1,48"; the template character is part of the validated English
-        text.
-    -   A German-locale CSV for Excel (semicolon, decimal comma); today
-        the README says how to import `tracks.csv`.
 -   **Repeats by shape (ADR-032, ADR-034, ADR-040):** thresholds and the
     day-to-day range come from synthetic walks; recheck on real repeats.
 -   **FIT files (ADR-041):** checked only on generated files; a real

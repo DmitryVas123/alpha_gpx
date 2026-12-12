@@ -4,7 +4,56 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
-## Unreleased
+## 0.5.0 --- 2026-12-12
+
+Phase 19: ALPHA as a library for other projects, three more published
+duration methods beside DIN 33466, and how each of them fits your
+hikes. Algorithm `0.3.0` (unchanged), report format `47` (from `44`:
+`method.label` and `method.description` in scenario reports, the
+baseline report's `duration_methods`, `tracks_de.csv` in the export; see
+DATA_MODEL.md), database schema `9` (unchanged: a 0.4.0 database is used
+as it is, without an upgrade). Rehearsed on a 0.4.0 database with notes,
+a carried weight, a plan link, a way back, and a trip: every stored row
+is unchanged. `alpha.library` is the interface for other projects; its
+names and parameters are pinned (ADR-045).
+
+-   **Release (19.5):** version `0.5.0`.
+-   **Small items from the reviews (19.4):** the data export also writes
+    `tracks_de.csv`, the same rows with semicolons and decimal commas for
+    Excel with German settings. Explanations and the page write every
+    factor with the multiplication sign (`×1.52`), as the tables do; the
+    CLI tables keep `x`. Report format `47` (the manifest lists the new
+    file). Goldens: `format_version` only.
+
+-   **Which method fits your hikes (19.3, ADR-046):** `alpha baseline`
+    and Personal speeds show, for the activities of the personal fit,
+    each duration method's error as published and with a personal factor
+    validated by leaving one route out. Below 5 routes nothing is
+    validated and no method is named; within 1 point, methods count as
+    equal. `alpha.library` gains `compare_methods`,
+    `method_reference_times`, `method_inputs`, `MethodSample`,
+    `MethodComparison` and `ScenarioInputs`. Report format `46`
+    (`duration_methods` in the baseline report). Goldens:
+    `format_version` only.
+
+-   **More duration methods (19.2, ADR-046):** Naismith's rule with
+    Langmuir's descent corrections and Tobler's hiking function (both
+    along the 50 m profile), and the Swiss hiking trails rule of thumb,
+    beside DIN 33466: `alpha scenarios --method`, `?method=` on
+    `/tracks/{id}/scenarios`, and a "Method" choice on the Scenarios tab.
+    They use their own published speeds; typed or personal speeds are
+    refused for them. The timeline, height bands, and observed speed
+    factors follow the chosen method; DIN stays the default. Report format
+    `45` (`method.label`, `method.description`; speeds `null` for the
+    other methods). Goldens: `format_version` only.
+
+-   **ALPHA as a library (19.1, ADR-045):** `alpha.library` re-exports
+    what another project may call without a database: `read_file` (GPX
+    or FIT bytes), `analyse`, `run_scenarios` and the method registry,
+    `sample_from_summary`, `fit_speed_multiplier`, `fit_split_speeds`,
+    and `route_groups`. A test pins the names and parameters. The fit
+    sample checks moved unchanged into `alpha.modelling`. No output
+    changes.
 
 ## 0.4.0 --- 2026-12-12
 
