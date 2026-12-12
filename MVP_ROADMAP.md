@@ -61,13 +61,9 @@ the offline map shows relief. Phases 17 and 18 are released together as
     CHANGELOG).**
 -   **18.2 German explanation templates: done (2026-12-12, ADR-043
     addendum; CHANGELOG).**
--   **18.3 Backpack weight.** A note per activity: carried weight in kg,
-    your value, never guessed or defaulted. Database schema 9 (one
-    nullable column, backup first). Shown and editable with the other
-    notes, on the activity sheet and the overview, in `tracks.csv`, and
-    as a filter on Progress (e.g. light / heavy by a threshold you set).
-    No fitted weight factor: that needs enough activities with different
-    weights, as for the context factors (ADR-030).
+-   **18.3 Backpack weight: done (2026-12-12; CHANGELOG).** Stored in a
+    new table `track_loads` rather than a column, so the upgrade stays
+    additive (ADR-002).
 -   **18.4 Map hillshade (ADR-044).** Relief on the offline map from the
     DEM tiles already stored (COP30, DGM1), with no download. Plan: a local
     endpoint serves terrain-RGB tiles that `alpha.dem` builds from the

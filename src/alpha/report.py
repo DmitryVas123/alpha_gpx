@@ -85,7 +85,7 @@ from alpha.weather import SOURCE_URL as WEATHER_SOURCE_URL
 # 9: track records gained "effort"; baseline report gained "effort"
 # 10: scenario report gained "personal" (fitted assumptions, ADR-019)
 # 11: explanation report (ADR-020)
-REPORT_FORMAT_VERSION = "43"
+REPORT_FORMAT_VERSION = "44"
 
 
 def elevation_series_report(dem: DemProfileRecord | None) -> dict[str, Any]:
@@ -647,6 +647,7 @@ def record_report(r: TrackRecord) -> dict[str, Any]:
         "effort": None if r.effort is None else str(r.effort),
         "conditions": [str(c) for c in r.conditions],
         "equipment": [str(e) for e in r.equipment],
+        "carried_kg": r.carried_kg,
         "season": None if r.season is None else str(r.season),
         "return_way": None if r.return_way is None else str(r.return_way),
         "return_track_id": r.return_track_id,
@@ -1345,6 +1346,7 @@ def progress_report(view: ProgressView) -> dict[str, Any]:
                 "season": None if a.season is None else str(a.season),
                 "conditions": [str(c) for c in a.conditions],
                 "equipment": [str(e) for e in a.equipment],
+                "carried_kg": a.carried_kg,
             }
             for a in view.points
         ],
@@ -1987,6 +1989,7 @@ DATA_EXPORT_COLUMNS = (
     "effort",
     "conditions",
     "equipment",
+    "carried_kg",
     "planned_track_id",
     "return_way",
     "return_track_id",
@@ -2044,6 +2047,7 @@ def _export_row(t: ExportedTrack) -> dict[str, Any]:
         "effort": None if r.effort is None else str(r.effort),
         "conditions": ";".join(str(c) for c in r.conditions),
         "equipment": ";".join(str(e) for e in r.equipment),
+        "carried_kg": r.carried_kg,
         "planned_track_id": r.planned_track_id,
         "return_way": None if r.return_way is None else str(r.return_way),
         "return_track_id": r.return_track_id,

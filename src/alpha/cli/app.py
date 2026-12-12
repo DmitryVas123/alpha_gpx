@@ -295,6 +295,11 @@ def _parser() -> argparse.ArgumentParser:
         + " (none clears it)",
     )
     sub.add_argument(
+        "--carried-kg",
+        metavar="KG",
+        help="weight you carried, in kg, e.g. 8.5 (none clears it)",
+    )
+    sub.add_argument(
         "--add-conditions",
         metavar="LIST",
         help="add these conditions and keep the others (for several activities)",
@@ -1370,8 +1375,19 @@ def _edit(args: argparse.Namespace, out: TextIO) -> int:
         or args.add_conditions
         or args.add_equipment
         or args.return_way
+        or args.carried_kg
     ):
         print("error: nothing to change; see alpha edit --help", file=out)
+        return EXIT_BAD_PARAMS
+    load = (args.carried_kg or "").strip().lower()
+    clear_carried = load == "none"
+    try:
+        carried_kg = float(load) if load and not clear_carried else None
+    except ValueError:
+        print(
+            f"error: --carried-kg takes a weight in kg or 'none', not {load!r}",
+            file=out,
+        )
         return EXIT_BAD_PARAMS
     way = (args.return_way or "").strip().lower()
     return_track = int(way) if way.isdigit() else None
@@ -1417,6 +1433,8 @@ def _edit(args: argparse.Namespace, out: TextIO) -> int:
                 equipment=equipment,
                 add_conditions=add_conditions,
                 add_equipment=add_equipment,
+                carried_kg=carried_kg,
+                clear_carried_kg=clear_carried,
             ):
                 print(render.record_line(edited), file=out)
             return EXIT_OK
@@ -1444,6 +1462,8 @@ def _edit(args: argparse.Namespace, out: TextIO) -> int:
             ),
             return_track_id=return_track,
             clear_return=way == "none",
+            carried_kg=carried_kg,
+            clear_carried_kg=clear_carried,
         )
         link = (
             f", follows plan #{record.planned_track_id}"

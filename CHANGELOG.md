@@ -6,6 +6,17 @@ with each release.
 
 ## Unreleased
 
+-   **The weight you carried (18.3):** a note per activity in kg, your
+    value only (0 to 100; anything else is refused, never clipped):
+    `alpha edit ID --carried-kg 8.5` (`none` clears; several IDs at once),
+    `PATCH /tracks/{id}` (`carried_kg`, `clear_carried_kg`), and a field
+    beside conditions and equipment on the page. Shown in the track list,
+    on the overview and the activity sheet, in `tracks.csv`, and as a
+    highlight on Progress ("under / … or more" a weight you set, "not
+    noted"). No estimate uses it yet. Database schema `9` (new table
+    `track_loads`, added after a backup); report format `44`. Goldens:
+    `format_version` only.
+
 -   **ALPHA's explanations in German on the German page (18.2, ADR-043
     addendum):** each explanation statement carries the templates it was
     built from (`template`, report format `43`), and the page fills the

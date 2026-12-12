@@ -178,6 +178,9 @@ class TrackRecord(Strict):
     effort: Effort | None = Field(description="set by the user only (ADR-018)")
     conditions: list[Condition] = Field(description="noted by the user (Phase 12)")
     equipment: list[Equipment] = Field(description="noted by the user (Phase 12)")
+    carried_kg: float | None = Field(
+        description="weight carried, in kg, noted by the user (Phase 18.3)"
+    )
     season: Season | None = Field(
         description="meteorological season of the start, by hemisphere (Phase 12)"
     )
@@ -294,6 +297,10 @@ class TrackEdit(Strict):
     equipment: list[Equipment] | None = Field(
         default=None, description="replaces the noted equipment; [] clears it"
     )
+    carried_kg: float | None = Field(
+        default=None, description="weight you carried, in kg (0 to 100; Phase 18.3)"
+    )
+    clear_carried_kg: bool = False
     return_way: ReturnWay | None = Field(
         default=None,
         description="planned routes: 'same' (reversed) or 'plan' with "
@@ -1019,6 +1026,7 @@ class ProgressActivity(Strict):
     season: Season | None
     conditions: list[Condition]
     equipment: list[Equipment]
+    carried_kg: float | None
 
 
 class ProgressMonth(Strict):

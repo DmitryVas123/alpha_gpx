@@ -49,6 +49,7 @@ from alpha.persistence.schema import (
     SourceFileRow,
     TerrainSlopeRow,
     TrackAnnotationRow,
+    TrackLoadRow,
     TrackPointRow,
     TrackRow,
     TrackTagRow,
@@ -128,6 +129,8 @@ class TrackRecord:
     # How a planned route comes back to its start (Phase 15, ADR-035).
     return_way: ReturnWay | None = None
     return_track_id: int | None = None  # with ReturnWay.PLAN
+    # Weight carried, noted by the user (Phase 18.3); None: not noted.
+    carried_kg: float | None = None
 
 
 @dataclass(frozen=True)
@@ -431,10 +434,17 @@ class Repository:
         rows = self.session.execute(self._track_query().order_by(TrackRow.id)).all()
         tags = self._tags()
         returns = self._returns()
+        loads = self._loads()
         southern = self._southern_starts([t.id for t, _, _ in rows])
         return [
             self._track_record(
-                t, s, a, tags.get(t.id, {}), t.id in southern, returns.get(t.id)
+                t,
+                s,
+                a,
+                tags.get(t.id, {}),
+                t.id in southern,
+                returns.get(t.id),
+                loads.get(t.id),
             )
             for t, s, a in rows
         ]
@@ -452,6 +462,7 @@ class Repository:
             self._tags(track_id).get(track_id, {}),
             track_id in self._southern_starts([track_id]),
             self._returns(track_id).get(track_id),
+            self._loads(track_id).get(track_id),
         )
 
     def _returns(
@@ -465,6 +476,13 @@ class Repository:
             r.track_id: (ReturnWay(r.way), r.return_track_id)
             for r in self.session.scalars(query)
         }
+
+    def _loads(self, track_id: int | None = None) -> dict[int, float]:
+        """track id -> carried weight in kg (Phase 18.3)."""
+        query = select(TrackLoadRow)
+        if track_id is not None:
+            query = query.where(TrackLoadRow.track_id == track_id)
+        return {r.track_id: r.carried_kg for r in self.session.scalars(query)}
 
     def plans_returning_via(self, track_ids: Sequence[int]) -> list[int]:
         """Planned routes whose way back is one of these tracks."""
@@ -565,6 +583,8 @@ class Repository:
         return_way: ReturnWay | None = None,
         return_track_id: int | None = None,
         clear_return: bool = False,
+        carried_kg: float | None = None,
+        clear_carried_kg: bool = False,
     ) -> None:
         """``conditions`` / ``equipment``: None keeps them, a sequence (also an
         empty one) replaces them. ``return_way`` sets the way back (with
@@ -584,6 +604,17 @@ class Repository:
                 self.session.add(note)
             note.effort = None if clear_effort else str(effort)
             note.updated_at_utc = _now()
+        if clear_carried_kg:
+            self.session.execute(
+                delete(TrackLoadRow).where(TrackLoadRow.track_id == track_id)
+            )
+        elif carried_kg is not None:
+            load = self.session.get(TrackLoadRow, track_id)
+            if load is None:
+                load = TrackLoadRow(track_id=track_id)
+                self.session.add(load)
+            load.carried_kg = carried_kg
+            load.updated_at_utc = _now()
         if clear_return:
             self.session.execute(
                 delete(PlanReturnRow).where(PlanReturnRow.track_id == track_id)
@@ -899,6 +930,7 @@ class Repository:
         tags: dict[str, set[str]],
         southern: bool,
         way: tuple[ReturnWay, int | None] | None = None,
+        carried_kg: float | None = None,
     ) -> TrackRecord:
         started = _as_utc(row.started_at_utc)
         return TrackRecord(
@@ -930,6 +962,7 @@ class Repository:
             season=None if started is None else season_of(started, southern),
             return_way=None if way is None else way[0],
             return_track_id=None if way is None else way[1],
+            carried_kg=carried_kg,
         )
 
     @staticmethod

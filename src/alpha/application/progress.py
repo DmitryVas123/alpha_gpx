@@ -184,6 +184,7 @@ def progress(
                     season=record.season,
                     conditions=record.conditions,
                     equipment=record.equipment,
+                    carried_kg=record.carried_kg,
                 )
             )
     points.sort(

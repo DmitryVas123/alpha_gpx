@@ -296,6 +296,7 @@ def record_line(r: TrackRecord) -> str:
     effort += f"  [{r.effort} effort]" if r.effort else ""
     noted = [str(c) for c in r.conditions] + [str(e) for e in r.equipment]
     effort += f"  [{', '.join(noted)}]" if noted else ""
+    effort += f"  [carried {r.carried_kg:g} kg]" if r.carried_kg is not None else ""
     return (
         f"#{r.id} {r.kind}{_guess(r.kind_inferred_by)}  "
         f'"{r.name or "(unnamed)"}"  from {r.source_filename}{effort}'

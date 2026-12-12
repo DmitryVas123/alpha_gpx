@@ -123,6 +123,11 @@ class ReturnWay(StrEnum):
     PLAN = "plan"  # another planned route the user chose
 
 
+# Carried weight (Phase 18.3): the user's own value, in kg. A value outside
+# this range is refused as a typing error, never clipped.
+MAX_CARRIED_KG = 100.0
+
+
 class Effort(StrEnum):
     """How hard the user says an activity was. Only ever set by the user; ALPHA
     never infers it (ADR-018)."""

@@ -5,7 +5,9 @@
 
 import { loadTracks, patchTrack, state } from "./api.js";
 import { button, el, hm, km, metres, svgEl } from "./dom.js";
-import { CONDITIONS, EQUIPMENT, conditionLabel, contextPicker, equipmentLabel, seasonLabel } from "./context.js";
+import {
+  CONDITIONS, EQUIPMENT, carriedLabel, conditionLabel, contextPicker, equipmentLabel, noteCount, seasonLabel,
+} from "./context.js";
 import { t } from "./i18n.js";
 
 // Kept while the page is open. kind: "" | a kind | "unnoted" (activities
@@ -88,7 +90,8 @@ function summaryLine(r, s) {
   const kind = r.kind.value === "activity" && !guessed ? null : t(r.kind.value) + guessed;
   return [
     date, r.season ? seasonLabel(r.season) : null, kind, r.effort ? t(r.effort) : null,
-    [...(r.conditions || []).map(conditionLabel), ...(r.equipment || []).map(equipmentLabel)].join(", ") || null,
+    [...(r.conditions || []).map(conditionLabel), ...(r.equipment || []).map(equipmentLabel),
+      ...(r.carried_kg != null ? [carriedLabel(r.carried_kg)] : [])].join(", ") || null,
     km(s.distance_m.value), s.ascent_m.value == null ? null : "↑ " + metres(s.ascent_m.value),
     s.moving_time_s.value == null ? null : hm(s.moving_time_s.value),
   ].filter(Boolean).join(" · ");
@@ -281,8 +284,7 @@ function editItem(i, onChanged, onSelect) {
     el("div", { class: "row" }, ...controls, note),
     // Folded, so the list stays short while ticking rows (UX review 2, F9).
     r.kind.value === "activity" ? el("details", { class: "row-notes" },
-      el("summary", {}, t("Notes") + ((r.conditions || []).length + (r.equipment || []).length
-        ? ` (${(r.conditions || []).length + (r.equipment || []).length})` : "")),
+      el("summary", {}, t("Notes") + (noteCount(r) ? ` (${noteCount(r)})` : "")),
       contextPicker(r, saveContext, { compact: true })) : null));
   return row;
 }

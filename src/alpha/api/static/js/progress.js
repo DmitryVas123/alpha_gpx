@@ -17,7 +17,8 @@ const BEST_LABELS = {
 };
 // Kept while the page is open. colour: effort | season; only: "" or "season:winter",
 // "conditions:wet", "equipment:poles" (Phase 12.2).
-const view = { effort: "normal", volume: "distance", colour: "effort", only: "" };
+// load: the carried weight (kg) that splits light from heavy (Phase 18.3).
+const view = { effort: "normal", volume: "distance", colour: "effort", only: "", load: 10 };
 
 export async function renderProgress(container) {
   const page = el("div", { class: "page" });
@@ -105,11 +106,19 @@ function speedSection(r) {
   colour.value = view.colour;
   const group = (title, field, options) => el("optgroup", { label: t(title) },
     ...options.map(([value, label]) => el("option", { value: `${field}:${value}` }, t(label))));
+  const loads = el("optgroup", { label: t("Carried weight") });
+  const loadOptions = () => loads.replaceChildren(
+    el("option", { value: "load:light" }, t("under {kg} kg", { kg: num(view.load, 1, 0) })),
+    el("option", { value: "load:heavy" }, t("{kg} kg or more", { kg: num(view.load, 1, 0) })),
+    el("option", { value: "load:none" }, t("weight not noted")));
+  loadOptions();
   const only = el("select", { "aria-label": t("Highlight") },
     el("option", { value: "" }, t("all activities")),
     group("Season", "season", SEASONS), group("Conditions", "conditions", CONDITIONS),
-    group("Equipment", "equipment", EQUIPMENT));
+    group("Equipment", "equipment", EQUIPMENT), loads);
   only.value = view.only;
+  const threshold = el("input", { type: "number", min: "0", max: "100", step: "0.5", inputmode: "decimal",
+    class: "kg-input", value: String(view.load), "aria-label": t("Light below, in kg") });
   const chart = el("div", {});
   const draw = () => {
     view.colour = colour.value; view.only = only.value;
@@ -117,14 +126,28 @@ function speedSection(r) {
   };
   colour.addEventListener("change", draw);
   only.addEventListener("change", draw);
+  threshold.addEventListener("change", () => {
+    const kg = Number(threshold.value);
+    if (!threshold.value.trim() || !Number.isFinite(kg) || kg < 0) { threshold.value = String(view.load); return; }
+    view.load = kg;
+    loadOptions();
+    only.value = view.only;
+    draw();
+  });
   draw();
   return el("div", {}, el("div", { class: "chart-tools" },
-    el("label", {}, t("Colour by") + " ", colour), el("label", {}, t("Highlight") + " ", only)), chart);
+    el("label", {}, t("Colour by") + " ", colour), el("label", {}, t("Highlight") + " ", only),
+    el("label", { class: "kg" }, t("Light below") + " ", threshold, " kg")), chart);
 }
 
 function matches(a) {
   if (!view.only) return true;
   const [field, value] = view.only.split(":");
+  if (field === "load") {
+    if (value === "none") return a.carried_kg == null;
+    if (a.carried_kg == null) return false;
+    return value === "light" ? a.carried_kg < view.load : a.carried_kg >= view.load;
+  }
   return field === "season" ? a.season === value : (a[field] || []).includes(value);
 }
 

@@ -224,6 +224,8 @@ button.chip[aria-pressed="true"] { background: var(--accent); border-color: var(
 .context-line .season { font-weight: 600; }
 .chart-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 4px 0; }
 .chip-status { font-size: 12px; min-height: 1em; }
+.kg-input { width: 6em; }
+.kg { white-space: nowrap; }
 
 /* first-visit introduction (UX review F3) */
 .intro { display: flex; gap: 12px; align-items: center; margin: 8px 16px 0; padding: 8px 12px;
