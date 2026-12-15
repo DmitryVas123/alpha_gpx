@@ -213,6 +213,7 @@ def _sample(
         started_at_utc=record.started_at_utc,
         effort=record.effort,
         params=bp,
+        warnings=analysis.warnings,
     ), inputs
 
 

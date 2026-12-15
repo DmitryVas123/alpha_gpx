@@ -112,4 +112,6 @@ nav:
       - adr/044-map-relief-from-stored-dem-tiles.md
       - adr/045-alpha-as-a-library.md
       - adr/046-more-duration-methods.md
+      - adr/047-elevation-spikes-in-fits-and-tobler.md
+      - adr/048-a-stretch-of-the-profile.md
   - For AI assistants: ai-assistants.md

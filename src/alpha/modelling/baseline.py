@@ -25,6 +25,7 @@ from enum import StrEnum
 import numpy as np
 
 from alpha.domain.analysis import TrackSummary
+from alpha.domain.quality import QualityWarning, WarningCode
 from alpha.domain.scenarios import (
     DIN_33466_STANDARD,
     AssumptionSource,
@@ -86,6 +87,10 @@ class BaselineParams:
     # Method comparison (Phase 19.3): validated errors this close to the
     # lowest count as equally low; no method is singled out among them.
     method_tie_error: float = 0.01
+    # Activities whose analysis carries one of these warnings are left out of
+    # the fits (ADR-047): elevation spikes inflate ascent and break the
+    # profile methods. The codes are WarningCode values.
+    exclude_warnings: tuple[str, ...] = ("ELEVATION_SPIKE_DETECTED",)
     min_moving_s: float = 1800.0  # shorter activities are too noisy
     activity_types: tuple[str, ...] = ("hiking", "walking")
     reference: DinAssumptions = DIN_33466_STANDARD  # speeds that k scales
@@ -177,13 +182,24 @@ def sample_from_summary(
     started_at_utc: datetime | None = None,
     effort: Effort | None = None,
     params: BaselineParams | None = None,
+    warnings: Sequence[QualityWarning] = (),
 ) -> ActivitySample | str:
     """An activity's sample for a fit, or why it cannot be one.
 
     ``group`` is the route: activities of the same route share it, so the
-    fit and its validation treat them as one (ADR-016).
+    fit and its validation treat them as one (ADR-016). ``warnings`` are the
+    analysis warnings; one in ``params.exclude_warnings`` leaves the activity
+    out (ADR-047).
     """
     p = params or BaselineParams()
+    for w in warnings:
+        if str(w.code) in p.exclude_warnings:
+            if w.code is WarningCode.ELEVATION_SPIKE_DETECTED:
+                return msg(
+                    "elevation spikes ({n} step(s)) in the elevation used",
+                    n=f"{w.count or len(w.point_indices)}",
+                )
+            return msg("analysis warning {code}", code=str(w.code))
     if summary.moving_time_s is None:
         return "no timestamps, so no moving time"
     if summary.moving_time_s < p.min_moving_s:

@@ -1342,6 +1342,53 @@ class Pacing(Strict):
     notes: list[str]
 
 
+# --- a stretch of the profile (Phase 20.2, ADR-048) ------------------------------
+
+
+class StretchRange(Strict):
+    from_m: float
+    to_m: float
+
+
+class StretchWarning(Strict):
+    code: str
+    count: int = Field(description="flagged points, steps, or bins inside")
+
+
+class Stretch(Strict):
+    """A stretch chosen on the profile, widened to whole bins; descriptive."""
+
+    format_version: str
+    track: StoredRef
+    provenance: Literal["calculated"]
+    analysis: AnalysisRef
+    elevation_series: ElevationSeries
+    requested: StretchRange
+    start_distance_m: float
+    end_distance_m: float
+    distance_m: float
+    first_bin: int
+    last_bin: int
+    ele_start_m: float | None
+    ele_end_m: float | None
+    net_change_m: float | None
+    average_gradient_percent: float | None
+    ascent_m: float | None
+    descent_m: float | None
+    min_elevation_m: float | None
+    max_elevation_m: float | None
+    steepest_up_percent: float | None
+    steepest_down_percent: float | None
+    elapsed_s: float | None = Field(description="null for a planned route")
+    moving_s: float | None
+    not_moving_s: float | None
+    speed_m_s: float | None
+    ascent_m_h: float | None
+    descent_m_h: float | None
+    warnings: list[StretchWarning]
+    notes: list[str]
+
+
 # --- walks of the same line (Phase 15.3, ADR-034) ---------------------------------
 
 

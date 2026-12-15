@@ -4,6 +4,28 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
+## Unreleased
+
+-   **Elevation spikes and steep bins (20.1, ADR-047):** an activity
+    whose elevation series has spikes (`ELEVATION_SPIKE_DETECTED`) stays
+    out of the personal fits and the method comparison, listed with the
+    reason; `BaselineParams.exclude_warnings` sets the codes. Tobler
+    (method version 2) refuses profiles with a bin steeper than 100 %
+    instead of giving absurd times. Measured by the dataset project on
+    the HikeAlong log: with the 25 spiked hikes left out, DIN's error with
+    one route left out falls from 15.3 % to 4.4 % and Tobler's from 75.6 %
+    to 4.6 %. `alpha.library.sample_from_summary` gains `warnings=`. The
+    owner's fits are unchanged. Report format and goldens unchanged.
+-   **A stretch of the profile (20.2, ADR-048):** drag across the profile
+    on the Map & profile tab, or type from and to in km, and see that
+    stretch's distance, ascent and descent, start, end, lowest and
+    highest elevation, average and steepest gradient, and for an activity
+    its moving time, speed, and ascent per hour, with the warnings inside
+    it. The stretch is widened to whole 50 m bins, shaded on the profile,
+    and drawn on the map. `alpha stretch ID --from-km --to-km [--json]`,
+    `GET /tracks/{id}/stretch`. Report format `48` (new report). Goldens:
+    `format_version` only.
+
 ## 0.5.0 --- 2026-12-12
 
 Phase 19: ALPHA as a library for other projects, three more published

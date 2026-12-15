@@ -242,7 +242,8 @@ the reference data in §3.
     activities 3 m lowers gain by about 0.5 % (1,384 → 1,377 m); planned
     routes are unaffected.
 -   `min_elevation_m`, `max_elevation_m`: from raw elevation. Elevation
-    spikes are flagged (§8) but not yet excluded.
+    spikes are flagged (§8), not removed; an activity with them stays out
+    of personal fits (§7.3, ADR-047).
 -   If any point lacks elevation, all elevation metrics are `None`, not
     partial sums.
 
@@ -529,7 +530,7 @@ not.
 
 Every JSON output is built in `alpha.report` and is identical from the
 CLI (`--json`) and the API. Each report carries `format_version`
-(currently `"35"`).
+(currently `"48"`).
 
 | Report | CLI | API | Contents |
 |---|---|---|---|
@@ -661,6 +662,7 @@ Format history:
     published method's error on the fitted activities (§7.10a, ADR-046).
 -   47 (Phase 19.4): the data export gains `tracks_de.csv` (§7.19), and
     explanations write a factor with the multiplication sign (`×1.52`).
+-   48 (Phase 20.2): the stretch report (§7.21).
 
 The report itself contains:
 
@@ -789,7 +791,9 @@ own published speeds; typed or fitted speeds are refused for them:
 -   `tobler`: `moving_s` = the sum over profile bins of
     `length / (6000 * exp(-3.5 * |change / length + 0.05|)) * 3600`;
     `horizontal_s = distance_m / (6000 * exp(-0.175)) * 3600` (5.04 km/h);
-    `vertical_s = moving_s - horizontal_s`.
+    `vertical_s = moving_s - horizontal_s`. Version 2 raises
+    `ScenarioInputError` when a bin is steeper than 100 %
+    (`TOBLER_MAX_GRADIENT`, up or down; ADR-047).
 -   `swiss`: `horizontal_s = distance_m / 4000 * 3600`, `vertical_s =
     (ascent_m / 400 + descent_m / 800) * 3600`, `moving_s` their sum.
 
@@ -996,6 +1000,8 @@ class BaselineParams:
     effort: str = "normal"                  # normal | hard | easy | all (§7.5)
     trend_z: float = 1.96                   # trend checks (ADR-024)
     extrapolation_length_factor: float = 1.5  # "much longer" (ADR-024)
+    method_tie_error: float = 0.01          # method comparison (§7.10a)
+    exclude_warnings: tuple[str, ...] = ("ELEVATION_SPIKE_DETECTED",)  # ADR-047
 ```
 
 These are not analysis parameters: they do not change any analysis and
@@ -1018,8 +1024,10 @@ are not part of `params_hash`. The baseline is fitted with the same
 -   Status `not enough data` when `n < min_groups`. Then only the
     per-activity ratios are reported.
 -   Exclusions carry a reason: activity type, no timestamps, moving time
-    < `min_moving_s`, ascent unknown, or the requested DEM series not
-    stored.
+    < `min_moving_s`, ascent unknown, the requested DEM series not
+    stored, or an analysis warning in `exclude_warnings` (elevation
+    spikes in the series used, ADR-047; `sample_from_summary(...,
+    warnings=)`).
 -   JSON: `alpha.report.baseline_report` (`alpha baseline --json`,
     `GET /baseline`), under `models.multiplier`.
 -   **Trend checks** (`modelling.diagnostics.trend_checks`, ADR-024),
@@ -1724,6 +1732,42 @@ def compare_line(reference, others, params) -> LineComparison | None
     `activity_track_id`).
 -   Each day on its own: no tiredness or recovery across days. Never
     coordinates.
+
+### 7.21 A stretch of the profile (Phase 20.2, ADR-048)
+
+``` python
+def stretch(track, analysis, from_m, to_m) -> Stretch   # alpha.domain.stretch
+```
+
+-   The stretch is widened to whole profile bins: every bin with
+    `end_distance_m > from_m` and `start_distance_m < to_m`. `ValueError`
+    unless `0 <= from_m < to_m <= distance` (the last bin's end) and the
+    track has profile bins.
+-   From the bins: `distance_m`, `ele_start_m`, `ele_end_m`,
+    `net_change_m` (sum of `ele_change_m`), `average_gradient_percent` =
+    `net_change_m / distance_m * 100`, `steepest_up_percent` and
+    `steepest_down_percent` (the steepest bin either way; null if none).
+-   From the points: `ascent_m`, `descent_m`, `min_elevation_m`,
+    `max_elevation_m` with the hysteresis of §5.2 (`ascent_threshold_m`),
+    per source segment, on the points within the stretch; a cut inside a
+    source segment adds the elevation interpolated at the cut (the axis
+    of §5.3). Over the whole track they equal the summary's values. Null
+    unless every point has elevation.
+-   Time (activities): `elapsed_s` = sum of the bins' `elapsed_s`,
+    `moving_s` = the bins' moving time as in pacing (§7.15),
+    `not_moving_s`, `speed_m_s` = `distance_m / moving_s`, `ascent_m_h`
+    and `descent_m_h` per moving hour. Null for a planned route.
+-   `warnings`: per analysis warning code, the flagged points (or steps)
+    and bins inside the stretch.
+-   JSON (`alpha stretch ID --from-km --to-km --json`, `GET
+    /tracks/{id}/stretch?from_m=&to_m=`): `format_version`, `track`,
+    `provenance` (`calculated`), `analysis`, `elevation_series`,
+    `requested` (`from_m`, `to_m`), the fields above with `first_bin` and
+    `last_bin`, `warnings[]` (`code`, `count`), `notes`. Invalid ranges:
+    exit code 2, HTTP 422 `INVALID_PARAMS`. No coordinates.
+-   Page: dragging across the profile on the Map & profile tab (mouse,
+    pen, or a sideways swipe), or typing from and to in km; the stretch is
+    shaded on the profile and drawn on the map.
 
 ## 8. Data quality
 

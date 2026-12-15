@@ -269,6 +269,35 @@ export function setMarker(d) {
   if (at) current.marker.setLngLat(at).addTo(current.map); else current.marker.remove();
 }
 
+// A stretch of the current track (from the profile, Phase 20.2), drawn wide
+// under the track; from = null clears it.
+export function showStretch(from, to) {
+  if (!current) return;
+  const features = [];
+  for (const p of from == null ? [] : current.geometry.parts) {
+    const ds = p.distance_m;
+    if (!ds.length || ds[ds.length - 1] <= from || ds[0] >= to) continue;
+    const coords = [];
+    const lo = Math.max(from, ds[0]), hi = Math.min(to, ds[ds.length - 1]);
+    const at = (d) => {
+      let k = 1;
+      while (k < ds.length - 1 && ds[k] < d) k++;
+      const span = ds[k] - ds[k - 1], f = span > 0 ? (d - ds[k - 1]) / span : 0;
+      return [p.lon_deg[k - 1] + f * (p.lon_deg[k] - p.lon_deg[k - 1]), p.lat_deg[k - 1] + f * (p.lat_deg[k] - p.lat_deg[k - 1])];
+    };
+    coords.push(at(lo));
+    for (let i = 0; i < ds.length; i++) if (ds[i] > lo && ds[i] < hi) coords.push([p.lon_deg[i], p.lat_deg[i]]);
+    coords.push(at(hi));
+    features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } });
+  }
+  const data = { type: "FeatureCollection", features };
+  const map = current.map;
+  if (map.getSource("stretch")) { map.getSource("stretch").setData(data); return; }
+  map.addSource("stretch", { type: "geojson", data });
+  map.addLayer({ id: "stretch", type: "line", source: "stretch", layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": css("--accent"), "line-width": 12, "line-opacity": 0.35 } }, "track");
+}
+
 // A comparison: plan (A) and activity (B) together.
 export async function showComparison(container, note, a, b) {
   const [ga, gb] = await Promise.all([a, b].map(async (id) => {

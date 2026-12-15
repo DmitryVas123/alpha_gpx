@@ -338,3 +338,8 @@ td.nowrap { white-space: nowrap; }
 .walks td:first-child { min-width: 9.5em; }
 .nowrap { white-space: nowrap; }
 .export-data { margin: 4px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+
+/* A stretch chosen on the profile (Phase 20.2). */
+svg.profile.selectable { touch-action: pan-y; cursor: crosshair; user-select: none; }
+svg.profile rect.stretch-band { fill: var(--accent); fill-opacity: .15; }
+.stretch-form input { width: 6em; }
