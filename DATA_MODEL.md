@@ -530,7 +530,7 @@ not.
 
 Every JSON output is built in `alpha.report` and is identical from the
 CLI (`--json`) and the API. Each report carries `format_version`
-(currently `"35"`).
+(currently `"48"`).
 
 | Report | CLI | API | Contents |
 |---|---|---|---|
@@ -662,6 +662,7 @@ Format history:
     published method's error on the fitted activities (§7.10a, ADR-046).
 -   47 (Phase 19.4): the data export gains `tracks_de.csv` (§7.19), and
     explanations write a factor with the multiplication sign (`×1.52`).
+-   48 (Phase 20.2): the stretch report (§7.21).
 
 The report itself contains:
 
@@ -1731,6 +1732,42 @@ def compare_line(reference, others, params) -> LineComparison | None
     `activity_track_id`).
 -   Each day on its own: no tiredness or recovery across days. Never
     coordinates.
+
+### 7.21 A stretch of the profile (Phase 20.2, ADR-048)
+
+``` python
+def stretch(track, analysis, from_m, to_m) -> Stretch   # alpha.domain.stretch
+```
+
+-   The stretch is widened to whole profile bins: every bin with
+    `end_distance_m > from_m` and `start_distance_m < to_m`. `ValueError`
+    unless `0 <= from_m < to_m <= distance` (the last bin's end) and the
+    track has profile bins.
+-   From the bins: `distance_m`, `ele_start_m`, `ele_end_m`,
+    `net_change_m` (sum of `ele_change_m`), `average_gradient_percent` =
+    `net_change_m / distance_m * 100`, `steepest_up_percent` and
+    `steepest_down_percent` (the steepest bin either way; null if none).
+-   From the points: `ascent_m`, `descent_m`, `min_elevation_m`,
+    `max_elevation_m` with the hysteresis of §5.2 (`ascent_threshold_m`),
+    per source segment, on the points within the stretch; a cut inside a
+    source segment adds the elevation interpolated at the cut (the axis
+    of §5.3). Over the whole track they equal the summary's values. Null
+    unless every point has elevation.
+-   Time (activities): `elapsed_s` = sum of the bins' `elapsed_s`,
+    `moving_s` = the bins' moving time as in pacing (§7.15),
+    `not_moving_s`, `speed_m_s` = `distance_m / moving_s`, `ascent_m_h`
+    and `descent_m_h` per moving hour. Null for a planned route.
+-   `warnings`: per analysis warning code, the flagged points (or steps)
+    and bins inside the stretch.
+-   JSON (`alpha stretch ID --from-km --to-km --json`, `GET
+    /tracks/{id}/stretch?from_m=&to_m=`): `format_version`, `track`,
+    `provenance` (`calculated`), `analysis`, `elevation_series`,
+    `requested` (`from_m`, `to_m`), the fields above with `first_bin` and
+    `last_bin`, `warnings[]` (`code`, `count`), `notes`. Invalid ranges:
+    exit code 2, HTTP 422 `INVALID_PARAMS`. No coordinates.
+-   Page: dragging across the profile on the Map & profile tab (mouse,
+    pen, or a sideways swipe), or typing from and to in km; the stretch is
+    shaded on the profile and drawn on the map.
 
 ## 8. Data quality
 

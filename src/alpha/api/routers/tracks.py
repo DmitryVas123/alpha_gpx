@@ -15,6 +15,7 @@ from alpha.application.pacing import pacing_of
 from alpha.application.paths import path_comparison, path_view
 from alpha.application.plans import suggest_activities, suggest_plans
 from alpha.application.same_line import same_line_of
+from alpha.application.stretch import StretchError, stretch_of
 from alpha.application.tracks import (
     delete_source_of_track,
     edit_track,
@@ -45,6 +46,7 @@ from alpha.report import (
     same_line_report,
     stored_track_ref,
     stored_track_report,
+    stretch_report,
 )
 
 router = APIRouter(tags=["tracks"])
@@ -134,6 +136,21 @@ def track_pacing(
     except ValueError as exc:
         raise invalid_params(str(exc)) from exc
     return pacing_report(pacing_of(ws, track_id, params, pacing_params))
+
+
+@router.get(
+    "/tracks/{track_id}/stretch",
+    response_model=schemas.Stretch,
+    responses=ERROR_RESPONSES,
+    summary="A stretch of the profile, widened to whole bins (ADR-048); descriptive",
+)
+def track_stretch(
+    track_id: int, ws: WorkspaceDep, params: ParamsDep, from_m: float, to_m: float
+) -> dict[str, Any]:
+    try:
+        return stretch_report(stretch_of(ws, track_id, from_m, to_m, params))
+    except StretchError as exc:
+        raise invalid_params(str(exc)) from exc
 
 
 @router.get(

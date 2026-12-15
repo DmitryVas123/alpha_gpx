@@ -54,6 +54,8 @@ export const INDIRECT_KEYS = [
   "Seasons are meteorological (whole months; winter is December to February in the northern hemisphere, June to August in the southern one). Conditions and equipment are your own notes; ALPHA does not judge them.",
   "Repeated routes come from activities linked to the same planned route (Followed plan); none has two or more yet.",
   "Same line: activities that each follow the other's line for at least the share shown, recognised by their shape (provisional thresholds). Calculated, not linked: your personal speeds still group routes by the linked plan.",
+  "The stretch is widened to whole 50 m bins of the profile.",
+  "Ascent and descent count climbs of at least 3 m, as for the whole track; net change and average gradient come from the profile.",
   "Pacing is calculated from your recording: moving time for every 50 m of the way, with stops and recording gaps counted apart as not moving.",
   "The speed factor of a part is the time a standard hiker (DIN 33466) needs for its distance, ascent, and descent, divided by your moving time there: above 1 is faster than the standard hiker. Last against first compares the two for their terrain; it does not say why one was slower (tiredness, path surface, weather, or a short stop not recognised as one all look the same).",
   "On generated hikes without any slowdown, last against first ranged from about 0.82 to 1.07 in three parts: a single hike in that range shows no difference ALPHA can tell apart from chance.",

@@ -4,6 +4,9 @@
 // distance, the elevation, and the bin's gradient (values of the analysis;
 // the elevation between a bin's ends is drawn as the straight line it is).
 // { compact: true } draws a low version without the legend, for the header.
+// { onSelect(from, to) }: dragging across the profile (mouse, pen, or a
+// sideways swipe) chooses a stretch (Phase 20.2); the returned function's
+// showStretch(from, to) shades one, showStretch(null) clears it.
 
 import { el, km, metres, svgEl, num } from "./dom.js";
 import { t } from "./i18n.js";
@@ -14,7 +17,7 @@ export const BANDS = [
 ];
 const bandColor = (g) => (g == null ? "var(--line)" : `var(${BANDS.find(([, hi]) => Math.abs(g) < hi)[2]})`);
 
-export function renderProfile(box, legend, analysis, onHover, { compact = false } = {}) {
+export function renderProfile(box, legend, analysis, onHover, { compact = false, onSelect = null } = {}) {
   const bins = analysis.profile.filter((b) => b.ele_start_m != null && b.ele_end_m != null);
   if (!bins.length) {
     box.replaceChildren(compact ? "" : el("p", { class: "muted" }, t("No elevation: profile unknown.")));
@@ -84,15 +87,50 @@ export function renderProfile(box, legend, analysis, onHover, { compact = false 
     readout.setAttribute("x", x(d) + (right ? -8 : 8));
     readout.setAttribute("text-anchor", right ? "end" : "start");
   };
-  svg.addEventListener("mousemove", (e) => {
+  const distanceAt = (e) => {
     const r = svg.getBoundingClientRect();
-    const d = Math.min(total, Math.max(0, ((((e.clientX - r.left) / r.width) * W - L) / (W - L - R)) * total));
+    return Math.min(total, Math.max(0, ((((e.clientX - r.left) / r.width) * W - L) / (W - L - R)) * total));
+  };
+  svg.addEventListener("mousemove", (e) => {
+    const d = distanceAt(e);
     moveCursor(d);
     onHover(d);
   });
   svg.addEventListener("mouseleave", () => { moveCursor(null); onHover(null); });
+  if (onSelect) addSelection(svg, cursor, distanceAt, x, T, base, total, onSelect, moveCursor);
   box.replaceChildren(svg);
   legend?.replaceChildren(el("span", {}, t("Gradient per 50 m (absolute):")), ...BANDS.map(([label, , color]) =>
     el("span", {}, el("span", { class: "swatch", style: `background: var(${color})` }), label)));
   return moveCursor;
+}
+
+// A stretch chosen by dragging; a drag shorter than 1/200 of the way is a
+// click and keeps the stretch shown before.
+function addSelection(svg, cursor, distanceAt, x, top, base, total, onSelect, moveCursor) {
+  svg.classList.add("selectable");
+  const band = svgEl("rect", { y: top, height: base - top, class: "stretch-band", visibility: "hidden" });
+  svg.insertBefore(band, cursor);
+  let shown = null, anchor = null;
+  const draw = (range) => {
+    band.setAttribute("visibility", range ? "visible" : "hidden");
+    if (!range) return;
+    const [a, b] = range;
+    band.setAttribute("x", x(Math.min(a, b)));
+    band.setAttribute("width", Math.max(1, Math.abs(x(b) - x(a))));
+  };
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    anchor = distanceAt(e);
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener("pointermove", (e) => { if (anchor != null) draw([anchor, distanceAt(e)]); });
+  svg.addEventListener("pointerup", (e) => {
+    if (anchor == null) return;
+    const a = Math.min(anchor, distanceAt(e)), b = Math.max(anchor, distanceAt(e));
+    anchor = null;
+    if (b - a < total / 200) { draw(shown); return; }
+    shown = [a, b]; draw(shown); onSelect(a, b);
+  });
+  svg.addEventListener("pointercancel", () => { anchor = null; draw(shown); });
+  moveCursor.showStretch = (a, b) => { shown = a == null ? null : [a, b]; draw(shown); };
 }

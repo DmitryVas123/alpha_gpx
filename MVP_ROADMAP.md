@@ -52,15 +52,18 @@ Reference data: two planned routes and seven recorded activities, all in
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase: Phase 20 --- Findings from the dataset project
+## Next phase: Phase 20 --- Findings from the dataset project, and tools other apps have
 
 Goal: ALPHA acts on what the dataset project
 ([alpha_dataset](https://github.com/DmitryVas123/alpha_dataset), ALPHA
-0.5.0 through `alpha.library`) measured on public hikes. Further steps
-are planned when the first one is done.
+0.5.0 through `alpha.library`) measured on public hikes, and adds tools
+that similar apps offer and ALPHA lacked. Further steps are planned one at
+a time.
 
 -   **20.1 Elevation spikes and steep bins: done (2026-12-15; CHANGELOG,
     ADR-047).**
+-   **20.2 A stretch of the profile: done (2026-12-15; CHANGELOG,
+    ADR-048).**
 
 ## Open items
 

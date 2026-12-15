@@ -13,6 +13,7 @@ import { sameLineBlock } from "./same_line.js";
 import { climbTable, colourMap, loadPaths, renderPaths } from "./paths.js";
 import { climbWalks, loadClimbs, otherWalks } from "./climbs.js";
 import { renderProfile } from "./profile.js";
+import { stretchBlock } from "./stretch.js";
 import { routeNote, wayBackPicker } from "./route.js";
 import { renderScenarios } from "./scenarios.js";
 import { issueLabel, noteText } from "./notes.js";
@@ -354,12 +355,20 @@ async function mapTab(body, id, data) {
   body.append(
     el("div", { class: "row", style: "margin-bottom:8px" }, el("label", {}, t("Colour the track by") + " ", colour)),
     mapBox, note, mapLegend,
-    el("h3", {}, t("Elevation profile and gradient")), profileBox, profileLegend,
-    el("h3", {}, t("Climb sections")), climbs);
+    el("h3", {}, t("Elevation profile and gradient")), profileBox, profileLegend);
 
   let module = null;
+  const bins = data.analysis.profile;
+  const total = bins.length ? bins[bins.length - 1].end_distance_m : 0;
+  // A stretch (Phase 20.2): shaded on the profile and drawn on the map.
+  const stretch = stretchBlock(id, total, (a, b) => {
+    moveCursor.showStretch?.(a, b);
+    module?.showStretch(a, b);
+  });
   const moveCursor = renderProfile(profileBox, profileLegend, data.analysis,
-    (d) => { module?.setMarker(d); });
+    (d) => { module?.setMarker(d); }, { onSelect: (a, b) => stretch.select(a, b) });
+  if (moveCursor.showStretch) body.append(stretch.box);
+  body.append(el("h3", {}, t("Climb sections")), climbs);
   const paths = await data.paths;
   climbs.replaceChildren(climbTable(data.analysis.climb_sections, paths.report));
   // Every walk up the same climbs (Phase 16.3); the table gains a count.

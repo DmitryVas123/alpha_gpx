@@ -50,6 +50,7 @@ from alpha.application.scenarios import (
     estimate_personal,
     plan_against_activity,
 )
+from alpha.application.stretch import StretchError, stretch_of
 from alpha.application.tracks import (
     DemProfileMissingError,
     InvalidEditError,
@@ -149,6 +150,7 @@ from alpha.report import (
     scenario_report,
     stored_track_ref,
     stored_track_report,
+    stretch_report,
     to_json,
     track_explanation_input,
     trip_report,
@@ -762,6 +764,17 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_argument("--json", action="store_true", help="print a JSON report")
 
     sub = command(
+        "stretch",
+        "a stretch of the profile: distance, ascent, gradient, and for an "
+        "activity its time",
+        _stretch,
+    )
+    sub.add_argument("track_id", type=int)
+    sub.add_argument("--from-km", type=float, required=True, help="start (km)")
+    sub.add_argument("--to-km", type=float, required=True, help="end (km)")
+    _add_analysis_options(sub)
+
+    sub = command(
         "pacing",
         "where an activity's time went: pace by gradient band, and the first "
         "part against the last for its terrain",
@@ -1101,6 +1114,30 @@ def _pacing(args: argparse.Namespace, out: TextIO) -> int:
             out.write(to_json(pacing_report(view)))
         else:
             render.pacing(view, out)
+        return EXIT_OK
+
+    return _with_workspace(args, out, action)
+
+
+def _stretch(args: argparse.Namespace, out: TextIO) -> int:
+    try:
+        params = _params(args)
+    except ValueError as exc:
+        print(f"error: {exc}", file=out)
+        return EXIT_BAD_PARAMS
+
+    def action(ws: Workspace) -> int:
+        try:
+            view = stretch_of(
+                ws, args.track_id, args.from_km * 1000, args.to_km * 1000, params
+            )
+        except StretchError as exc:
+            print(f"error: {exc}", file=out)
+            return EXIT_BAD_PARAMS
+        if args.json:
+            out.write(to_json(stretch_report(view)))
+        else:
+            render.stretch(view, out)
         return EXIT_OK
 
     return _with_workspace(args, out, action)

@@ -16,6 +16,15 @@ with each release.
     one route left out falls from 15.3 % to 4.4 % and Tobler's from 75.6 %
     to 4.6 %. `alpha.library.sample_from_summary` gains `warnings=`. The
     owner's fits are unchanged. Report format and goldens unchanged.
+-   **A stretch of the profile (20.2, ADR-048):** drag across the profile
+    on the Map & profile tab, or type from and to in km, and see that
+    stretch's distance, ascent and descent, start, end, lowest and
+    highest elevation, average and steepest gradient, and for an activity
+    its moving time, speed, and ascent per hour, with the warnings inside
+    it. The stretch is widened to whole 50 m bins, shaded on the profile,
+    and drawn on the map. `alpha stretch ID --from-km --to-km [--json]`,
+    `GET /tracks/{id}/stretch`. Report format `48` (new report). Goldens:
+    `format_version` only.
 
 ## 0.5.0 --- 2026-12-12
 

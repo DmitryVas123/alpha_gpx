@@ -26,6 +26,7 @@ from alpha.application.plans import ActivitySuggestions, PlanSuggestions
 from alpha.application.progress import ProgressView
 from alpha.application.same_line import SameLineView
 from alpha.application.scenarios import PlanAgainstActivity, ScenarioView
+from alpha.application.stretch import StretchView
 from alpha.application.tracks import (
     LikelyDuplicate,
     RouteInfo,
@@ -1481,6 +1482,55 @@ def archive_summary(name: str, o: ArchiveOutcome, out: TextIO) -> None:
             "activities as GPX, e.g. from the activity's page)",
             file=out,
         )
+
+
+def stretch(v: StretchView, out: TextIO) -> None:
+    """A stretch of the profile (ADR-048)."""
+    s = v.stretch
+    print(record_line(v.record), file=out)
+    series = "recorded" if v.dem is None else f"DEM {v.dem.dataset_id}"
+    print(
+        f"  Stretch {s.start_distance_m / 1000:.2f}-{s.end_distance_m / 1000:.2f} km"
+        f" (calculated; elevation: {series}; widened to whole 50 m bins)",
+        file=out,
+    )
+    print(f"  Distance        {s.distance_m / 1000:.2f} km", file=out)
+    if s.ascent_m is not None and s.descent_m is not None:
+        print(f"  Ascent/descent  +{s.ascent_m:.0f} m / -{s.descent_m:.0f} m", file=out)
+        print(
+            f"  Elevation       {s.ele_start_m:.0f} m -> {s.ele_end_m:.0f} m"
+            f" (lowest {s.min_elevation_m:.0f} m, highest {s.max_elevation_m:.0f} m)",
+            file=out,
+        )
+    else:
+        print("  Elevation       unknown", file=out)
+    if s.average_gradient_percent is not None:
+        steep = []
+        if s.steepest_up_percent is not None:
+            steep.append(f"steepest up {s.steepest_up_percent:.0f} %")
+        if s.steepest_down_percent is not None:
+            steep.append(f"steepest down {s.steepest_down_percent:.0f} %")
+        extra = f" ({', '.join(steep)})" if steep else ""
+        print(
+            f"  Gradient        average {s.average_gradient_percent:.1f} %{extra}",
+            file=out,
+        )
+    if s.moving_s is None:
+        print("  Time            unknown (no recorded time)", file=out)
+    else:
+        speed = "-" if s.speed_m_s is None else f"{s.speed_m_s * 3.6:.1f} km/h"
+        print(
+            f"  Time            moving {hm(s.moving_s)}, not moving "
+            f"{hm(s.not_moving_s)}; {speed}",
+            file=out,
+        )
+        if s.ascent_m_h is not None and s.descent_m_h is not None:
+            print(
+                f"  Per moving hour +{s.ascent_m_h:.0f} m / -{s.descent_m_h:.0f} m",
+                file=out,
+            )
+    for w in s.warnings:
+        print(f"  Warning: {w.code} ({w.count} in this stretch)", file=out)
 
 
 def pacing(v: PacingView, out: TextIO) -> None:
