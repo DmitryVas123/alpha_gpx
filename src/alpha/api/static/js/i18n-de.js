@@ -1031,4 +1031,7 @@ export default {
   "Not validated yet: {n} of {min} distinct routes. No method is named as the lowest.": "Noch nicht geprüft: {n} von {min} verschiedenen Routen. Keine Methode wird als die mit dem geringsten Fehler genannt.",
   "Not compared: {items}": "Nicht verglichen: {items}",
   "Each published method's moving time against your recorded moving time, on the activities of the personal fit. With a personal factor, each method was validated by leaving one route out at a time. The errors describe these hikes only.": "Die Gehzeit jeder veröffentlichten Methode gegenüber deiner aufgezeichneten Gehzeit, auf den Aktivitäten der persönlichen Anpassung. Mit persönlichem Faktor wurde jede Methode geprüft, indem jeweils eine Route ausgelassen wurde. Die Fehler beschreiben nur diese Wanderungen.",
+  "elevation spikes ({n} step(s)) in the elevation used": "Höhensprünge ({n} Schritt(e)) in der verwendeten Höhe",
+  "analysis warning {code}": "Analysewarnung {code}",
+  "Tobler is not used on profiles with bins steeper than {limit} % ({n} here); check the elevation (a terrain model may help)": "Tobler wird nicht auf Profilen mit Abschnitten steiler als {limit} % verwendet (hier {n}); prüfe die Höhe (ein Geländemodell kann helfen)",
 };

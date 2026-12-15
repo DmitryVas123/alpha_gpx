@@ -170,6 +170,10 @@ LANGMUIR_GENTLE_DEG = (5.0, 12.0)  # descents between: 10 min less per 300 m
 LANGMUIR_S_PER_M = 600.0 / 300.0  # 10 min per 300 m of descent
 TOBLER_MAX_M_H = 6000.0  # W = 6 exp(-3.5 |s + 0.05|) km/h, on paths
 TOBLER_FLAT_M_H = 6000.0 * math.exp(-3.5 * 0.05)  # 5.04 km/h at s = 0
+# Steepest profile bin Tobler is used on (ADR-047): beyond 100 % its
+# exponential gives near-zero speeds, so an elevation spike becomes hours.
+# The same limit as AnalysisParams.gradient_outlier_percent's default.
+TOBLER_MAX_GRADIENT = 1.0
 SWISS_FLAT_M_H = 4000.0  # Schweizer Wanderwege rule of thumb: 15 min per km,
 SWISS_ASCENT_M_H = 400.0  # + 15 min per 100 m up,
 SWISS_DESCENT_M_H = 800.0  # + 15 min per 200 m down; all added
@@ -226,6 +230,20 @@ def tobler_breakdown(
     speeds in ``a`` are not used."""
     _check_multiplier(speed_multiplier)
     _require_steps(inputs, "Tobler")
+    steep = sum(
+        1
+        for length, change in inputs.steps
+        if length > 0 and abs(change / length) > TOBLER_MAX_GRADIENT
+    )
+    if steep:
+        raise ScenarioInputError(
+            msg(
+                "Tobler is not used on profiles with bins steeper than {limit} % "
+                "({n} here); check the elevation (a terrain model may help)",
+                limit=f"{TOBLER_MAX_GRADIENT * 100:.0f}",
+                n=f"{steep}",
+            )
+        )
     if inputs.steps:
         moving = (
             sum(
@@ -299,7 +317,7 @@ SCENARIO_METHODS: dict[str, ScenarioMethod] = {
     ),
     "tobler": ScenarioMethod(
         name="tobler",
-        version="1",
+        version="2",  # 2: refuses bins steeper than 100 % (ADR-047)
         description=(
             "Tobler's hiking function on paths: 6 exp(-3.5 |s + 0.05|) km/h "
             "per 50 m profile bin"

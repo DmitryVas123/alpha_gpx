@@ -242,7 +242,8 @@ the reference data in §3.
     activities 3 m lowers gain by about 0.5 % (1,384 → 1,377 m); planned
     routes are unaffected.
 -   `min_elevation_m`, `max_elevation_m`: from raw elevation. Elevation
-    spikes are flagged (§8) but not yet excluded.
+    spikes are flagged (§8), not removed; an activity with them stays out
+    of personal fits (§7.3, ADR-047).
 -   If any point lacks elevation, all elevation metrics are `None`, not
     partial sums.
 
@@ -789,7 +790,9 @@ own published speeds; typed or fitted speeds are refused for them:
 -   `tobler`: `moving_s` = the sum over profile bins of
     `length / (6000 * exp(-3.5 * |change / length + 0.05|)) * 3600`;
     `horizontal_s = distance_m / (6000 * exp(-0.175)) * 3600` (5.04 km/h);
-    `vertical_s = moving_s - horizontal_s`.
+    `vertical_s = moving_s - horizontal_s`. Version 2 raises
+    `ScenarioInputError` when a bin is steeper than 100 %
+    (`TOBLER_MAX_GRADIENT`, up or down; ADR-047).
 -   `swiss`: `horizontal_s = distance_m / 4000 * 3600`, `vertical_s =
     (ascent_m / 400 + descent_m / 800) * 3600`, `moving_s` their sum.
 
@@ -996,6 +999,8 @@ class BaselineParams:
     effort: str = "normal"                  # normal | hard | easy | all (§7.5)
     trend_z: float = 1.96                   # trend checks (ADR-024)
     extrapolation_length_factor: float = 1.5  # "much longer" (ADR-024)
+    method_tie_error: float = 0.01          # method comparison (§7.10a)
+    exclude_warnings: tuple[str, ...] = ("ELEVATION_SPIKE_DETECTED",)  # ADR-047
 ```
 
 These are not analysis parameters: they do not change any analysis and
@@ -1018,8 +1023,10 @@ are not part of `params_hash`. The baseline is fitted with the same
 -   Status `not enough data` when `n < min_groups`. Then only the
     per-activity ratios are reported.
 -   Exclusions carry a reason: activity type, no timestamps, moving time
-    < `min_moving_s`, ascent unknown, or the requested DEM series not
-    stored.
+    < `min_moving_s`, ascent unknown, the requested DEM series not
+    stored, or an analysis warning in `exclude_warnings` (elevation
+    spikes in the series used, ADR-047; `sample_from_summary(...,
+    warnings=)`).
 -   JSON: `alpha.report.baseline_report` (`alpha baseline --json`,
     `GET /baseline`), under `models.multiplier`.
 -   **Trend checks** (`modelling.diagnostics.trend_checks`, ADR-024),

@@ -23,15 +23,17 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 START = datetime(2026, 6, 1, 8, 0, tzinfo=UTC)
 
 
-def hike(name: str, metres_per_s: float, type_: str | None = "hiking") -> bytes:
+def hike(
+    name: str, metres_per_s: float, type_: str | None = "hiking", spike_m: float = 0
+) -> bytes:
     """1 km due north climbing 50 m, one point every 10 s, never stopping
-    (under 30 min at these speeds)."""
+    (under 30 min at these speeds). ``spike_m`` lifts the middle point."""
     step_m = metres_per_s * 10
     n = round(1000 / step_m)
     points = [
         trkpt(
             LAT0 + i * step_m * DEG_PER_METRE,
-            ele=500 + 50 * i / n,
+            ele=500 + 50 * i / n + (spike_m if i == n // 2 else 0),
             time=(START + timedelta(seconds=10 * i)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         )
         for i in range(n + 1)
@@ -176,3 +178,24 @@ def test_published_methods_below_the_minimum(ws: Workspace) -> None:
     out = io.StringIO()
     render.baseline(view, out)
     assert "Not enough data to validate: 2 of 5 distinct routes" in out.getvalue()
+
+
+def test_a_spiked_activity_stays_out_of_the_fit(ws: Workspace) -> None:
+    # A 100 m spike over 10 s steps (10 m/s, above the 3 m/s limit) adds
+    # about 200 m of ascent and descent; the activity is left out (ADR-047).
+    for i, speed in enumerate((1.0, 1.1, 1.2)):
+        add(ws, f"h{i}", speed)
+    spiked = import_file(ws, "s.gpx", hike("s", 1.0, spike_m=100)).tracks[0].id
+    edit_track(ws, spiked, kind=TrackKind.ACTIVITY)
+    view = personal_baseline(ws, baseline_params=LOOSE)
+    reasons = {e.track_id: e.reason for e in view.excluded}
+    assert reasons[spiked].startswith("elevation spikes (2 step(s))")
+    assert view.fit.n_activities == 3
+    assert view.methods is not None and view.methods.n_activities == 3
+    kept = personal_baseline(
+        ws,
+        baseline_params=BaselineParams(
+            min_groups=2, min_moving_s=0, exclude_warnings=()
+        ),
+    )
+    assert kept.fit.n_activities == 4

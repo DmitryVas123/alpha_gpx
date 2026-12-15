@@ -68,6 +68,7 @@ PARAMETERS = {
         "started_at_utc",
         "effort",
         "params",
+        "warnings",
     ],
     "fit_speed_multiplier": ["samples", "params"],
     "fit_split_speeds": ["samples", "params"],

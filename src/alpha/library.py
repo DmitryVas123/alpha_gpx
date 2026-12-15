@@ -7,7 +7,9 @@ reads many hikes. They need no database, no profile, and no network:
 
     document = alpha.read_file(data, "hike.gpx")   # GPX or FIT bytes
     analysis = alpha.analyse(document.tracks[0].track)
-    sample = alpha.sample_from_summary(analysis.summary, track_id=1, group=1)
+    sample = alpha.sample_from_summary(
+        analysis.summary, track_id=1, group=1, warnings=analysis.warnings
+    )
     fit = alpha.fit_speed_multiplier(samples)       # validated by route
     result = alpha.run_scenarios(analysis, alpha.din_assumptions())
 
