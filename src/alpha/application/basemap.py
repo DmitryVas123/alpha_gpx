@@ -32,12 +32,17 @@ from alpha.basemap import (
     wanted_tiles,
     write,
 )
+from alpha.domain.text import msg
 
 MAP_DIR = "map"
 BASEMAP_FILE = "basemap.pmtiles"
 INFO_FILE = "basemap.json"
 ATTRIBUTION = "© OpenStreetMap contributors (ODbL), Protomaps"
 SNAP_ZOOM = 12  # boxes grow to whole zoom-12 tiles (about 10 x 7 km here)
+# Defaults of `alpha get-map` and of the page's button (Phase 21.5, ADR-050).
+DEFAULT_MARGIN_M = 3000.0
+DEFAULT_MAX_ZOOM = 15
+DEFAULT_MAX_MB = 500.0
 
 
 @dataclass(frozen=True)
@@ -105,7 +110,7 @@ def track_boxes(
 
 
 def offline_plan(
-    base: Path, margin_m: float = 3000.0, max_zoom: int = 15
+    base: Path, margin_m: float = DEFAULT_MARGIN_M, max_zoom: int = DEFAULT_MAX_ZOOM
 ) -> OfflinePlan:
     """Merged, snapped boxes around every track of every profile."""
     if not 0 <= margin_m <= 50_000 or not 0 <= max_zoom <= 15:
@@ -134,7 +139,7 @@ def fetch_basemap(
     """Network: pick a build, read its index, download if within ``max_bytes``.
     The old file stays in place until the new one is complete."""
     if not offline.boxes:
-        raise ExtractError("no stored tracks: import some before getting a map")
+        raise ExtractError(msg("no stored tracks: import some before getting a map"))
     build, version = latest(today)
     source = source_for(build)
     extract = plan(source, offline.boxes, offline.max_zoom)

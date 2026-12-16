@@ -319,3 +319,125 @@ def test_get_map_without_tracks(
     _offline(monkeypatch)
     code, text = run(tmp_path, "get-map", "--yes")
     assert code == EXIT_OK and "No stored tracks" in text
+
+
+# --- the page's download (Phase 21.5, ADR-050) --------------------------------------
+
+
+def _fake_api_build(monkeypatch: pytest.MonkeyPatch) -> Callable[[], int]:
+    source = Counting()
+    monkeypatch.setattr(
+        "alpha.api.routers.meta.latest_build",
+        lambda today: ("20261127.pmtiles", "4.15.2"),
+    )
+    monkeypatch.setattr("alpha.api.routers.meta.build_ranges", lambda key: source)
+    return lambda: len(source.calls)
+
+
+def _no_coordinates(text: str) -> None:
+    assert f"{LAT:.3f}" not in text and f"{LON:.3f}" not in text
+
+
+def test_page_plans_the_basemap_without_network(
+    stored: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fastapi.testclient import TestClient
+
+    from alpha.api import create_app
+
+    _offline(monkeypatch)
+    with TestClient(create_app(stored)) as client:
+        r = client.get("/map/basemap/plan")
+        assert r.status_code == 200, r.text
+        body = r.json()
+        _no_coordinates(r.text)
+        assert body["basemap"] is False and body["build"] is None
+        assert body["track_count"] == 1 and body["area_count"] == 1
+        assert (body["margin_km"], body["max_zoom"], body["max_mb"]) == (3.0, 15, 500.0)
+        assert body["tile_count_max"] > 0
+        assert body["hosts"] == ["build-metadata.protomaps.dev", "build.protomaps.com"]
+        for bad in (
+            {"max_mb": 0},
+            {"max_mb": 6000},
+            {"max_zoom": 16},
+            {"margin_km": 60},
+        ):
+            r = client.get("/map/basemap/plan", params=bad)
+            assert r.status_code == 422, bad
+            assert r.json()["error"]["code"] == "INVALID_PARAMS"
+    assert not (stored / "map").exists()
+
+
+def test_page_downloads_the_basemap(
+    stored: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from fastapi.testclient import TestClient
+
+    from alpha.api import create_app
+
+    requests = _fake_api_build(monkeypatch)
+    caplog.set_level("INFO")
+    with TestClient(create_app(stored)) as client:
+        r = client.post("/map/basemap", params={"max_zoom": 9})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        _no_coordinates(r.text)
+        assert body["downloaded"] is True and body["build"] == "20261127.pmtiles"
+        assert body["tile_count"] > 0 and body["max_mb"] == 500.0
+        assert requests() > 0
+        assert client.get("/map/info").json()["basemap"] is True
+        assert client.get("/map/basemap/plan").json()["build"] == "20261127.pmtiles"
+    assert (stored / "map" / "basemap.pmtiles").is_file()
+    _no_coordinates(caplog.text)
+
+
+def test_page_download_refused_above_the_limit(
+    stored: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fastapi.testclient import TestClient
+
+    from alpha.api import create_app
+
+    _fake_api_build(monkeypatch)
+    with TestClient(create_app(stored)) as client:
+        r = client.post("/map/basemap", params={"max_zoom": 9, "max_mb": 0.000001})
+        assert r.status_code == 200, r.text
+        assert r.json()["downloaded"] is False
+    assert not (stored / "map" / "basemap.pmtiles").exists()
+
+
+def test_page_download_errors(
+    stored: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No tracks: 409 before any network; a failing server: 502 with a text
+    the page can translate; one download at a time."""
+    from fastapi.testclient import TestClient
+
+    from alpha.api import create_app
+    from alpha.domain.text import msg
+
+    _offline(monkeypatch)
+    empty = tmp_path_factory.mktemp("empty")
+    with TestClient(create_app(empty)) as client:
+        r = client.post("/map/basemap")
+        assert (r.status_code, r.json()["error"]["code"]) == (409, "NO_TRACKS")
+
+    def unreachable(today: date) -> tuple[str, str]:
+        raise ExtractError(
+            msg("cannot read the Protomaps build list: {exc}", exc="down")
+        )
+
+    monkeypatch.setattr("alpha.api.routers.meta.latest_build", unreachable)
+    with TestClient(create_app(stored)) as client:
+        r = client.post("/map/basemap")
+        assert r.status_code == 502
+        assert r.json()["error"] == {
+            "code": "BASEMAP_DOWNLOAD_FAILED",
+            "message": "cannot read the Protomaps build list: down",
+        }
+        context = client.app.state.context  # type: ignore[attr-defined]
+        with context.basemap_lock:
+            r = client.post("/map/basemap")
+        assert (r.status_code, r.json()["error"]["code"]) == (409, "BASEMAP_BUSY")

@@ -53,6 +53,10 @@ from alpha.report.elevation import (
 from alpha.report.explanation import (
     explanation_report,
 )
+from alpha.report.maps import (
+    basemap_download_report,
+    basemap_plan_report,
+)
 from alpha.report.pacing import (
     PACING_NOTES,
     pacing_report,
@@ -101,6 +105,7 @@ from alpha.report.tracks import (
     route_report,
     stored_track_report,
     track_explanation_input,
+    track_lines_report,
     track_report,
 )
 from alpha.report.trips import (
@@ -142,6 +147,8 @@ __all__ = [
     "activity_suggestions_report",
     "alternatives_report",
     "baseline_report",
+    "basemap_download_report",
+    "basemap_plan_report",
     "climbs_report",
     "comparison_explanation_input",
     "comparison_report",
@@ -178,6 +185,7 @@ __all__ = [
     "summary_report",
     "to_json",
     "track_explanation_input",
+    "track_lines_report",
     "track_report",
     "trip_ref",
     "trip_report",

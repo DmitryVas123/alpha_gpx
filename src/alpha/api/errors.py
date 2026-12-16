@@ -19,6 +19,7 @@ from alpha.application.tracks import (
 )
 from alpha.application.trips import TripDayNotFoundError, TripNotFoundError
 from alpha.application.weather import WeatherNotPossibleError
+from alpha.basemap import ExtractError
 from alpha.dem import DemDownloadError, DemUnavailableError
 from alpha.domain.scenarios import ScenarioInputError
 from alpha.domain.text import msg
@@ -90,6 +91,7 @@ _MAPPED: tuple[tuple[type[Exception], int, str], ...] = (
     (DemUnavailableError, 503, "DEM_UNAVAILABLE"),
     (WeatherNotPossibleError, 409, "WEATHER_NOT_POSSIBLE"),
     (WeatherDownloadError, 502, "WEATHER_DOWNLOAD_FAILED"),
+    (ExtractError, 502, "BASEMAP_DOWNLOAD_FAILED"),
 )
 
 

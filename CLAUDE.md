@@ -86,7 +86,9 @@ in MVP_ROADMAP.md.
     too; the page recognises it (ADR-043,
     `tests/integration/test_server_texts.py`).
 -   Coordinates leave the backend only through `GET /tracks/{id}/geometry`
-    for the local map (ADR-022), and in the GPX export of a planned route
+    and `GET /map/tracks` for the local map (ADR-022, ADR-049; the
+    privacy test in `tests/integration/test_geometry.py` requests every
+    route), and in the GPX export of a planned route
     the user asks for (`alpha export-plan --out`, `GET
     /tracks/{id}/export.gpx`; ADR-031). Never add them to another report,
     CLI output, log, explanation, or prompt.
@@ -97,7 +99,8 @@ in MVP_ROADMAP.md.
     -   `alpha enrich`, or `POST /tracks/{id}/dem` after a confirmation on
         the page;
     -   `alpha get-tiles --yes`;
-    -   `alpha get-map --yes` (plans offline without `--yes`);
+    -   `alpha get-map --yes` (plans offline without `--yes`), or `POST
+        /map/basemap` after a confirmation on the page (ADR-050);
     -   `alpha get-osm --yes` (plans offline without `--yes`);
     -   `alpha weather ID --yes`, or `POST /tracks/{id}/weather` after a
         confirmation on the page (sends a location on a 0.1° grid and

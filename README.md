@@ -420,6 +420,10 @@ The page can:
     activity followed;
 -   draw the elevation and gradient profile, the climbs with their time,
     and the track on a map (the two follow each other's pointer);
+-   show all your hikes on one map ("Map"), as lines or as a heat map,
+    filtered by kind, year, season, and effort; "Hide start and end"
+    leaves out 400 to 900 m at each end of every line (fixed per track)
+    for a screenshot;
 -   list every walk up each climb, on any activity, with its time and
     m/h;
 -   compare two tracks, and a plan with the activity that followed it;
@@ -451,7 +455,8 @@ It covers about 3 km around every stored track (`--margin-km`), cut from
 a Protomaps build of OpenStreetMap data (© OpenStreetMap contributors,
 ODbL). The server learns which 10 × 7 km areas are requested, never the
 tracks. Run it again after adding tracks elsewhere. Without the file the
-map shows the track on a plain background.
+map shows the track on a plain background. The Map view's "Download the
+offline map…" button does the same after a confirmation.
 
 The "Relief" button on the map shades the land from the elevation tiles
 you already have (COP30 from `alpha enrich`, or DGM1 from `alpha

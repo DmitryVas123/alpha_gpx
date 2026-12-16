@@ -924,10 +924,64 @@ class TrackGeometry(Strict):
     parts: list[GeometryPart] = Field(description="one per source segment")
 
 
+class LinePart(Strict):
+    lat_deg: list[float]
+    lon_deg: list[float]
+
+
+class TrackLine(Strict):
+    id: int
+    parts: list[LinePart] = Field(description="one per source segment")
+
+
+class TrackLines(Strict):
+    """Every track as evenly spaced points for the map of all hikes on this
+    computer (Phase 21, ADR-049)."""
+
+    format_version: str
+    spacing_m: float
+    track_count: int
+    point_count: int
+    bbox_deg: list[float] | None = Field(description="west, south, east, north")
+    tracks: list[TrackLine]
+
+
 class MapInfo(Strict):
     basemap: bool = Field(description="an offline basemap file is present")
     attribution: str
     build: str | None = Field(description="Protomaps build the file was cut from")
+
+
+class BasemapPlan(Strict):
+    """What downloading the offline basemap would cover (Phase 21.5,
+    ADR-050): counts only, never the areas. No network."""
+
+    format_version: str
+    basemap: bool = Field(description="an offline basemap file is present")
+    build: str | None = Field(description="Protomaps build of the present file")
+    track_count: int = Field(description="tracks in all profiles")
+    area_count: int = Field(description="areas after snapping and joining")
+    margin_km: float
+    max_zoom: int
+    tile_count_max: int = Field(description="an upper bound")
+    max_mb: float = Field(description="larger downloads are refused")
+    hosts: list[str] = Field(description="the only hosts a download contacts")
+    attribution: str
+
+
+class BasemapDownload(Strict):
+    """The build read and its size (Phase 21.5, ADR-050)."""
+
+    format_version: str
+    downloaded: bool = Field(description="false: larger than max_mb, nothing written")
+    build: str
+    basemap_version: str
+    tile_count: int
+    size_mb: float
+    index_mb: float = Field(description="read to learn the size")
+    request_count: int
+    max_mb: float
+    attribution: str
 
 
 class ReliefInfo(Strict):

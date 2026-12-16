@@ -135,7 +135,8 @@ def test_results_do_not_depend_on_point_density() -> None:
     def hill(
         d: np.ndarray[tuple[int], np.dtype[np.float64]],
     ) -> np.ndarray[tuple[int], np.dtype[np.float64]]:
-        return 1000 + 80 * np.sin(d / 400)
+        out: np.ndarray[tuple[int], np.dtype[np.float64]] = 1000 + 80 * np.sin(d / 400)
+        return out
 
     dense = build_profile(line_track(1.0, 3000.0, hill), 50.0)
     sparse = build_profile(line_track(15.0, 3000.0, hill), 50.0)

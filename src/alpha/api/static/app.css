@@ -2,6 +2,7 @@
 :root {
   --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66;
   --line: #dcdcd6; --accent: #2b5c8f; --area: rgba(43, 92, 143, 0.14);
+  --control: #8a8a84; /* borders of form fields: 3:1 or more (UX review 21.4) */
   --warn: #9a5b00; --est: #6b3fa0; --obs: #1f7a4d;
   --g0: #e8eef5; --g1: #b9cde3; --g2: #f2c46d; --g3: #e48a3c; --g4: #c0392b; --g5: #7d1d12;
   /* path type and surface as mapped (ADR-025); descriptive, not a rating */
@@ -9,9 +10,9 @@
   --p-road: #4a4a46; --p-other: #b08900; --p-none: #a7a7a0;
   --s-paved: #4a4a46; --s-unpaved: #8a5a1c; --s-unknown: #7f9cbf;
   /* effort as the user set it (ADR-018); a label, not a judgement */
-  --e-easy: #1f7a4d; --e-normal: #2b5c8f; --e-hard: #b3541e; --e-none: #8a8a84;
+  --e-easy: #1f7a4d; --e-normal: #2b5c8f; --e-hard: #b3541e; --e-none: #6f6f6a;
   /* meteorological season of the start (Phase 12) */
-  --season-winter: #2b6cb0; --season-spring: #3f8f3a; --season-summer: #c98a00; --season-autumn: #b3541e;
+  --season-winter: #2b6cb0; --season-spring: #3f8f3a; --season-summer: #9a6a00; --season-autumn: #b3541e;
 }
 /* Dark: when the system prefers it (unless the page is set to light), or
    when the page is set to dark (the switch in the header, data-theme). */
@@ -22,6 +23,7 @@
   :root:not([data-theme="light"]) {
     --bg: #16171a; --panel: #1f2125; --text: #e8e8e3; --muted: #9a9a93;
     --line: #34363b; --accent: #7fb0e0; --area: rgba(127, 176, 224, 0.16);
+    --control: #707379;
     --warn: #e0a84a; --est: #b99be0; --obs: #6fcf9a;
     --g0: #56657a; --g1: #3d5875; --g2: #a8843d; --g3: #c06a2a; --g4: #d0503f; --g5: #f08a7a;
     --p-path: #6fcf9a; --p-steps: #b99be0; --p-track: #d2a066; --p-cycleway: #6cc6d2;
@@ -34,6 +36,7 @@
 :root[data-theme="dark"] {
     --bg: #16171a; --panel: #1f2125; --text: #e8e8e3; --muted: #9a9a93;
     --line: #34363b; --accent: #7fb0e0; --area: rgba(127, 176, 224, 0.16);
+    --control: #707379;
     --warn: #e0a84a; --est: #b99be0; --obs: #6fcf9a;
     --g0: #56657a; --g1: #3d5875; --g2: #a8843d; --g3: #c06a2a; --g4: #d0503f; --g5: #f08a7a;
     --p-path: #6fcf9a; --p-steps: #b99be0; --p-track: #d2a066; --p-cycleway: #6cc6d2;
@@ -54,7 +57,7 @@ a { color: var(--accent); }
 .topbar { display: flex; flex-wrap: wrap; align-items: center;
           gap: 6px 12px; padding: 8px 16px;
           background: var(--panel); border-bottom: 1px solid var(--line); }
-.brand { font-weight: 700; font-size: 18px; letter-spacing: .02em; margin-right: 4px; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: .02em; margin: 0 4px 0 0; line-height: inherit; }
 nav.views { display: flex; gap: 2px; }
 nav.views a { padding: 6px 10px; border-radius: 6px; color: var(--text); text-decoration: none; }
 nav.views a:hover { background: var(--area); }
@@ -137,10 +140,22 @@ td.num, th.num { text-align: right; }
 button, select, input { font: inherit; color: inherit; background: var(--bg);
                         border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
 button { cursor: pointer; }
+select, input { border-color: var(--control); }
+/* A focus ring in both themes (the browser's is near-black, invisible on dark). */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.maplibregl-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* Forced colours (Windows high contrast): keep the pressed and current states,
+   and the legend swatches, which carry meaning (UX review 21.4). */
+@media (forced-colors: active) {
+  nav.views a.active, nav.views a[aria-current="page"], button[aria-pressed="true"] {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .swatch { forced-color-adjust: none; }
+}
 button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
 .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .muted { color: var(--muted); }
+.small { font-size: 13px; }
 .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid currentColor; font-weight: 400;
        text-transform: none; letter-spacing: 0; }
 .estimated { color: var(--est); } .observed { color: var(--obs); } .unknown { color: var(--muted); }
@@ -153,6 +168,10 @@ svg { width: 100%; height: auto; display: block; }
 svg text { fill: var(--muted); font-size: 11px; }
 .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+.swatch.dashed { width: 18px; height: 4px; border-radius: 0; vertical-align: middle; }
+.heat-scale { display: inline-flex; align-items: center; gap: 6px; }
+.heat-scale .ramp { display: inline-block; width: 120px; height: 10px; border-radius: 2px;
+                    border: 1px solid var(--line); forced-color-adjust: none; }
 .error { color: var(--warn); }
 ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
 .scroll { overflow-x: auto; }
@@ -166,10 +185,37 @@ label input[type="time"], label input[type="date"] { margin-left: 4px; }
 .maplibregl-ctrl-group button.relief-toggle { width: auto; padding: 0 8px; font: inherit; font-size: 12px; color: #333; }
 .maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"] { background: #2c5d8f; color: #fff; font-weight: 600; }
 .maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"]:hover { background: #244e79; }
-.maplibregl-ctrl-group button.relief-toggle:disabled { color: #999; cursor: help; }
+.maplibregl-ctrl-group button.relief-toggle[aria-disabled="true"] { color: #6b6b66; cursor: help; }
+.relief-why { margin: 0; max-width: 240px; padding: 6px 8px; font-size: 12px; line-height: 1.4; color: #333;
+              border-top: 1px solid #ddd; }
+code.nowrap { white-space: nowrap; background: var(--area); padding: 1px 5px; border-radius: 4px; }
+/* All hikes on one map (Phase 21.2) */
+.all-map { height: min(70vh, 640px); }
+.map-message { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column;
+               align-items: center; justify-content: center; gap: 8px; pointer-events: none;
+               font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.map-message > * { pointer-events: auto; }
+.map-message p { margin: 0; padding: 6px 12px; border-radius: 6px; background: var(--panel);
+                 border: 1px solid var(--line); }
+.all-map-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
+.segmented { display: inline-flex; }
+.segmented button { border-radius: 0; }
+.segmented button:first-child { border-radius: 4px 0 0 4px; }
+.segmented button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+.segmented button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.maplibregl-popup-content { font-size: 13px; padding: 6px 10px; color: #222; }
+.map-track-list { list-style: none; margin: 0; padding: 0; }
+.map-track-list li + li { margin-top: 4px; }
+.map-track-list span { color: #555; font-size: 12px; }
+.map-track-list a { color: #1d4f80; }
+.shown-tracks { margin-top: 8px; }
+.shown-tracks summary { cursor: pointer; }
+.shown-tracks-list { columns: 2 22em; margin: 6px 0 0; padding-left: 18px; }
+.shown-tracks-list li { break-inside: avoid; margin-bottom: 2px; }
 .explain { margin-top: 12px; }
 .synthetic-banner { margin: 8px 16px 0; padding: 6px 10px; border: 1px solid var(--warn);
                     border-radius: 6px; color: var(--warn); font-size: 13px; }
+.synthetic-banner .short { display: none; }
 
 /* --- progress (Phase 11.4) ------------------------------------------------------------ */
 .bests { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
@@ -343,3 +389,25 @@ td.nowrap { white-space: nowrap; }
 svg.profile.selectable { touch-action: pan-y; cursor: crosshair; user-select: none; }
 svg.profile rect.stretch-band { fill: var(--accent); fill-opacity: .15; }
 .stretch-form input { width: 6em; }
+
+/* --- phone layout (21.4) ------------------------------------------------------------ */
+@media (max-width: 800px) {
+  /* 21.4: the whole page scrolls, so the header moves away instead of
+     keeping a third of a phone screen; the banner has a short text. */
+  html, body { height: auto; }
+  body { height: auto; min-height: 100vh; }
+  main, main.fill { flex: none; overflow: visible; }
+  .synthetic-banner { margin: 6px 12px 0; padding: 4px 8px; font-size: 12px; }
+  .synthetic-banner .long { display: none; }
+  .synthetic-banner .short { display: inline; }
+  /* Touch targets of about 40 px. */
+  button, select, input:not([type="checkbox"]):not([type="radio"]), .import-button,
+  nav.views a, .tabs a, summary { min-height: 40px; }
+  nav.views a, .tabs a, .import-button { display: inline-flex; align-items: center; }
+  label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) {
+    display: inline-flex; align-items: center; min-height: 40px; }
+  .maplibregl-ctrl-group button { width: 40px; height: 40px; }
+  .maplibregl-ctrl-attrib-button { min-height: 0; }
+  .all-map { height: min(60dvh, 480px); }
+  .map { height: min(60dvh, 420px); }
+}

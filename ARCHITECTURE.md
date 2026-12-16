@@ -93,7 +93,8 @@ gpx_model/
 │   │   ├── reference_elevation.py # DEM knots, comparison, drift
 │   │   ├── terrain.py             # terrain slope from DEM probes
 │   │   ├── geometry.py            # simplified geometry for the map (ADR-022),
-│   │   │                          #   positions at a distance (14.5)
+│   │   │                          #   positions at a distance (14.5), lines of
+│   │   │                          #   all tracks (ADR-049)
 │   │   ├── paths.py               # path type and surface matching (ADR-025)
 │   │   ├── overlap.py             # how far two lines follow each other (13.3),
 │   │   │                          #   in which direction (15.1), and
@@ -193,7 +194,8 @@ gpx_model/
 │           │                      #   check, what would help), notes (server texts in
 │           │                      #   German), plans (side by side), sheet
 │           │                      #   (printable plan sheet), climbs (every walk
-│           │                      #   up a climb), icons
+│           │                      #   up a climb), allmap (all hikes on one map),
+│           │                      #   lines (what of them to draw), icons
 │           └── vendor/            # pinned MapLibre, PMTiles, basemap style, fonts
 ├── tests/
 │   ├── fixtures/                  # small synthetic GPX
@@ -293,13 +295,15 @@ All in `alpha.application`; each use case owns its transaction.
         steepness or length? (ADR-024)
 -   **Map (ADR-022, ADR-023):**
     -   the page asks `/tracks/{id}/geometry` for simplified
-        coordinates, the only response with coordinates;
+        coordinates of one track, and `/map/tracks` for the lines of all
+        tracks (ADR-049): the two responses with coordinates;
     -   it reads `/map/basemap.pmtiles` with range requests;
     -   the "Relief" button draws `/map/relief/{z}/{x}/{y}.png`, which
         `alpha.dem.relief` builds from the stored elevation tiles and
         caches (ADR-044; never downloads);
-    -   `alpha get-map --yes` cuts that file from a Protomaps build
-        around the tracks of all profiles.
+    -   `alpha get-map --yes`, or the Map view's "Download the offline
+        map…" after a confirmation (ADR-050), cuts that file from a
+        Protomaps build around the tracks of all profiles.
 -   **Paths (ADR-025):**
     -   `alpha get-osm --yes` downloads the smallest covering Geofabrik
         regions, verifies them, and keeps the nearby mapped ways in
@@ -366,8 +370,10 @@ if transparent models stop being enough), and PostGIS.
 | `GET /baseline/explanation` | The same for the personal speeds |
 | `GET /comparisons/explanation?a=&b=` | The same for a comparison of b against a |
 | `GET /llm/status` | Is the local Ollama server running with the model, and on the GPU? (asked on request) |
-| `GET /tracks/{id}/geometry` | Simplified coordinates for the local map: the only response with coordinates (ADR-022) |
+| `GET /tracks/{id}/geometry` | Simplified coordinates for the local map (ADR-022) |
+| `GET /map/tracks?spacing_m=` | Every track as points every 25 m along the way, for the map of all hikes (ADR-049) |
 | `GET /map/info`, `GET /map/basemap.pmtiles` | Whether an offline basemap exists; the file itself (range requests) |
+| `GET /map/basemap/plan`, `POST /map/basemap` | What a basemap download would cover (counts, no network); the download after a confirmation on the page (ADR-050) |
 | `GET /map/relief`, `GET /map/relief/{z}/{x}/{y}.png` | Which stored elevation dataset the relief is drawn from; a terrain-RGB tile, `204` where nothing is stored (ADR-044) |
 | `GET /alternatives?ids=1,2` | Two to four tracks side by side (not ranked) |
 | `GET /tracks/{id}/export.gpx` | A planned route as GPX with estimated times as waypoints (a download; ADR-031) |
@@ -431,14 +437,16 @@ says so. Personal profiles never fit on generated hikes.
     including planned routes; only synthetic test fixtures are.
 -   Start and end points can reveal home or accommodation: they are
     never logged. Coordinates appear only in `GET /tracks/{id}/geometry`
-    for the local map, and in the GPX export of a planned route that the
-    user asks for (a file or a download, ADR-031); never in other
-    reports, CLI output, logs, or prompts (ADR-022, checked by a test).
+    and `GET /map/tracks` for the local map (ADR-022, ADR-049), and in
+    the GPX export of a planned route that the user asks for (a file or
+    a download, ADR-031); never in other reports, CLI output, logs, or
+    prompts (a test requests every route).
 -   **Network access is opt-in and limited to four adapters:**
     -   `osm` (`alpha get-osm --yes`): Geofabrik's region list and whole
         regional files, MD5-verified; Geofabrik learns the regions,
         never the tracks (ADR-025).
-    -   `basemap` (`alpha get-map --yes`): byte ranges of a Protomaps
+    -   `basemap` (`alpha get-map --yes`, or the page after a
+        confirmation, ADR-050): byte ranges of a Protomaps
         build covering areas of about 10 × 7 km around the tracks; the
         tracks are never sent (ADR-023).
     -   `dem`, COP30 (`alpha enrich`, or the page after a confirmation):

@@ -1,5 +1,6 @@
 // The page (Phase 11.1): header controls and the router. Addresses:
 //   #/tracks                  the list (opens the newest track)
+//   #/map                     all hikes on one map (Phase 21.2)
 //   #/track/ID/TAB            a track; TAB = overview|map|paths|elevation|scenarios
 //   #/compare[/A/B]           B against A
 //   #/progress, #/speeds, #/check (what to check in the data, Phase 13.5)
@@ -21,8 +22,9 @@ import { renderCheck } from "./check.js";
 import { renderPlans } from "./plans.js";
 import { renderSheet } from "./sheet.js";
 import { renderTripSheet, renderTrips } from "./trips.js";
+import { forgetMapLines, renderAllMap } from "./allmap.js";
 
-const VIEWS = ["tracks", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet"];
+const VIEWS = ["tracks", "map", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet"];
 
 function parse() {
   const [head, ...rest] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -48,9 +50,16 @@ async function render() {
     location.replace(`#/track/${newestTrack()}/overview`); // fires hashchange
     return;
   }
+  // Focus inside a view that is about to be hidden (a link that opened a
+  // track) would fall back to the page: it moves to the new view's heading.
+  const focusWasInView = document.activeElement?.closest?.("main") != null;
   for (const view of VIEWS) $(`view-${view}`).hidden = view !== route.view;
+  const navView = route.view === "plans" ? "compare" : route.view === "sheet" ? "tracks" : route.view === "tripsheet" ? "trips" : route.view;
   for (const link of document.querySelectorAll("nav.views a")) {
-    link.classList.toggle("active", link.dataset.view === (route.view === "plans" ? "compare" : route.view === "sheet" ? "tracks" : route.view === "tripsheet" ? "trips" : route.view));
+    const current = link.dataset.view === navView;
+    link.classList.toggle("active", current);
+    if (current) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+    if (current) document.title = `${link.textContent.trim()} – ALPHA`;
   }
   $("main").classList.toggle("fill", route.view === "tracks");
   if (route.view === "tracks") {
@@ -61,6 +70,8 @@ async function render() {
       if (edited === route.id) { invalidateDetail(); renderDetail($("detail"), route.id, route.tab, render); }
     });
     await renderDetail($("detail"), route.id, route.tab, render);
+  } else if (route.view === "map") {
+    renderAllMap($("view-map"));
   } else if (route.view === "compare") {
     renderCompare($("view-compare"), route.a, route.b);
   } else if (route.view === "progress") {
@@ -77,6 +88,11 @@ async function render() {
     renderPlans($("view-plans"), route.ids);
   } else {
     renderSpeeds($("view-speeds"));
+  }
+  const active = document.activeElement;
+  if (focusWasInView && (!active || active === document.body || !active.offsetParent)) {
+    const heading = $(`view-${route.view}`).querySelector("h1, h2");
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
   }
 }
 
@@ -135,7 +151,13 @@ $("profile-select").addEventListener("change", async (event) => {
   invalidateDetail();
   await loadProfiles().catch(() => {});
   await loadTracks().catch((e) => status(String(e.message || e), true));
-  if (location.hash === "#/tracks") render(); else location.hash = "#/tracks";
+  forgetMapLines();
+  // The same view in the other profile (UX review 21.4); a view of one
+  // track, plan, or trip goes to its list, since ids belong to a profile.
+  const view = parse().view;
+  const home = { sheet: "tracks", tripsheet: "trips", plans: "compare" }[view] || view;
+  const target = home === "tracks" ? "#/tracks" : `#/${home}`;
+  if (location.hash === target) render(); else location.hash = target;
   refreshPreviews();
 });
 
@@ -264,6 +286,8 @@ themeButton.addEventListener("click", () => {
   applyTheme();
   render(); // the map and charts read the colours when drawn
 });
+// With the automatic theme, the system's switch recolours the map and charts.
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") render(); });
 
 // Static texts of index.html marked data-i18n, and their screen-reader labels.
 for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.textContent.trim());

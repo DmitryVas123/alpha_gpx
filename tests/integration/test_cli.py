@@ -306,4 +306,4 @@ def test_help_of_every_command() -> None:
 def test_the_report_format_version_is_pinned() -> None:
     # The one place the value is written in the tests: change it on purpose,
     # with the format history in DATA_MODEL.md §6.1 and the goldens.
-    assert REPORT_FORMAT_VERSION == "48"
+    assert REPORT_FORMAT_VERSION == "50"

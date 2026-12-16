@@ -4,6 +4,68 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
+## Unreleased
+
+-   **Lines of all tracks (21.1, ADR-049):** `GET /map/tracks?spacing_m=`
+    gives every track as points every 25 m along the way (10 to 200 m),
+    for the map of all hikes on this computer. Like the geometry of one
+    track it is the page's only, never logged, and never printed by the
+    CLI. The privacy test now requests every route of the API, not a
+    list of 15. Report format `49` (new report). Goldens:
+    `format_version` only.
+-   **The Map view (21.2):** "Map" in the header shows every stored track
+    on the offline map, as lines (coloured by kind, season, or effort) or
+    as a heat map that stays readable from one hike to many, filtered by
+    kind, year, season, and effort, with "n of N tracks shown". Hovering
+    a line names the track; a click opens it on its Map & profile tab.
+    "Hide the ends" (off by default, kept like the relief switch) leaves
+    out the first and last 500 m of every line, for a picture that does
+    not show where hikes start and end. English and German, phone layout.
+-   **The offline basemap from the page (21.5, ADR-050):** the Map view's
+    "Download the offline map…" does what `alpha get-map --yes` does,
+    after a confirmation that names the areas, the hosts, what they
+    learn (which tiles, never the tracks), and the 500 MB limit; the map
+    is drawn again on the new file. `GET /map/basemap/plan` (counts, no
+    network) and `POST /map/basemap`; report format 50. The basemap's
+    error messages are translated on the German page.
+-   **UX session (21.4):** three independent reviews of the page (a
+    first-time laptop user, a German phone user, accessibility and
+    keyboard); fixes:
+    -   the Map view lists the shown tracks as links under the map
+        (focus or hover highlights the line), and its popup names every
+        track under the pointer with date, distance, and ascent; a tap,
+        or a click where tracks overlap, shows them as links first.
+    -   a visible focus ring in both themes and on the map, form field
+        borders at 3:1, the current view marked (`aria-current`) and in
+        the tab title, "ALPHA" as the page heading, focus moved to the
+        new view's heading after a link in a view opened another, the
+        legend and pressed buttons kept in forced colours, and the map
+        recoloured when the system switches between light and dark.
+    -   on a phone (below 800 px) the whole page scrolls, so the header
+        moves away; the synthetic-profile banner has a short text, buttons,
+        menus, and tabs are about 40 px high, the maps are shorter, and on
+        a touch screen one finger scrolls the page while two move the map.
+    -   on the Map view planned routes are dashed, the legend lists only
+        the colours of the shown tracks, and summer and "not set" are
+        darker on light pages. Many lines are drawn lighter. The heat map
+        has a legend from fewer to more tracks, a colour ramp that shows a
+        single track and suits colour-blind readers (lighter on dark
+        pages), no beads when zoomed in, and a neutral highlight.
+    -   a profile switch keeps the open view (a view of one track, plan,
+        or trip goes to its list); the Map view keeps the lines until a
+        track is imported or deleted and returns to where it was after
+        Back, says on the map when no track matches the filters (with
+        "Show all tracks"), and keeps the Colour menu in place in heat
+        mode, disabled.
+    -   texts: the Map view's intro names taps as well as clicks; "Hide
+        start and end" leaves out 400 to 900 m at each end, a fixed length
+        per track, so the gaps do not ring a shared start, and a visible
+        note says what it does and that a start shared by many tracks can
+        still show; the basemap hint is its own paragraph above the map,
+        with the commands as code; a press on the greyed-out Relief button
+        says why it is off; German wording ("angezeigt", "Anstrengung nicht
+        angegeben").
+
 ## 0.6.0 --- 2026-12-16
 
 Phase 20: what the dataset project measured on public hikes, acted on

@@ -26,6 +26,7 @@ from pmtiles.tile import (
 from pmtiles.writer import Writer
 
 from alpha.basemap.tiles import Box, tiles_in, union_box
+from alpha.domain.text import msg
 
 # (offset, length) -> bytes; raises on anything but exactly those bytes.
 GetBytes = Callable[[int, int], bytes]
@@ -74,7 +75,12 @@ def _decompress(data: bytes, compression: Compression) -> bytes:
         return gzip.decompress(data)
     if compression == Compression.NONE:
         return data
-    raise ExtractError(f"unsupported internal compression {compression}")
+    raise ExtractError(
+        msg(
+            "unsupported internal compression {compression}",
+            compression=str(compression),
+        )
+    )
 
 
 def wanted_tiles(boxes: Iterable[Box], min_zoom: int, max_zoom: int) -> list[int]:
@@ -99,7 +105,9 @@ def plan(get: GetBytes, boxes: Iterable[Box], max_zoom: int) -> ExtractPlan:
     try:
         header: dict[str, Any] = dict(deserialize_header(first[:127]))
     except Exception as exc:  # magic number or version
-        raise ExtractError(f"not a PMTiles v3 archive: {exc}") from None
+        raise ExtractError(
+            msg("not a PMTiles v3 archive: {exc}", exc=str(exc))
+        ) from None
     compression = header["internal_compression"]
     top = min(max_zoom, int(header["max_zoom"]))
     bottom = int(header["min_zoom"])
@@ -112,7 +120,12 @@ def plan(get: GetBytes, boxes: Iterable[Box], max_zoom: int) -> ExtractPlan:
         else get(header["root_offset"], header["root_length"])
     )
     if compression != Compression.GZIP:  # deserialize_directory gunzips itself
-        raise ExtractError(f"unsupported directory compression {compression}")
+        raise ExtractError(
+            msg(
+                "unsupported directory compression {compression}",
+                compression=str(compression),
+            )
+        )
     root = deserialize_directory(root_bytes)
     directory_bytes = len(first)
     leaves: dict[tuple[int, int], list[Entry]] = {}
@@ -143,14 +156,14 @@ def plan(get: GetBytes, boxes: Iterable[Box], max_zoom: int) -> ExtractPlan:
             )
             break
         else:
-            raise ExtractError("directory deeper than the PMTiles spec allows")
+            raise ExtractError(msg("directory deeper than the PMTiles spec allows"))
 
     metadata_raw = get(header["metadata_offset"], header["metadata_length"])
     directory_bytes += len(metadata_raw)
     try:
         metadata = json.loads(_decompress(metadata_raw, compression))
     except (ValueError, OSError, zlib.error) as exc:
-        raise ExtractError(f"unreadable metadata: {exc}") from None
+        raise ExtractError(msg("unreadable metadata: {exc}", exc=str(exc))) from None
     return ExtractPlan(
         header,
         metadata if isinstance(metadata, dict) else {},
@@ -185,7 +198,7 @@ def write(
     temporary file, so a failed download never leaves half an archive).
     Returns the number of tiles written."""
     if not extract.tiles:
-        raise ExtractError("no tiles of the archive cover this area")
+        raise ExtractError(msg("no tiles of the archive cover this area"))
     blocks = _coalesce(extract._ranges())
     data: dict[tuple[int, int], bytes] = {}
     done = 0
@@ -203,7 +216,13 @@ def write(
         try:
             _decompress(tile, tile_compression)
         except (OSError, EOFError, zlib.error) as exc:
-            raise ExtractError(f"tile at byte {offset} is damaged: {exc}") from None
+            raise ExtractError(
+                msg(
+                    "tile at byte {offset} is damaged: {exc}",
+                    offset=f"{offset}",
+                    exc=str(exc),
+                )
+            ) from None
 
     area = union_box(list(extract.boxes))
     header = {

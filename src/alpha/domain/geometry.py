@@ -90,6 +90,69 @@ def _douglas_peucker(x: FloatArray, y: FloatArray, tolerance_m: float) -> IntArr
     return np.flatnonzero(keep).astype(np.int32)
 
 
+LINE_SPACING_M = 25.0  # default spacing of the lines of all tracks (ADR-049)
+
+
+@dataclass(frozen=True)
+class LinePart:
+    """One source segment as evenly spaced points. Equal-length columns."""
+
+    lat_deg: FloatArray
+    lon_deg: FloatArray
+
+
+@dataclass(frozen=True)
+class TrackLines:
+    parts: tuple[LinePart, ...]
+    spacing_m: float
+
+    @property
+    def point_count(self) -> int:
+        return sum(len(p.lat_deg) for p in self.parts)
+
+
+def track_lines(
+    track: Track, spacing_m: float = LINE_SPACING_M, min_step_m: float = 0.0
+) -> TrackLines:
+    """The track as points every ``spacing_m`` along the way, per source
+    segment, with the first and last point of each (Phase 21, ADR-049).
+
+    Even spacing in metres, not Douglas-Peucker: on a heat map every metre
+    walked then weighs the same, whatever the recording interval. The way
+    is the jitter-filtered distance of ``min_step_m`` (ADR-010), so a long
+    rest adds no points. Between two recorded points the position is
+    interpolated linearly. For display only: no distances, times, or
+    elevations.
+    """
+    if not spacing_m > 0:
+        raise ValueError("spacing_m must be > 0")
+    if track.point_count == 0:
+        return TrackLines((), spacing_m)
+    distance = cumulative_distance_m(track, min_step_m)
+    parts = []
+    for segment in np.unique(track.source_segment):
+        idx = np.flatnonzero(track.source_segment == segment)
+        along = distance[idx] - distance[idx[0]]
+        # Points where the way grows: interpolation needs increasing values.
+        moved = np.concatenate(([True], np.diff(along) > 0))
+        idx, along = idx[moved], along[moved]
+        total = float(along[-1])
+        # A regular point within 1 % of the spacing from the end would
+        # double it (a 500.0001 m line): the end takes its place.
+        at = np.arange(0.0, total - 0.01 * spacing_m, spacing_m)
+        if not len(at):
+            at = np.zeros(1)
+        if total > 0:
+            at = np.append(at, total)
+        parts.append(
+            LinePart(
+                np.interp(at, along, track.lat_deg[idx]),
+                np.interp(at, along, track.lon_deg[idx]),
+            )
+        )
+    return TrackLines(tuple(parts), spacing_m)
+
+
 @dataclass(frozen=True)
 class RoutePosition:
     """A place on the track at a distance along the profile axis."""

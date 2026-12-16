@@ -9,6 +9,7 @@
 
 import * as maplibregl from "./vendor/maplibre-gl/maplibre-gl.mjs";
 import { currentLanguage, t } from "./js/i18n.js";
+import { shownBbox, withoutEnds } from "./js/lines.js";
 
 const { pmtiles, basemaps } = window; // classic scripts loaded before this module
 
@@ -38,6 +39,7 @@ const reliefOn = () => { try { return localStorage.getItem(RELIEF_KEY) === "on";
 // Shaded relief (Phase 18.4, ADR-044): a hillshade layer below the labels,
 // off by default; a button on the map switches it. Without stored elevation
 // tiles the button is greyed out and says why.
+let reliefCount = 0;
 function addRelief(map, r) {
   const button = document.createElement("button");
   button.type = "button";
@@ -48,9 +50,22 @@ function addRelief(map, r) {
   container.append(button);
   map.addControl({ onAdd: () => container, onRemove: () => container.remove() }, "top-left");
   if (!r.dataset) {
-    button.disabled = true;
-    button.title = t("No relief yet: it is drawn from stored elevation tiles. Check the elevation of a track "
+    // Focusable and said to be unavailable; a press shows why (a title is
+    // never seen on a touch screen or by most keyboard users).
+    button.setAttribute("aria-disabled", "true");
+    const why = document.createElement("p");
+    why.className = "relief-why";
+    why.id = `relief-why-${++reliefCount}`;
+    why.hidden = true;
+    why.textContent = t("No relief yet: it is drawn from stored elevation tiles. Check the elevation of a track "
       + "with COP30 (or add local DGM1 tiles) and the relief appears around it.");
+    button.setAttribute("aria-describedby", why.id);
+    button.setAttribute("aria-expanded", "false");
+    button.addEventListener("click", () => {
+      why.hidden = !why.hidden;
+      button.setAttribute("aria-expanded", String(!why.hidden));
+    });
+    container.append(why);
     return;
   }
   map.addSource("relief", { type: "raster-dem", tiles: [RELIEF_TILES], tileSize: 256, encoding: "mapbox",
@@ -175,14 +190,20 @@ function mapLocale() {
     "AttributionControl.ToggleAttribution": t("Toggle attribution"),
     "AttributionControl.MapFeedback": t("Map feedback"),
     "Map.Title": t("Map"), "Marker.Title": t("Map marker"),
+    "CooperativeGesturesHandler.MobileHelpText": t("Use two fingers to move the map"),
+    "CooperativeGesturesHandler.WindowsHelpText": t("Use Ctrl + scroll to zoom the map"),
+    "CooperativeGesturesHandler.MacHelpText": t("Use ⌘ + scroll to zoom the map"),
   };
 }
 
-async function createMap(container, note, geometry) {
+// camera: { center, zoom } to start from instead of the geometry's box.
+async function createMap(container, note, geometry, camera = null) {
   container.replaceChildren();
   const map = new maplibregl.Map({
     container, style: await style(), attributionControl: { compact: true }, locale: mapLocale(),
-    bounds: geometry.bbox_deg, fitBoundsOptions: { padding: 30 },
+    ...(camera || { bounds: geometry.bbox_deg, fitBoundsOptions: { padding: 30 } }),
+    // 21.4: on a touch screen one finger scrolls the page, two move the map.
+    cooperativeGestures: matchMedia("(pointer: coarse)").matches,
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
@@ -245,8 +266,8 @@ export async function showTrack(container, note, trackId, bins, onHover) {
 async function basemapNote() {
   return (await mapInfo()).basemap
     ? " " + t("Map: offline file.")
-    : " " + t("No offline basemap yet: the background is plain. A map of the areas around your tracks is "
-      + "downloaded once with 'alpha get-map --yes' in a terminal ('alpha get-map' first shows its size).");
+    : " " + t("No offline basemap yet: the background is plain. The Map view downloads one for the areas "
+      + "around your tracks (or 'alpha get-map --yes' in a terminal).");
 }
 
 // Recolour the current track. bins = null goes back to the gradient of the
@@ -313,4 +334,206 @@ export async function showComparison(container, note, a, b) {
   addEnds(map, [[ga, css("--muted")], [gb, css("--accent")]]);
   note.textContent = t("Grey: A (#{a}); blue: B (#{b}).", { a, b }) + " "
     + t("Filled circle: start; ring: end.");
+}
+
+// --- All hikes on one map (Phase 21.2, ADR-049) --------------------------------
+//
+// The lines come from GET /map/tracks: points every spacing_m metres along
+// each track. The page only chooses which tracks to draw and how; it
+// computes no distance. Hiding the ends leaves out whole points: with even
+// spacing, n points are n × spacing_m metres along the way.
+
+let all = null; // { map, lines, note }
+
+const ALL_SOURCES = ["all-lines", "all-heat"];
+const LINE_LAYERS = ["all-lines", "all-dashed"]; // tracks, planned routes (dashed)
+
+// The heat map's colours by density, from one track to many (a viridis-like
+// ramp: ordered in lightness, readable with the common colour-vision
+// deficiencies). The first stop is already visible, so one track shows; on
+// a dark page the ramp starts lighter, so it still rises in contrast.
+export function heatRamp() {
+  const dark = parseInt(css("--bg").slice(1, 3), 16) < 128;
+  return dark
+    ? [[0, "rgba(110, 100, 190, 0)"], [0.02, "rgba(110, 100, 190, 0.7)"], [0.15, "rgb(70, 130, 200)"],
+      [0.35, "rgb(40, 170, 160)"], [0.65, "rgb(120, 210, 100)"], [1, "rgb(253, 231, 37)"]]
+    : [[0, "rgba(68, 1, 84, 0)"], [0.02, "rgba(68, 1, 84, 0.6)"], [0.15, "rgb(59, 82, 139)"],
+      [0.35, "rgb(33, 145, 140)"], [0.65, "rgb(94, 201, 98)"], [1, "rgb(253, 231, 37)"]];
+}
+const NEAR_PX = 8; // a pointer this close to a line is on it (thin lines, fingers)
+const LIST_MAX = 6; // tracks named in one popup
+
+// The ids of the drawn tracks within NEAR_PX of a screen point, nearest
+// layer order first, each once.
+function tracksAt(map, point) {
+  const box = [[point.x - NEAR_PX, point.y - NEAR_PX], [point.x + NEAR_PX, point.y + NEAR_PX]];
+  const ids = [];
+  for (const f of map.queryRenderedFeatures(box, { layers: LINE_LAYERS })) {
+    if (!ids.includes(f.properties.id)) ids.push(f.properties.id);
+  }
+  return ids;
+}
+
+// A popup's content: one entry per track ("#4 Name" and "date · km · ↑ m"),
+// as links when asked. Built from nodes; every text goes in as textContent.
+function trackList(ids, describe, links) {
+  const list = document.createElement("ul");
+  list.className = "map-track-list";
+  for (const id of ids.slice(0, LIST_MAX)) {
+    const { name, detail } = describe(id);
+    const item = document.createElement("li");
+    const title = document.createElement(links ? "a" : "strong");
+    if (links) title.href = `#/track/${id}/map`;
+    title.textContent = name;
+    const line = document.createElement("span");
+    line.textContent = detail;
+    item.append(title, document.createElement("br"), line);
+    list.append(item);
+  }
+  if (ids.length > LIST_MAX) {
+    const more = document.createElement("li");
+    more.textContent = t("and {n} more tracks here", { n: ids.length - LIST_MAX });
+    list.append(more);
+  }
+  return list;
+}
+
+// Draw the lines of every track as a map (Phase 21.2). describe(id) gives
+// { name, detail } for the popups; onOpen(id) opens a track; camera (from
+// allMapCamera) starts where an earlier map was. A mouse on a
+// line names every track under it; a click on a single track opens it. A tap
+// (no hover on touch screens), or a click where tracks overlap, shows them as
+// links first (UX review 21.4).
+export async function showAllTracks(container, note, lines, describe, onOpen, camera = null) {
+  all?.map.remove();
+  all = null;
+  if (!lines.bbox_deg) { note.textContent = t("No tracks to draw yet."); return null; }
+  const map = await createMap(container, note, lines, camera);
+  for (const id of ALL_SOURCES) map.addSource(id, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  // Points lie every spacing_m along each track. Zoomed out, one zoom level
+  // doubles the points under the 7 px radius, so the intensity halves per
+  // level: one track stays faint and many overlapping tracks bright at every
+  // zoom (about a fifth of the ramp for one track). Zoomed in, from where
+  // the points lie about half a radius apart (zoom 13 at 25 m), the radius
+  // doubles per level instead, so a track stays a band and not a row of
+  // dots; the points under it, and the intensity, stay.
+  const spacing = lines.spacing_m;
+  const near = Math.min(22, Math.max(1, 13 + Math.log2(25 / spacing)));
+  const intensity = (zoom) => 0.08 * (spacing / 25) * 2 ** (zoom - 13);
+  map.addLayer({ id: "all-heat", type: "heatmap", source: "all-heat", maxzoom: 18, layout: { visibility: "none" },
+    paint: {
+      "heatmap-radius": ["interpolate", ["exponential", 2], ["zoom"], 0, 7, near, 7, near + 4, 7 * 16],
+      "heatmap-intensity": ["interpolate", ["exponential", 2], ["zoom"], 0, intensity(0), near, intensity(near), 24, intensity(near)],
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], ...heatRamp().flat()],
+      "heatmap-opacity": 0.85,
+    } });
+  const lineLayer = (id, dashed, extra) => map.addLayer({ id, type: "line", source: "all-lines",
+    filter: dashed ? ["==", ["get", "dashed"], true] : ["!=", ["get", "dashed"], true],
+    layout: { "line-cap": dashed ? "butt" : "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.75, ...extra } });
+  lineLayer("all-lines", false, {});
+  lineLayer("all-dashed", true, { "line-dasharray": [2, 1.5] });
+  map.addLayer({ id: "all-hover", type: "line", source: "all-lines", filter: ["in", ["get", "id"], ["literal", []]],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 6 } });
+  const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "map-tracks" });
+  const pinned = new maplibregl.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "map-tracks" });
+  const highlight = (ids) => map.setFilter("all-hover", ["in", ["get", "id"], ["literal", ids]]);
+  map.on("mousemove", (e) => {
+    if (pinned.isOpen()) return;
+    const ids = tracksAt(map, e.point);
+    map.getCanvas().style.cursor = ids.length ? "pointer" : "";
+    highlight(ids);
+    if (ids.length) hover.setLngLat(e.lngLat).setDOMContent(trackList(ids, describe, false)).addTo(map);
+    else hover.remove();
+  });
+  map.getCanvas().addEventListener("mouseleave", () => { if (!pinned.isOpen()) { hover.remove(); highlight([]); } });
+  map.on("click", (e) => {
+    const ids = tracksAt(map, e.point);
+    if (!ids.length) return;
+    const touch = e.originalEvent?.pointerType === "touch";
+    if (ids.length === 1 && !touch) { onOpen(ids[0]); return; }
+    hover.remove();
+    highlight(ids);
+    pinned.setLngLat(e.lngLat).setDOMContent(trackList(ids, describe, true)).addTo(map);
+  });
+  pinned.on("close", () => highlight([]));
+  all = { map, lines, note, highlight };
+  return all;
+}
+
+// Where the map of all tracks looks (centre, zoom), to return there later.
+export function allMapCamera() {
+  if (!all) return null;
+  return { center: all.map.getCenter(), zoom: all.map.getZoom() };
+}
+
+// Highlight one track's line (from the list under the map), or none.
+export function highlightTrack(id) {
+  all?.highlight(id == null ? [] : [id]);
+}
+
+// Redraw: ids = the tracks to show (a Set), mode "lines" or "heat",
+// colourOf(id) a colour for lines, dashedOf(id) true for a dashed line (a
+// planned route), cutOf(id) = metres to leave out at both
+// ends (0 = none). fit: move the map to the shown tracks. Returns the ids
+// of the tracks drawn (a track too short to show without its ends is not).
+export function drawAllTracks(ids, mode, colourOf, dashedOf, cutOf, fit) {
+  if (!all) return new Set();
+  const { map, lines } = all;
+  const lineFeatures = [], points = [];
+  const drawn = new Set();
+  for (const track of lines.tracks) {
+    if (!ids.has(track.id)) continue;
+    const parts = withoutEnds(track.parts, Math.round(cutOf(track.id) / lines.spacing_m));
+    if (!parts) continue;
+    drawn.add(track.id);
+    const color = colourOf(track.id), dashed = dashedOf(track.id);
+    for (const p of parts) {
+      const coordinates = p.lon_deg.map((lon, i) => [lon, p.lat_deg[i]]);
+      if (coordinates.length > 1) {
+        lineFeatures.push({ type: "Feature", properties: { id: track.id, color, dashed }, geometry: { type: "LineString", coordinates } });
+      }
+      for (const c of coordinates) points.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } });
+    }
+  }
+  map.getSource("all-lines").setData({ type: "FeatureCollection", features: lineFeatures });
+  map.getSource("all-heat").setData({ type: "FeatureCollection", features: points });
+  map.setLayoutProperty("all-heat", "visibility", mode === "heat" ? "visible" : "none");
+  // In heat-map mode the lines stay as invisible hit targets for hover and
+  // click. Many lines are drawn lighter, so where they cross stays readable.
+  const opacity = Math.min(0.9, Math.max(0.4, 0.9 - 0.1 * Math.log2(Math.max(drawn.size, 1) / 5)));
+  for (const layer of LINE_LAYERS) {
+    map.setPaintProperty(layer, "line-opacity", mode === "heat" ? 0 : opacity);
+    map.setPaintProperty(layer, "line-width", mode === "heat" ? 8 : 2.5);
+  }
+  // The highlight in a heat map is neutral: the line colours are not shown.
+  map.setPaintProperty("all-hover", "line-color", mode === "heat" ? css("--text") : ["get", "color"]);
+  if (fit) {
+    const bbox = shownBbox(lines, ids);
+    if (bbox) map.fitBounds(bbox, { padding: 30, maxZoom: 14, duration: 0 });
+  }
+  return drawn;
+}
+
+// The basemap's state for the Map view: { present, parts } with parts a
+// paragraph's content, the command as code kept on one line.
+export async function allTracksBasemap() {
+  if ((await mapInfo()).basemap) return { present: true, parts: [t("Map: offline file.")] };
+  const template = t("No offline basemap yet: the background is plain. “Download the offline map…” gets one "
+    + "for the areas around your tracks (or {download} in a terminal).");
+  const commands = { download: "alpha get-map --yes" };
+  const parts = template.split(/\{(\w+)\}/).map((piece, i) => {
+    if (i % 2 === 0) return piece;
+    const code = document.createElement("code");
+    code.className = "nowrap";
+    code.textContent = commands[piece] ?? piece;
+    return code;
+  });
+  return { present: false, parts };
+}
+
+// After a download: the next map asks again whether there is a basemap.
+export function forgetMapInfo() {
+  info = null;
 }
