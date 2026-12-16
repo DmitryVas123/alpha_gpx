@@ -67,25 +67,20 @@ a time.
     ADR-048).**
 -   **20.3 Housekeeping and release 0.6.0.** No change to any output
     except where listed; each item is its own commit.
-    -   **Version constant in tests:** the tests that pin
-        `format_version` read `REPORT_FORMAT_VERSION` instead of a
-        literal, so a new report changes one line, not ten.
-    -   **Format history:** the comments above `REPORT_FORMAT_VERSION`
-        stop at 11; DATA_MODEL.md §6.1 holds the history, so the comment
-        points there instead of repeating it.
-    -   **Route groups faster:** `route_groups` compares every pair of
-        activities; 131 hikes took about 9 minutes per grouping in the
-        dataset project. Skip pairs whose bounding boxes, widened by
-        `max_distance_m`, do not overlap. Same groups on the synthetic
-        repeats and the reference data (a test compares both ways), and
-        the time before and after on the dataset project's hikes.
-    -   **Large modules:** `report.py`, `cli/app.py`, and
-        `cli/render.py` are each over a thousand lines. Split by topic
-        into packages with the same public names (`alpha.report`
-        re-exports), only if the import rules and every test stay as
-        they are; no behaviour change, goldens identical.
-    -   **Backlog:** the dataset entry becomes a pointer to the
-        repository and its reports.
+    -   **Version constant in tests:** done (2026-12-16).
+    -   **Format history:** done (2026-12-16).
+    -   **Route groups faster:** done (2026-12-16). Pairs with
+        bounding boxes far apart were already skipped; the time went to
+        the comparison of two lines, which now measures only the pieces
+        near each run of 32 points (`overlap._within`). Pair scores
+        bit-identical on 60 hikes, same groups on 131; grouping 131
+        hikes takes 15 s instead of about 9 minutes.
+    -   **Large modules:** done (2026-12-16): `alpha.report`,
+        `alpha.cli.render`, and `alpha.cli.app` are packages with one
+        module per topic; output of 16 commands and every `--help`
+        unchanged. The check found a broken `alpha scenarios --help`
+        (fixed, CHANGELOG).
+    -   **Backlog:** done (2026-12-16).
     -   **Pushing from an SSH session:** the remote or the credential
         store is set up so a push works without a desktop login (README,
         setup).
