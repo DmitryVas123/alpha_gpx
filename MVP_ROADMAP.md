@@ -18,7 +18,7 @@ has one place: the detailed record of finished phases is in
 -   A phase is planned here in full while it is open. When it is done, its
     record moves to PHASE_HISTORY.md and its row below stays.
 
-## Current state (2026-12-12)
+## Current state (2026-12-16)
 
 | Phase | Status | Delivered | ADRs |
 | 0 Foundation | ✅ | Package, tooling, `.gitignore`, architecture tests | 001, 008 |
@@ -42,9 +42,10 @@ has one place: the detailed record of finished phases is in
 | 18 German page, carried weight, relief, release 0.4.0 | ✅ | ALPHA's own texts and explanations in German on the German page; the weight carried per activity; shaded relief from the stored elevation tiles; UX review; release 0.4.0 | 043, 044 |
 | 19 Library interface, duration methods, release 0.5.0 | ✅ | `alpha.library` for other projects (pinned); Naismith–Langmuir, Tobler and the Swiss rule beside DIN 33466 (`--method`, the Scenarios tab); each method's error on your hikes (`alpha baseline`, Personal speeds); `tracks_de.csv`; one factor sign; release 0.5.0 | 045, 046 |
 
-Release `0.5.0` (CHANGELOG.md) has Phases 0 to 19.
-Versions: algorithm `0.3.0`, report format `47`, database schema `9`.
-The test suite has about 1,910 tests, including architecture rules,
+Release `0.5.0` (CHANGELOG.md) has Phases 0 to 19; 20.1 and 20.2 are
+done on the way to `0.6.0`.
+Versions: algorithm `0.3.0`, report format `48`, database schema `9`.
+The test suite has about 1,950 tests, including architecture rules,
 golden outputs, and the adversarial explanation set.
 
 Reference data: two planned routes and seven recorded activities, all in
@@ -64,6 +65,57 @@ a time.
     ADR-047).**
 -   **20.2 A stretch of the profile: done (2026-12-15; CHANGELOG,
     ADR-048).**
+-   **20.3 Housekeeping and release 0.6.0.** No change to any output
+    except where listed; each item is its own commit.
+    -   **Version constant in tests:** done (2026-12-16).
+    -   **Format history:** done (2026-12-16).
+    -   **Route groups faster:** done (2026-12-16). Pairs with
+        bounding boxes far apart were already skipped; the time went to
+        the comparison of two lines, which now measures only the pieces
+        near each run of 32 points (`overlap._within`). Pair scores
+        bit-identical on 60 hikes, same groups on 131; grouping 131
+        hikes takes 15 s instead of about 9 minutes.
+    -   **Large modules:** done (2026-12-16): `alpha.report`,
+        `alpha.cli.render`, and `alpha.cli.app` are packages with one
+        module per topic; output of 16 commands and every `--help`
+        unchanged. The check found a broken `alpha scenarios --help`
+        (fixed, CHANGELOG).
+    -   **Backlog:** done (2026-12-16).
+    -   **Pushing from an SSH session:** the remote or the credential
+        store is set up so a push works without a desktop login (README,
+        setup).
+    -   **Release 0.6.0:** CHANGELOG, version, tag after the merge. Then
+        the dataset project pins `v0.6.0` and measures 20.1 on public
+        hikes (spiked hikes left out, Tobler on steep bins).
+    -   Exit: the four checks, the docs build, and the explanation
+        evaluation pass; goldens unchanged by the housekeeping commits.
+
+## Planned after Phase 20
+
+Each is planned here in full when it becomes the next phase.
+
+-   **Phase 21 --- All hikes on one map.** Every activity (and, as an
+    option, plan) on the offline map at once, as lines or as a heat map,
+    with the filters the track list has (year, season, effort, kind).
+    Needs an ADR next to ADR-022: one more local-only endpoint with the
+    lines thinned along the way (for example a point every 50 m), never
+    in a report, log, or export. MapLibre's heat-map layer is already
+    vendored; the offline basemap covers the areas around the tracks.
+-   **Phase 22 --- Named stretches.** A stretch from 20.2 saved with a
+    name ("the climb to the hut") and every walk over it compared: time,
+    speed, ascent per hour, by date, with the day-to-day range of the
+    same-line comparison (ADR-034, ADR-040). Needs a table (schema 10)
+    and the matching of a walk to a saved stretch by shape.
+-   **Phase 23 --- ALPHA as an MCP server: a decision first.** A
+    read-only, local (stdio) server would let an AI client ask about the
+    stored hikes. Before any code, an ADR decides whether ALPHA offers
+    it, because it meets three rules: report data reaches whatever model
+    the client uses, hosted ones included (today only a local Ollama
+    model sees anything); the client's text is not validated against the
+    facts (ADR-020) and could break the product boundary (§1 of
+    CLAUDE.md); and coordinates must never be exposed. If it goes ahead:
+    coordinate-free report JSON only, opt-in, the standard library like
+    `alpha.llm`, and a clear warning about hosted clients.
 
 ## Open items
 
@@ -81,7 +133,10 @@ a time.
 -   **Moving threshold for speed fits: checked, unchanged.** On real
     hikes, only 0–5 min of climbing per hike is at 0.15–0.3 m/s; that
     band is mostly rests. Recheck if very steep normal-effort hikes are
-    added (ADR-021).
+    added (ADR-021). At DIN speeds, a slow climber (vertical factor 0.8)
+    on a constant 20 % slope moves at about 0.3 m/s in 3D (dataset
+    project, generated hikes); the public hikes can show how much real
+    climbing is that slow.
 -   **One-way routes.** Separate ascent and descent rates need several;
     today they share one factor (ADR-017).
 -   **An explicit effort factor** needs about three hard and five normal

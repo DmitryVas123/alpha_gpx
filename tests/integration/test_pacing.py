@@ -12,6 +12,7 @@ from alpha.application.pacing import pacing_of
 from alpha.application.tracks import Workspace, edit_track, import_file
 from alpha.cli import EXIT_BAD_PARAMS, EXIT_OK, main
 from alpha.domain.track import TrackKind
+from alpha.report import REPORT_FORMAT_VERSION
 from tests.helpers import LAT0
 from tests.integration.test_baseline import FIXTURES, add
 
@@ -57,7 +58,7 @@ def test_cli_json_and_api(stored: Path) -> None:
     argv = ["--data-dir", str(stored), "pacing", "1", "--parts", "4", "--json"]
     assert main(argv, out=out) == EXIT_OK
     report = json.loads(out.getvalue())
-    assert report["format_version"] == "48"
+    assert report["format_version"] == REPORT_FORMAT_VERSION
     assert report["provenance"] == "calculated"
     assert report["elevation_series"]["source"] == "recorded"
     assert report["params"] == {"parts": 4} and len(report["parts"]) == 4

@@ -1,5 +1,6 @@
 import io
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from alpha.cli import (
     EXIT_READ_ERROR,
     main,
 )
+from alpha.report import REPORT_FORMAT_VERSION
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -88,7 +90,7 @@ def test_analyse_json() -> None:
     assert code == EXIT_OK
     data = json.loads(text)
     (track,) = data["tracks"]
-    assert data["format_version"] == "48"
+    assert data["format_version"] == REPORT_FORMAT_VERSION
     assert track["source"] == {"element": "trk", "index": 0}
     assert track["summary"]["distance_m"]["unit"] == "m"
     assert track["analysis"]["params"]["profile_bin_m"] == 50.0
@@ -284,7 +286,7 @@ def test_help_of_every_command() -> None:
     """argparse formats help text with %: a unit like "%" must not break it."""
     import argparse
 
-    from alpha.cli.app import _parser
+    from alpha.cli.app.entry import _parser
 
     parser = _parser()
     commands = next(
@@ -292,4 +294,16 @@ def test_help_of_every_command() -> None:
     )
     assert commands.choices
     for name, sub in commands.choices.items():
-        assert sub.format_help(), name
+        text = sub.format_help()
+        assert text, name
+        # A bare "% r" is read as %r and prints the option's internals.
+        assert "option_strings" not in text, name
+        for action in sub._actions:
+            bare = re.sub(r"%%|%\(\w+\)s", "", action.help or "")
+            assert "%" not in bare, (name, action.option_strings)
+
+
+def test_the_report_format_version_is_pinned() -> None:
+    # The one place the value is written in the tests: change it on purpose,
+    # with the format history in DATA_MODEL.md §6.1 and the goldens.
+    assert REPORT_FORMAT_VERSION == "48"

@@ -13,6 +13,7 @@ from alpha.application.same_line import same_line_of
 from alpha.application.tracks import Workspace, edit_track, import_file
 from alpha.cli import EXIT_BAD_PARAMS, EXIT_OK, main
 from alpha.domain.track import TrackKind
+from alpha.report import REPORT_FORMAT_VERSION
 from tests.helpers import LAT0
 from tests.integration.test_baseline import FIXTURES, add
 
@@ -66,7 +67,7 @@ def test_cli_json_and_api(stored: Path) -> None:
     argv = ["--data-dir", str(stored), "same-line", "2", "--stretches", "4", "--json"]
     assert main(argv, out=out) == EXIT_OK
     report = json.loads(out.getvalue())
-    assert report["format_version"] == "48"
+    assert report["format_version"] == REPORT_FORMAT_VERSION
     assert report["provenance"] == "calculated"
     assert report["params"]["stretches"] == 4 and len(report["stretches"]) == 4
     assert [w["track_id"] for w in report["walks"]] == [2, 1]

@@ -31,7 +31,7 @@ broken. Network libraries are allowed only in `dem`, `llm`, `basemap`,
 and `osm`. Neither
 `gpx` nor `persistence` imports `application`, `cli`, or `report`.
 
-Entry points contain no calculations or SQL: `cli/render.py` only
+Entry points contain no calculations or SQL: `cli/render/` only
 formats; API route handlers only translate HTTP to use cases.
 
 ## 2. Components
@@ -156,7 +156,8 @@ gpx_model/
 │   │   ├── trips.py               # trips of several days: days, estimates, totals (ADR-042)
 │   │   ├── daylight.py            # daylight_at_start: local times, no coordinates out
 │   │   └── backup.py              # create_backup, list_backups, restore_backup
-│   ├── report.py                  # every JSON report (shared by CLI and API)
+│   ├── report/                    # every JSON report (shared by CLI and API), one
+│   │                              # module per topic; __init__ re-exports the names
 │   ├── library.py                 # ALPHA as a library: the pinned interface (ADR-045)
 │   ├── explain/
 │   │   ├── facts.py               # Fact, FactSet
@@ -165,8 +166,10 @@ gpx_model/
 │   │   └── explain.py             # template -> optional model -> validation
 │   ├── llm/ollama.py              # OllamaRewriter (loopback only, CPU retry)
 │   ├── cli/
-│   │   ├── app.py                 # commands and exit codes
-│   │   ├── render.py              # plain-text output
+│   │   ├── app/                   # commands and exit codes: entry (parser, main),
+│   │   │                          #   common, one module per command topic
+│   │   ├── render/                # plain-text output, one module per topic;
+│   │   │                          #   __init__ re-exports the names
 │   │   └── config.py              # .env / environment (API key; never printed)
 │   └── api/
 │       ├── app.py                 # create_app: context, handlers, routers

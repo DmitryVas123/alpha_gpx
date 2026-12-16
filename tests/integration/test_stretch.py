@@ -12,6 +12,7 @@ from alpha.application.stretch import StretchError, stretch_of
 from alpha.application.tracks import Workspace, edit_track, import_file
 from alpha.cli import EXIT_BAD_PARAMS, EXIT_OK, main
 from alpha.domain.track import TrackKind
+from alpha.report import REPORT_FORMAT_VERSION
 from tests.helpers import LAT0
 from tests.integration.test_baseline import FIXTURES, add
 
@@ -57,7 +58,7 @@ def test_cli_json_and_api(stored: Path) -> None:
     argv = [*base, "--from-km", "0.12", "--to-km", "0.48", "--json"]
     assert main(argv, out=out) == EXIT_OK
     report = json.loads(out.getvalue())
-    assert report["format_version"] == "48"
+    assert report["format_version"] == REPORT_FORMAT_VERSION
     assert report["provenance"] == "calculated"
     assert report["requested"] == {"from_m": 120.0, "to_m": 480.0}
     assert report["first_bin"] == 2 and report["last_bin"] == 9

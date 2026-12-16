@@ -104,8 +104,17 @@ def sample_positions(track: Track, spacing: float) -> tuple[FloatArray, FloatArr
     return lat, lon
 
 
+# Points handled together: consecutive samples, so a run is compact and
+# only the pieces near it need measuring (Phase 20.3).
+_RUN = 32
+
+
 def _within(points: FloatArray, lines: list[FloatArray], limit: float) -> np.ndarray:
-    """For each point: is it within ``limit`` of any piece of ``lines``?"""
+    """For each point: is it within ``limit`` of any piece of ``lines``?
+
+    A piece whose bounding box is farther than ``limit`` from a run of points'
+    bounding box cannot be within ``limit`` of any of them, so only the other
+    pieces are measured; the result is the same as measuring all of them."""
     hit = np.zeros(len(points), dtype=bool)
     for line in lines:
         if len(line) == 1:
@@ -114,12 +123,21 @@ def _within(points: FloatArray, lines: list[FloatArray], limit: float) -> np.nda
         start, end = line[:-1], line[1:]
         d = end - start
         length2 = np.maximum((d**2).sum(axis=1), 1e-12)
-        for begin in range(0, len(points), 256):  # bounded memory
-            p = points[begin : begin + 256, None, :]
-            t = np.clip(((p - start) * d).sum(axis=2) / length2, 0.0, 1.0)
-            nearest = start + t[..., None] * d
+        low, high = np.minimum(start, end), np.maximum(start, end)
+        for begin in range(0, len(points), _RUN):
+            run = points[begin : begin + _RUN]
+            gap = np.maximum(
+                0.0, np.maximum(low - run.max(axis=0), run.min(axis=0) - high)
+            )
+            near = np.hypot(gap[:, 0], gap[:, 1]) <= limit
+            if not near.any():
+                continue
+            s, dd, l2 = start[near], d[near], length2[near]
+            p = run[:, None, :]
+            t = np.clip(((p - s) * dd).sum(axis=2) / l2, 0.0, 1.0)
+            nearest = s + t[..., None] * dd
             dist = np.sqrt(((p - nearest) ** 2).sum(axis=2)).min(axis=1)
-            hit[begin : begin + 256] |= dist <= limit
+            hit[begin : begin + _RUN] |= dist <= limit
     return hit
 
 

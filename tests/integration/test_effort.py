@@ -23,7 +23,7 @@ from alpha.domain.track import Effort, TrackKind
 from alpha.modelling import BaselineParams
 from alpha.persistence import Database
 from alpha.persistence.schema import SCHEMA_VERSION
-from alpha.report import baseline_report, record_report
+from alpha.report import REPORT_FORMAT_VERSION, baseline_report, record_report
 from tests.integration.test_baseline import add
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -99,7 +99,7 @@ def test_baseline_fits_normal_efforts_and_compares_the_rest(ws: Workspace) -> No
     )
 
     report = baseline_report(view)
-    assert report["format_version"] == "48"
+    assert report["format_version"] == REPORT_FORMAT_VERSION
     assert report["effort"]["fitted_on"] == "normal"
     assert report["effort"]["included"] == ["normal", "not stated"]
     assert report["effort"]["outside_fit"][0]["effort"] == "hard"

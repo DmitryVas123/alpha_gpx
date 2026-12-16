@@ -17,6 +17,7 @@ from alpha.application.tracks import Workspace, edit_track, import_file
 from alpha.cli import EXIT_OK, main
 from alpha.domain.climb_performance import CLIMB_CHANCE
 from alpha.domain.track import TrackKind
+from alpha.report import REPORT_FORMAT_VERSION
 from tests.helpers import DEG_PER_METRE, LAT0, LON0, gpx_doc, trk, trkpt
 
 START = datetime(2026, 6, 1, 8, 0, tzinfo=UTC)
@@ -126,7 +127,7 @@ def test_cli_json_and_api(stored: Path) -> None:
     argv = ["--data-dir", str(stored), "climbs", "1", "--json"]
     assert main(argv, out=out) == EXIT_OK
     report = json.loads(out.getvalue())
-    assert report["format_version"] == "48"
+    assert report["format_version"] == REPORT_FORMAT_VERSION
     assert report["provenance"] == "calculated"
     assert report["chance_range"] == list(CLIMB_CHANCE)
     (climb,) = report["climbs"]
