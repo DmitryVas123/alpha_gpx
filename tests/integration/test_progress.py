@@ -15,6 +15,7 @@ from alpha.application.tracks import Workspace, edit_track, import_file
 from alpha.cli import EXIT_BAD_PARAMS, EXIT_OK, main
 from alpha.domain.route_groups import RouteGroupParams
 from alpha.domain.track import TrackKind
+from alpha.report import REPORT_FORMAT_VERSION
 from tests.helpers import DEG_PER_METRE, LAT0, LON0, gpx_doc, trk, trkpt
 from tests.integration.test_baseline import FIXTURES, START, add
 
@@ -83,7 +84,7 @@ def test_cli_json_and_api(stored: Path) -> None:
     out = io.StringIO()
     assert main(["--data-dir", str(stored), "progress", "--json"], out=out) == EXIT_OK
     report = json.loads(out.getvalue())
-    assert report["format_version"] == "48"
+    assert report["format_version"] == REPORT_FORMAT_VERSION
     assert report["fitted"]["status"] == "not enough data"
     assert [a["track_id"] for a in report["activities"]] == [1, 2]
     assert report["months"][0]["month"] == "2026-06"

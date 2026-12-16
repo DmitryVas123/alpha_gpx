@@ -25,6 +25,7 @@ from alpha.explain.guards import (
     pair_problems,
     unit_problems,
 )
+from alpha.report import REPORT_FORMAT_VERSION
 from tests.explain_attacks import ATTACKS, Attack, german_draft
 from tests.helpers import DEG_PER_METRE, LAT0, gpx_doc, trk, trkpt
 from tests.integration.test_baseline import START, add
@@ -86,7 +87,7 @@ def _summary(total: float, unmatched: float, types: dict[str, float]) -> dict[st
 # A path report as alpha.report.path_report builds it (ADR-025); hand-made so
 # the attacks do not need OSM files.
 PATHS_REPORT: dict[str, Any] = {
-    "format_version": "48",
+    "format_version": REPORT_FORMAT_VERSION,
     "track": {"id": 2, "source_filename": "x.gpx", "planned_track_id": None},
     "provenance": "as mapped",
     "source": {
@@ -125,7 +126,7 @@ def _row(key: str, a_m: float, b_m: float) -> dict[str, Any]:
 
 # The path comparison as alpha.report.path_comparison_report builds it.
 CMP_PATHS: dict[str, Any] = {
-    "format_version": "48",
+    "format_version": REPORT_FORMAT_VERSION,
     "a": {"id": 1, "source_filename": "a.gpx", "planned_track_id": None},
     "b": {"id": 2, "source_filename": "b.gpx", "planned_track_id": None},
     "provenance": "as mapped",

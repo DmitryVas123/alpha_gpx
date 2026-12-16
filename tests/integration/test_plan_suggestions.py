@@ -19,6 +19,7 @@ from alpha.application.tracks import (
 )
 from alpha.cli import EXIT_OK, main
 from alpha.domain.track import TrackKind
+from alpha.report import REPORT_FORMAT_VERSION
 from tests.helpers import DEG_PER_METRE, LAT0, gpx_doc, trk, trkpt
 from tests.integration.test_bulk_import import hike
 
@@ -150,7 +151,7 @@ def test_activities_cli_and_api(tmp_path: Path) -> None:
     out = io.StringIO()
     main([*argv, str(same), "--json"], out=out)
     report = json.loads(out.getvalue())
-    assert report["format_version"] == "48"
+    assert report["format_version"] == REPORT_FORMAT_VERSION
     assert report["suggestions"][0]["track_id"] == activity
     assert '"lat' not in out.getvalue() and "46.0" not in out.getvalue()
 

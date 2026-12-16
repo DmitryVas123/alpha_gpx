@@ -16,7 +16,7 @@ from alpha.domain.analysis import AnalysisParams
 from alpha.domain.scenarios import SCENARIO_METHODS
 from alpha.domain.track import TrackKind
 from alpha.modelling import BaselineParams, FitStatus
-from alpha.report import baseline_report
+from alpha.report import REPORT_FORMAT_VERSION, baseline_report
 from tests.helpers import DEG_PER_METRE, LAT0, gpx_doc, trk, trkpt
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -118,7 +118,7 @@ def test_cli_and_report(tmp_path: Path) -> None:
     assert len(json.loads(text)["excluded"]) == 3
 
     report = baseline_report(view)
-    assert report["format_version"] == "48"
+    assert report["format_version"] == REPORT_FORMAT_VERSION
     assert report["n_routes"] == 3
     one = report["models"]["multiplier"]
     assert one["status"] == "fitted" and one["provenance"] == "fitted"
