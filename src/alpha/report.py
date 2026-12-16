@@ -78,17 +78,8 @@ from alpha.weather import HOST as WEATHER_HOST
 from alpha.weather import LICENCE_URL as WEATHER_LICENCE_URL
 from alpha.weather import SOURCE_URL as WEATHER_SOURCE_URL
 
-# 2: summary gained distance_raw_m; distance_in_stops_m -> distance_while_stopped_m
-# 3: "elevation_series" (recorded or DEM, with provenance and attribution)
-# 4: elevation check report; list items gained "dem_datasets"
-# 5: elevation check gained "comparison.drift" and "warnings" (ELEVATION_DRIFT)
-# 6: elevation check gained "terrain_slope" and "terrain_slope_note"
-# 7: personal baseline report (Phase 7)
-# 8: baseline report holds two models ("models": multiplier, split)
-# 9: track records gained "effort"; baseline report gained "effort"
-# 10: scenario report gained "personal" (fitted assumptions, ADR-019)
-# 11: explanation report (ADR-020)
-# 48: stretch report (Phase 20.2, ADR-048)
+# Raised whenever a report gains, loses, or renames a field; the history of
+# every version is in DATA_MODEL.md §6.1 ("Format history").
 REPORT_FORMAT_VERSION = "48"
 
 
