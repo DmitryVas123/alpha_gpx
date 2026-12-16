@@ -1089,4 +1089,5 @@ export default {
   "more tracks": "mehr Touren",
   "The colour shows how many of the shown tracks pass a place: every {m} m along each track counts once.": "Die Farbe zeigt, wie viele der gezeigten Touren an einer Stelle vorbeiführen: jede Tour zählt alle {m} m einmal.",
   "Each line is one track; planned routes are dashed.": "Jede Linie ist eine Tour; geplante Routen sind gestrichelt.",
+  "Show all tracks": "Alle Touren zeigen",
 };

@@ -19,6 +19,14 @@ const keep = (key, value) => { try { localStorage.setItem(key, value); } catch {
 // Kept while the page is open, like the track list's filters.
 const filters = { kind: "", year: "", season: "", effort: "", colour: "kind" };
 
+// The lines of the profile's tracks, kept while the page is open: fetched
+// again when the set of tracks changed (an import, a delete) or after
+// forgetMapLines() (a profile switch). Going back to the view keeps the
+// map where it was.
+let cache = null; // { key, lines: Promise, module }
+export function forgetMapLines() { cache = null; }
+const keyOf = (records) => records.map((r) => r.id).sort((a, b) => a - b).join(",");
+
 const year = (r) => (r.started_at_utc ? r.started_at_utc.slice(0, 4) : null);
 
 function matches(r) {
@@ -134,20 +142,22 @@ export function renderAllMap(view) {
     keep(ENDS_KEY, hideEnds ? "hidden" : "shown");
     redraw(false);
   });
+  const filterSelects = [];
+  const filter = (label, name, options) => {
+    const s = select(label, filters[name], options, (v) => { filters[name] = v; redraw(true); });
+    filterSelects.push([name, s.querySelector("select")]);
+    return s;
+  };
   const colourSelect = select(t("Colour"), filters.colour,
     [["kind", t("by kind")], ["season", t("by season")], ["effort", t("by effort")]],
     (v) => { filters.colour = v; redraw(false); });
 
   const controls = el("div", { class: "all-map-controls" },
-    select(t("Kind"), filters.kind, [["", t("all kinds")], ["activity", t("activities")], ["planned", t("planned routes")]],
-      (v) => { filters.kind = v; redraw(true); }),
-    select(t("Year"), filters.year, [["", t("all years")], ...years.map((y) => [y, y])],
-      (v) => { filters.year = v; redraw(true); }),
-    select(t("Season"), filters.season, [["", t("all seasons")], ...SEASONS.map(([v]) => [v, seasonLabel(v)])],
-      (v) => { filters.season = v; redraw(true); }),
-    select(t("Effort"), filters.effort,
-      [["", t("all efforts")], ["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]],
-      (v) => { filters.effort = v; redraw(true); }),
+    filter(t("Kind"), "kind", [["", t("all kinds")], ["activity", t("activities")], ["planned", t("planned routes")]]),
+    filter(t("Year"), "year", [["", t("all years")], ...years.map((y) => [y, y])]),
+    filter(t("Season"), "season", [["", t("all seasons")], ...SEASONS.map(([v]) => [v, seasonLabel(v)])]),
+    filter(t("Effort"), "effort",
+      [["", t("all efforts")], ["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]]),
     el("span", { class: "segmented", role: "group", "aria-label": t("Show as") }, ...modeButtons),
     colourSelect,
     el("label", { title: t("Leaves out the first and last {m} m of every line, for a picture that does not show "
@@ -184,11 +194,23 @@ export function renderAllMap(view) {
     }));
   }
 
+  // No track matches: said on the map itself, with a way back to all tracks.
+  const resetButton = el("button", { type: "button" }, t("Show all tracks"));
+  resetButton.addEventListener("click", () => {
+    for (const [name, s] of filterSelects) { filters[name] = ""; s.value = ""; }
+    redraw(true);
+  });
+  const empty = el("div", { class: "map-message", hidden: true },
+    el("p", {}, t("No track matches these filters.")), resetButton);
+
   let basemapText = "";
   function redraw(fit) {
     const ids = new Set(records.filter(matches).map((r) => r.id));
-    colourSelect.hidden = mode === "heat";
+    // Kept in place, so the controls do not jump; heat maps have no colours.
+    colourSelect.querySelector("select").disabled = mode === "heat";
+    colourSelect.classList.toggle("muted", mode === "heat");
     if (!module) return;
+    empty.hidden = ids.size > 0;
     const colourOf = (id) => colourValue(COLOUR_OF[filters.colour](byId.get(id)));
     const dashedOf = (id) => byId.get(id).kind.value === "planned";
     const drawn = module.drawAllTracks(ids, mode, colourOf, dashedOf, hideEnds ? HIDE_ENDS_M : 0, fit);
@@ -201,7 +223,6 @@ export function renderAllMap(view) {
       parts.push(t("{k} shorter than {km} km left out while the ends are hidden",
         { k: tooShort, km: (2 * HIDE_ENDS_M) / 1000 }));
     }
-    if (!ids.size) parts.push(t("No track matches these filters."));
     count.textContent = parts.join(" · ");
     note.textContent = (mode === "heat"
       ? t("The colour shows how many of the shown tracks pass a place: every {m} m along each track counts once.", { m: spacing })
@@ -209,16 +230,28 @@ export function renderAllMap(view) {
   }
 
   count.textContent = t("Loading…");
-  Promise.all([mapModule, fetch("/map/tracks").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))])
+  const key = keyOf(records);
+  // Back from a track: the map where it was (its camera is read before the
+  // old map is replaced).
+  const camera = cache?.key === key && cache.module ? cache.module.allMapCamera() : null;
+  if (cache?.key !== key) {
+    const lines = fetch("/map/tracks").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    cache = { key, lines, module: null };
+    lines.catch(() => { if (cache?.lines === lines) cache = null; }); // tried again next time
+  }
+  const entry = cache;
+  Promise.all([mapModule, entry.lines])
     .then(async ([m, lines]) => {
       const shown = await m.showAllTracks(box, note, lines,
         (id) => (items.has(id) ? describe(items.get(id)) : { name: `#${id}`, detail: "" }),
-        (id) => { location.hash = `#/track/${id}/map`; });
+        (id) => { location.hash = `#/track/${id}/map`; }, camera);
       if (!shown) { count.textContent = ""; return; }
+      shown.map.getContainer().append(empty);
       module = m;
+      entry.module = m;
       spacing = lines.spacing_m;
       basemapText = await m.allTracksNote();
-      redraw(true);
+      redraw(!camera);
     })
     .catch((e) => { count.textContent = ""; mapFailed(note, e); });
 }

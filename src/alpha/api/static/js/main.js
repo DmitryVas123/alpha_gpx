@@ -22,7 +22,7 @@ import { renderCheck } from "./check.js";
 import { renderPlans } from "./plans.js";
 import { renderSheet } from "./sheet.js";
 import { renderTripSheet, renderTrips } from "./trips.js";
-import { renderAllMap } from "./allmap.js";
+import { forgetMapLines, renderAllMap } from "./allmap.js";
 
 const VIEWS = ["tracks", "map", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet"];
 
@@ -151,7 +151,13 @@ $("profile-select").addEventListener("change", async (event) => {
   invalidateDetail();
   await loadProfiles().catch(() => {});
   await loadTracks().catch((e) => status(String(e.message || e), true));
-  if (location.hash === "#/tracks") render(); else location.hash = "#/tracks";
+  forgetMapLines();
+  // The same view in the other profile (UX review 21.4); a view of one
+  // track, plan, or trip goes to its list, since ids belong to a profile.
+  const view = parse().view;
+  const home = { sheet: "tracks", tripsheet: "trips", plans: "compare" }[view] || view;
+  const target = home === "tracks" ? "#/tracks" : `#/${home}`;
+  if (location.hash === target) render(); else location.hash = target;
   refreshPreviews();
 });
 

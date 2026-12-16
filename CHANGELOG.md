@@ -44,6 +44,12 @@ with each release.
         has a legend from fewer to more tracks, a colour ramp that shows a
         single track and suits colour-blind readers (lighter on dark
         pages), no beads when zoomed in, and a neutral highlight.
+    -   a profile switch keeps the open view (a view of one track, plan,
+        or trip goes to its list); the Map view keeps the lines until a
+        track is imported or deleted and returns to where it was after
+        Back, says on the map when no track matches the filters (with
+        "Show all tracks"), and keeps the Colour menu in place in heat
+        mode, disabled.
 
 ## 0.6.0 --- 2026-12-16
 

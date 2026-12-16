@@ -182,11 +182,12 @@ function mapLocale() {
   };
 }
 
-async function createMap(container, note, geometry) {
+// camera: { center, zoom } to start from instead of the geometry's box.
+async function createMap(container, note, geometry, camera = null) {
   container.replaceChildren();
   const map = new maplibregl.Map({
     container, style: await style(), attributionControl: { compact: true }, locale: mapLocale(),
-    bounds: geometry.bbox_deg, fitBoundsOptions: { padding: 30 },
+    ...(camera || { bounds: geometry.bbox_deg, fitBoundsOptions: { padding: 30 } }),
     // 21.4: on a touch screen one finger scrolls the page, two move the map.
     cooperativeGestures: matchMedia("(pointer: coarse)").matches,
   });
@@ -384,15 +385,16 @@ function trackList(ids, describe, links) {
 }
 
 // Draw the lines of every track as a map (Phase 21.2). describe(id) gives
-// { name, detail } for the popups; onOpen(id) opens a track. A mouse on a
+// { name, detail } for the popups; onOpen(id) opens a track; camera (from
+// allMapCamera) starts where an earlier map was. A mouse on a
 // line names every track under it; a click on a single track opens it. A tap
 // (no hover on touch screens), or a click where tracks overlap, shows them as
 // links first (UX review 21.4).
-export async function showAllTracks(container, note, lines, describe, onOpen) {
+export async function showAllTracks(container, note, lines, describe, onOpen, camera = null) {
   all?.map.remove();
   all = null;
   if (!lines.bbox_deg) { note.textContent = t("No tracks to draw yet."); return null; }
-  const map = await createMap(container, note, lines);
+  const map = await createMap(container, note, lines, camera);
   for (const id of ALL_SOURCES) map.addSource(id, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   // Points lie every spacing_m along each track. Zoomed out, one zoom level
   // doubles the points under the 7 px radius, so the intensity halves per
@@ -444,6 +446,12 @@ export async function showAllTracks(container, note, lines, describe, onOpen) {
   pinned.on("close", () => highlight([]));
   all = { map, lines, note, highlight };
   return all;
+}
+
+// Where the map of all tracks looks (centre, zoom), to return there later.
+export function allMapCamera() {
+  if (!all) return null;
+  return { center: all.map.getCenter(), zoom: all.map.getZoom() };
 }
 
 // Highlight one track's line (from the list under the map), or none.
