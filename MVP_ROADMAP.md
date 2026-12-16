@@ -41,11 +41,11 @@ has one place: the detailed record of finished phases is in
 | 17 Release 0.3.0, data export, trips, activity sheet | ✅ | Release 0.3.0; `alpha export-data` and the ZIP download (tracks, trip days, reports; no coordinates); trips of several days (`alpha trip`, the Trips view, a trip sheet); the activity sheet; three independent UX reviews | 042 |
 | 18 German page, carried weight, relief, release 0.4.0 | ✅ | ALPHA's own texts and explanations in German on the German page; the weight carried per activity; shaded relief from the stored elevation tiles; UX review; release 0.4.0 | 043, 044 |
 | 19 Library interface, duration methods, release 0.5.0 | ✅ | `alpha.library` for other projects (pinned); Naismith–Langmuir, Tobler and the Swiss rule beside DIN 33466 (`--method`, the Scenarios tab); each method's error on your hikes (`alpha baseline`, Personal speeds); `tracks_de.csv`; one factor sign; release 0.5.0 | 045, 046 |
+| 20 Dataset findings, profile stretch, release 0.6.0 | ✅ | Activities with elevation spikes left out of the fits; Tobler refuses bins steeper than 100 %; a stretch of the profile (drag or type, `alpha stretch`); faster line comparison; one module per topic in `report` and the CLI; release 0.6.0 | 047, 048 |
 
-Release `0.5.0` (CHANGELOG.md) has Phases 0 to 19; 20.1 and 20.2 are
-done on the way to `0.6.0`.
+Release `0.6.0` (CHANGELOG.md) has Phases 0 to 20.
 Versions: algorithm `0.3.0`, report format `48`, database schema `9`.
-The test suite has about 1,950 tests, including architecture rules,
+The test suite has about 2,290 tests, including architecture rules,
 golden outputs, and the adversarial explanation set.
 
 Reference data: two planned routes and seven recorded activities, all in
@@ -53,42 +53,10 @@ Reference data: two planned routes and seven recorded activities, all in
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase: Phase 20 --- Findings from the dataset project, and tools other apps have
+## Next phase
 
-Goal: ALPHA acts on what the dataset project
-([alpha_dataset](https://github.com/DmitryVas123/alpha_dataset), ALPHA
-0.5.0 through `alpha.library`) measured on public hikes, and adds tools
-that similar apps offer and ALPHA lacked. Further steps are planned one at
-a time.
-
--   **20.1 Elevation spikes and steep bins: done (2026-12-15; CHANGELOG,
-    ADR-047).**
--   **20.2 A stretch of the profile: done (2026-12-15; CHANGELOG,
-    ADR-048).**
--   **20.3 Housekeeping and release 0.6.0.** No change to any output
-    except where listed; each item is its own commit.
-    -   **Version constant in tests:** done (2026-12-16).
-    -   **Format history:** done (2026-12-16).
-    -   **Route groups faster:** done (2026-12-16). Pairs with
-        bounding boxes far apart were already skipped; the time went to
-        the comparison of two lines, which now measures only the pieces
-        near each run of 32 points (`overlap._within`). Pair scores
-        bit-identical on 60 hikes, same groups on 131; grouping 131
-        hikes takes 15 s instead of about 9 minutes.
-    -   **Large modules:** done (2026-12-16): `alpha.report`,
-        `alpha.cli.render`, and `alpha.cli.app` are packages with one
-        module per topic; output of 16 commands and every `--help`
-        unchanged. The check found a broken `alpha scenarios --help`
-        (fixed, CHANGELOG).
-    -   **Backlog:** done (2026-12-16).
-    -   **Pushing from an SSH session:** the remote or the credential
-        store is set up so a push works without a desktop login (README,
-        setup).
-    -   **Release 0.6.0:** CHANGELOG, version, tag after the merge. Then
-        the dataset project pins `v0.6.0` and measures 20.1 on public
-        hikes (spiked hikes left out, Tobler on steep bins).
-    -   Exit: the four checks, the docs build, and the explanation
-        evaluation pass; goldens unchanged by the housekeeping commits.
+Phase 21 (all hikes on one map) is planned in full here before work
+starts; its outline is below.
 
 ## Planned after Phase 20
 
@@ -121,6 +89,11 @@ Each is planned here in full when it becomes the next phase.
 
 ### Needs data or the owner's input
 
+-   **Pushing from an SSH session (from 20.3):** Git Credential Manager
+    cannot store a login there ("Unable to persist credentials with the
+    'wincredman' credential store"). An SSH key for GitHub, or
+    `credential.credentialStore dpapi` with a token, would let a push
+    work without a desktop login; then README's setup says how.
 -   **More normal-effort routes.** Three more activate the flat/vertical
     model (8 routes, ADR-017). Steep normal-effort hikes help most: in
     the simulation two steep routes among 8 did as much for steep

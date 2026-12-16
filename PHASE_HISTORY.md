@@ -1130,3 +1130,32 @@ per-method errors shown with route counts; 0.5.0 tagged.
 
 Not in this phase (they belong to the dataset project): downloading or
 storing other people's hikes; the Garmin FIT SDK; benchmark reports.
+
+### Phase 20 --- Findings from the dataset project, and tools other apps have (done, 2026-12-16)
+
+Goal: ALPHA acts on what the dataset project
+([alpha_dataset](https://github.com/DmitryVas123/alpha_dataset), ALPHA
+0.5.0 through `alpha.library`) measured on public hikes, and adds tools
+that similar apps offer and ALPHA lacked. Further steps are planned one at
+a time.
+
+-   **20.1 Elevation spikes and steep bins: done (2026-12-15; CHANGELOG,
+    ADR-047).**
+-   **20.2 A stretch of the profile: done (2026-12-15; CHANGELOG,
+    ADR-048).**
+-   **20.3 Housekeeping and release 0.6.0: done (2026-12-16;
+    CHANGELOG).** Report format version read from its constant in the
+    tests; the format comment points to DATA_MODEL.md §6.1; line
+    comparison measures only nearby pieces (pair scores bit-identical on
+    60 hikes, grouping 131 hikes in 15 s instead of about 9 minutes);
+    `alpha.report`, `alpha.cli.render`, and `alpha.cli.app` split into
+    one module per topic with the output of 16 commands and every
+    `--help` unchanged, which found and fixed a broken `alpha scenarios
+    --help`; the backlog points to the dataset repository. Clean
+    checkout and tests; a 0.5.0 database used unchanged (schema 9).
+    Pushing from an SSH session needs the owner's credential setup and
+    moved to the roadmap's open items.
+
+Exit criteria: the four checks, the docs build, and the explanation
+evaluation pass; goldens unchanged by the housekeeping commits; 0.6.0
+tagged.

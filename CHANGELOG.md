@@ -4,8 +4,19 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
-## Unreleased
+## 0.6.0 --- 2026-12-16
 
+Phase 20: what the dataset project measured on public hikes, acted on
+(activities with elevation spikes stay out of the fits; Tobler refuses
+bins steeper than 100 %), a stretch of the profile, and housekeeping.
+Algorithm `0.3.0` (unchanged), report format `48` (from `47`: the
+stretch report; see DATA_MODEL.md), database schema `9` (unchanged: a
+0.5.0 database is used as it is, without an upgrade). Rehearsed on a
+0.5.0 database with notes, a carried weight, a plan link, a way back,
+and a trip: every stored row is unchanged, and the same commands add the
+same rows as 0.5.0. `alpha.library` names and parameters unchanged.
+
+-   **Release (20.3):** version `0.6.0`.
 -   **Elevation spikes and steep bins (20.1, ADR-047):** an activity
     whose elevation series has spikes (`ELEVATION_SPIKE_DETECTED`) stays
     out of the personal fits and the method comparison, listed with the
