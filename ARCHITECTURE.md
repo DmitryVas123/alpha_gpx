@@ -31,7 +31,7 @@ broken. Network libraries are allowed only in `dem`, `llm`, `basemap`,
 and `osm`. Neither
 `gpx` nor `persistence` imports `application`, `cli`, or `report`.
 
-Entry points contain no calculations or SQL: `cli/render.py` only
+Entry points contain no calculations or SQL: `cli/render/` only
 formats; API route handlers only translate HTTP to use cases.
 
 ## 2. Components
@@ -167,7 +167,8 @@ gpx_model/
 │   ├── llm/ollama.py              # OllamaRewriter (loopback only, CPU retry)
 │   ├── cli/
 │   │   ├── app.py                 # commands and exit codes
-│   │   ├── render.py              # plain-text output
+│   │   ├── render/                # plain-text output, one module per topic;
+│   │   │                          #   __init__ re-exports the names
 │   │   └── config.py              # .env / environment (API key; never printed)
 │   └── api/
 │       ├── app.py                 # create_app: context, handlers, routers

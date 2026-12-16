@@ -69,7 +69,7 @@ in MVP_ROADMAP.md.
 -   `alpha.persistence` is the only package that imports SQLAlchemy and
     runs SQL. Use cases in `alpha.application` own their transactions.
 -   Entry points (`cli`, `api`) contain no calculations or SQL;
-    `cli/render.py` only formats. FastAPI, Pydantic, Starlette, and
+    `cli/render/` only formats. FastAPI, Pydantic, Starlette, and
     uvicorn are imported only in `alpha.api`. JSON is built only in
     `alpha.report`; API schemas mirror it with `extra="forbid"`.
 -   The web page (`api/static/`: `index.html`, `app.css`, `map.js`, and
