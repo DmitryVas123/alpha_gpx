@@ -1,5 +1,6 @@
 import io
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -293,7 +294,13 @@ def test_help_of_every_command() -> None:
     )
     assert commands.choices
     for name, sub in commands.choices.items():
-        assert sub.format_help(), name
+        text = sub.format_help()
+        assert text, name
+        # A bare "% r" is read as %r and prints the option's internals.
+        assert "option_strings" not in text, name
+        for action in sub._actions:
+            bare = re.sub(r"%%|%\(\w+\)s", "", action.help or "")
+            assert "%" not in bare, (name, action.option_strings)
 
 
 def test_the_report_format_version_is_pinned() -> None:

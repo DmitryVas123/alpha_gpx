@@ -30,6 +30,13 @@ with each release.
     the same result. Grouping 131 public hikes by line took about 9
     minutes and now takes 15 s; plan suggestions, repeated routes, and
     the same climb are faster too. No output changes.
+-   **Help of `alpha scenarios` (20.3):** `--help` printed the option's
+    internals instead of "your own 95 % range" (argparse read `% r` as a
+    format code); the test of every command's help now catches a bare
+    `%`.
+-   **Code layout (20.3):** `alpha.report`, `alpha.cli.render`, and
+    `alpha.cli.app` are packages with one module per topic and the same
+    public names. No output changes.
 
 ## 0.5.0 --- 2026-12-12
 

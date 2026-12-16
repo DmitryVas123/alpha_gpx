@@ -269,7 +269,7 @@ def _parser() -> argparse.ArgumentParser:
         "--speed-multipliers",
         help="comma-separated, applied to all speeds (default "
         + ",".join(f"{k:g}" for k in DEFAULT_SPEED_MULTIPLIERS)
-        + "; with --personal: your own 95 % range)",
+        + "; with --personal: your own 95 %% range)",
     )
     sub.add_argument(
         "--personal",
