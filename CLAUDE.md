@@ -86,7 +86,9 @@ in MVP_ROADMAP.md.
     too; the page recognises it (ADR-043,
     `tests/integration/test_server_texts.py`).
 -   Coordinates leave the backend only through `GET /tracks/{id}/geometry`
-    for the local map (ADR-022), and in the GPX export of a planned route
+    and `GET /map/tracks` for the local map (ADR-022, ADR-049; the
+    privacy test in `tests/integration/test_geometry.py` requests every
+    route), and in the GPX export of a planned route
     the user asks for (`alpha export-plan --out`, `GET
     /tracks/{id}/export.gpx`; ADR-031). Never add them to another report,
     CLI output, log, explanation, or prompt.

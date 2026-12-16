@@ -60,30 +60,8 @@ heat map, filtered like the track list, with a click through to a track.
 Coordinates stay on this computer: one more local-only endpoint, never a
 report, log, CLI output, explanation, or export (ADR-022).
 
--   **21.1 Lines of all tracks, and the decision (ADR-049).**
-    -   Domain: `track_lines(track, spacing_m)` resamples each source
-        segment at an even spacing along the way (default 25 m, allowed
-        10--200 m), first and last point kept. Even spacing in metres,
-        not Douglas-Peucker: a heat map then weighs every metre walked
-        the same, whatever the recording interval (0.6--15 m spacing in
-        the reference data). No distances, times, or elevations.
-    -   Use case: the lines of every track of the profile, the plain
-        track (no way back), with id, kind, and point count; measured
-        on 131 synthetic hikes (time and response size in the ADR).
-    -   Report `track_lines_report` (format 49), API `GET /map/tracks?
-        spacing_m=`. The page filters; the endpoint has no filters.
-        No CLI command.
-    -   Privacy test: the list of endpoints checked for coordinates is
-        built from the app's routes, so a new endpoint fails the test
-        until it is checked or named as one of the three that carry
-        coordinates. Today's hand-written list misses newer endpoints
-        (stretch, climbs, pacing, and others). Requests to `/map/tracks`
-        are not logged with coordinates (test).
-    -   ADR-049 weighs: one endpoint for all tracks against one request
-        per track; even spacing against Douglas-Peucker; filtering on
-        the server against the page; and the ends of each line, which
-        often point to home: shown by default, since the page stays on
-        this computer, with a switch that hides them (21.2).
+-   **21.1 Lines of all tracks: done (2026-12-16; CHANGELOG, ADR-049).**
+    131 synthetic hikes: 1.0 MB at 25 m, 1.9 s (loading the points).
 -   **21.2 The map view.** A top-level "Map" view (`#/map`).
     -   Lines (thin, see-through, coloured by kind or year) or a heat
         map (MapLibre's heat-map layer, already vendored); the choice

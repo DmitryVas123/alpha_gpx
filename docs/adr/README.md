@@ -52,6 +52,7 @@ text); a reversed decision gets a new ADR that supersedes it.
 | [046](046-more-duration-methods.md) | Published duration methods beside DIN 33466: Naismith–Langmuir and Tobler along the profile, the Swiss hiking trails rule of thumb; their own speeds (typed or fitted speeds refused), DIN stays the default | 19 | Accepted |
 | [047](047-elevation-spikes-in-fits-and-tobler.md) | Activities with elevation spikes stay out of personal fits (with the reason); Tobler refuses profile bins steeper than 100 % | 20 | Accepted |
 | [048](048-a-stretch-of-the-profile.md) | A stretch chosen on the profile is widened to whole 50 m bins; ascent and descent by the summary's hysteresis on its points, time from the bins; calculated on the server | 20 | Accepted |
+| [049](049-lines-of-all-tracks.md) | Every track as points every 25 m along the way for the map of all hikes, through one local-only endpoint; the page filters and can hide the ends; the privacy test covers every route | 21 | Accepted |
 
 Numbers not in the table were reserved during planning and never
 written:

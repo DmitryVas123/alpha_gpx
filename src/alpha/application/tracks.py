@@ -21,7 +21,12 @@ from alpha.domain.analysis import (
     params_hash,
 )
 from alpha.domain.comparison import ComparisonResult, compare
-from alpha.domain.geometry import TrackGeometry, track_geometry
+from alpha.domain.geometry import (
+    TrackGeometry,
+    TrackLines,
+    track_geometry,
+    track_lines,
+)
 from alpha.domain.profile import cumulative_distance_m, profile_preview
 from alpha.domain.reference_elevation import with_elevation
 from alpha.domain.route import (
@@ -486,6 +491,26 @@ def geometry_of(
     return GeometryView(
         record, track_geometry(track, tolerance_m, params.distance_min_step_m)
     )
+
+
+@dataclass(frozen=True)
+class LinesView:
+    record: TrackRecord
+    lines: TrackLines
+
+
+def lines_of_tracks(
+    ws: Workspace, params: AnalysisParams, spacing_m: float
+) -> list[LinesView]:
+    """Every track of the profile as evenly spaced points, for the map of
+    all hikes (Phase 21, ADR-049). The plain track: a plan's way back is
+    not drawn twice. The way is jitter-filtered like the profiles."""
+    with ws.db.transaction() as repo:
+        loaded = [(r, repo.load_track(r.id)) for r in repo.list_tracks()]
+    return [
+        LinesView(r, track_lines(track, spacing_m, params.distance_min_step_m))
+        for r, track in loaded
+    ]
 
 
 @dataclass(frozen=True)

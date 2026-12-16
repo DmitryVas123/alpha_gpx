@@ -15,7 +15,7 @@ from alpha.persistence import DemProfileRecord
 
 # Raised whenever a report gains, loses, or renames a field; the history of
 # every version is in DATA_MODEL.md §6.1 ("Format history").
-REPORT_FORMAT_VERSION = "48"
+REPORT_FORMAT_VERSION = "49"
 
 
 def elevation_series_report(dem: DemProfileRecord | None) -> dict[str, Any]:

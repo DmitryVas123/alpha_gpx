@@ -924,6 +924,28 @@ class TrackGeometry(Strict):
     parts: list[GeometryPart] = Field(description="one per source segment")
 
 
+class LinePart(Strict):
+    lat_deg: list[float]
+    lon_deg: list[float]
+
+
+class TrackLine(Strict):
+    id: int
+    parts: list[LinePart] = Field(description="one per source segment")
+
+
+class TrackLines(Strict):
+    """Every track as evenly spaced points for the map of all hikes on this
+    computer (Phase 21, ADR-049)."""
+
+    format_version: str
+    spacing_m: float
+    track_count: int
+    point_count: int
+    bbox_deg: list[float] | None = Field(description="west, south, east, north")
+    tracks: list[TrackLine]
+
+
 class MapInfo(Strict):
     basemap: bool = Field(description="an offline basemap file is present")
     attribution: str

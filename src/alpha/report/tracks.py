@@ -8,7 +8,7 @@ from dataclasses import fields
 from typing import Any
 
 from alpha.application.profiles import Profile
-from alpha.application.tracks import RouteInfo, TrackView
+from alpha.application.tracks import LinesView, RouteInfo, TrackView
 from alpha.domain.analysis import (
     Analysis,
     TrackSummary,
@@ -219,6 +219,33 @@ def geometry_report(ref: dict[str, Any], geometry: TrackGeometry) -> dict[str, A
         "point_count": geometry.point_count,
         "bbox_deg": [min(lons), min(lats), max(lons), max(lats)] if lats else None,
         "parts": parts,
+    }
+
+
+def track_lines_report(views: Sequence[LinesView], spacing_m: float) -> dict[str, Any]:
+    """Every track as evenly spaced points for the map of all hikes (Phase
+    21, ADR-049). Like the geometry report, for the local page only: never
+    printed by the CLI, logged, exported, or sent to a language model. Five
+    decimals (about a metre) are enough at a spacing of 10 m or more."""
+    tracks: list[dict[str, Any]] = []
+    lats: list[float] = []
+    lons: list[float] = []
+    for v in views:
+        parts = []
+        for part in v.lines.parts:
+            lat = [round(float(x), 5) for x in part.lat_deg]
+            lon = [round(float(x), 5) for x in part.lon_deg]
+            parts.append({"lat_deg": lat, "lon_deg": lon})
+            lats += lat
+            lons += lon
+        tracks.append({"id": v.record.id, "parts": parts})
+    return {
+        "format_version": REPORT_FORMAT_VERSION,
+        "spacing_m": spacing_m,
+        "track_count": len(tracks),
+        "point_count": len(lats),
+        "bbox_deg": [min(lons), min(lats), max(lons), max(lats)] if lats else None,
+        "tracks": tracks,
     }
 
 

@@ -101,6 +101,7 @@ from alpha.report.tracks import (
     route_report,
     stored_track_report,
     track_explanation_input,
+    track_lines_report,
     track_report,
 )
 from alpha.report.trips import (
@@ -178,6 +179,7 @@ __all__ = [
     "summary_report",
     "to_json",
     "track_explanation_input",
+    "track_lines_report",
     "track_report",
     "trip_ref",
     "trip_report",

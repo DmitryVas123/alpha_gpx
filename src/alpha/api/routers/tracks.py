@@ -21,10 +21,12 @@ from alpha.application.tracks import (
     edit_track,
     geometry_of,
     import_file,
+    lines_of_tracks,
     list_tracks,
     profile_previews,
     show_track,
 )
+from alpha.domain.geometry import LINE_SPACING_M
 from alpha.domain.line_comparison import LineComparisonParams
 from alpha.domain.pacing import PacingParams
 from alpha.domain.paths import PathParams
@@ -47,6 +49,7 @@ from alpha.report import (
     stored_track_ref,
     stored_track_report,
     stretch_report,
+    track_lines_report,
 )
 
 router = APIRouter(tags=["tracks"])
@@ -248,6 +251,27 @@ def geometry(
     return geometry_report(
         stored_track_ref(r.id, r.source_filename, r.planned_track_id), view.geometry
     )
+
+
+@router.get(
+    "/map/tracks",
+    response_model=schemas.TrackLines,
+    responses=ERROR_RESPONSES,
+    summary="Every track as evenly spaced points for the map of all hikes (ADR-049)",
+    description=(
+        "Like /geometry it contains coordinates: for the page on this computer, "
+        "never logged. spacing_m: metres between points along the way (10 to "
+        "200). The page filters the tracks."
+    ),
+)
+def map_tracks(
+    ws: WorkspaceDep,
+    params: ParamsDep,
+    spacing_m: float = LINE_SPACING_M,
+) -> dict[str, Any]:
+    if not 10 <= spacing_m <= 200:
+        raise invalid_params("spacing_m must be between 10 and 200")
+    return track_lines_report(lines_of_tracks(ws, params, spacing_m), spacing_m)
 
 
 @router.get(

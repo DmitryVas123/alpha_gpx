@@ -4,6 +4,16 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
+## Unreleased
+
+-   **Lines of all tracks (21.1, ADR-049):** `GET /map/tracks?spacing_m=`
+    gives every track as points every 25 m along the way (10 to 200 m),
+    for the map of all hikes on this computer. Like the geometry of one
+    track it is the page's only, never logged, and never printed by the
+    CLI. The privacy test now requests every route of the API, not a
+    list of 15. Report format `49` (new report). Goldens:
+    `format_version` only.
+
 ## 0.6.0 --- 2026-12-16
 
 Phase 20: what the dataset project measured on public hikes, acted on

@@ -530,7 +530,7 @@ not.
 
 Every JSON output is built in `alpha.report` and is identical from the
 CLI (`--json`) and the API. Each report carries `format_version`
-(currently `"48"`).
+(currently `"49"`).
 
 | Report | CLI | API | Contents |
 |---|---|---|---|
@@ -663,6 +663,7 @@ Format history:
 -   47 (Phase 19.4): the data export gains `tracks_de.csv` (§7.19), and
     explanations write a factor with the multiplication sign (`×1.52`).
 -   48 (Phase 20.2): the stretch report (§7.21).
+-   49 (Phase 21.1): the lines of all tracks (§6.2, ADR-049).
 
 The report itself contains:
 
@@ -685,12 +686,13 @@ The report itself contains:
     byte-identical for the same input and params.
 -   No coordinates are included.
 
-### 6.2 Track geometry (ADR-022)
+### 6.2 Track geometry (ADR-022, ADR-049)
 
-The only report with coordinates. It is served to the local page as
-`GET /tracks/{id}/geometry`; no CLI command prints it, and no other
-report, log, or prompt contains coordinates. The one other output with
-coordinates is the GPX export of a planned route (§7.14, ADR-031).
+The only reports with coordinates. They are served to the local page as
+`GET /tracks/{id}/geometry` and `GET /map/tracks`; no CLI command prints
+them, and no other report, log, or prompt contains coordinates. The one
+other output with coordinates is the GPX export of a planned route
+(§7.14, ADR-031).
 
 -   `track_geometry(track, tolerance_m=2.0, min_step_m=0.0)`:
     -   Douglas-Peucker per source segment, in local metres;
@@ -702,6 +704,18 @@ coordinates is the GPX export of a planned route (§7.14, ADR-031).
     `point_count`, `bbox_deg` (west, south, east, north), and `parts[]`
     with `lat_deg`, `lon_deg`, `distance_m`. Coordinates are rounded to
     6 decimals (about 0.1 m).
+
+**Lines of all tracks** (`GET /map/tracks?spacing_m=`, ADR-049), for the
+map of all hikes:
+
+-   `track_lines(track, spacing_m=25.0, min_step_m=0.0)`: each source
+    segment as points every `spacing_m` metres along the jitter-filtered
+    way (§5.3), plus its last point; a regular point within 1 % of the
+    spacing from the end gives way to it. `spacing_m` from 10 to 200 m.
+-   The plain track of every track of the profile (no way back).
+-   JSON: `format_version`, `spacing_m`, `track_count`, `point_count`,
+    `bbox_deg`, and `tracks[]` with `id` and `parts[]` (`lat_deg`,
+    `lon_deg`, 5 decimals, about 1 m).
 
 ## 7. Comparison and scenario contracts
 
