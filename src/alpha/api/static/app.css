@@ -2,6 +2,7 @@
 :root {
   --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66;
   --line: #dcdcd6; --accent: #2b5c8f; --area: rgba(43, 92, 143, 0.14);
+  --control: #8a8a84; /* borders of form fields: 3:1 or more (UX review 21.4) */
   --warn: #9a5b00; --est: #6b3fa0; --obs: #1f7a4d;
   --g0: #e8eef5; --g1: #b9cde3; --g2: #f2c46d; --g3: #e48a3c; --g4: #c0392b; --g5: #7d1d12;
   /* path type and surface as mapped (ADR-025); descriptive, not a rating */
@@ -22,6 +23,7 @@
   :root:not([data-theme="light"]) {
     --bg: #16171a; --panel: #1f2125; --text: #e8e8e3; --muted: #9a9a93;
     --line: #34363b; --accent: #7fb0e0; --area: rgba(127, 176, 224, 0.16);
+    --control: #707379;
     --warn: #e0a84a; --est: #b99be0; --obs: #6fcf9a;
     --g0: #56657a; --g1: #3d5875; --g2: #a8843d; --g3: #c06a2a; --g4: #d0503f; --g5: #f08a7a;
     --p-path: #6fcf9a; --p-steps: #b99be0; --p-track: #d2a066; --p-cycleway: #6cc6d2;
@@ -34,6 +36,7 @@
 :root[data-theme="dark"] {
     --bg: #16171a; --panel: #1f2125; --text: #e8e8e3; --muted: #9a9a93;
     --line: #34363b; --accent: #7fb0e0; --area: rgba(127, 176, 224, 0.16);
+    --control: #707379;
     --warn: #e0a84a; --est: #b99be0; --obs: #6fcf9a;
     --g0: #56657a; --g1: #3d5875; --g2: #a8843d; --g3: #c06a2a; --g4: #d0503f; --g5: #f08a7a;
     --p-path: #6fcf9a; --p-steps: #b99be0; --p-track: #d2a066; --p-cycleway: #6cc6d2;
@@ -54,7 +57,7 @@ a { color: var(--accent); }
 .topbar { display: flex; flex-wrap: wrap; align-items: center;
           gap: 6px 12px; padding: 8px 16px;
           background: var(--panel); border-bottom: 1px solid var(--line); }
-.brand { font-weight: 700; font-size: 18px; letter-spacing: .02em; margin-right: 4px; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: .02em; margin: 0 4px 0 0; line-height: inherit; }
 nav.views { display: flex; gap: 2px; }
 nav.views a { padding: 6px 10px; border-radius: 6px; color: var(--text); text-decoration: none; }
 nav.views a:hover { background: var(--area); }
@@ -137,6 +140,17 @@ td.num, th.num { text-align: right; }
 button, select, input { font: inherit; color: inherit; background: var(--bg);
                         border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
 button { cursor: pointer; }
+select, input { border-color: var(--control); }
+/* A focus ring in both themes (the browser's is near-black, invisible on dark). */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.maplibregl-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* Forced colours (Windows high contrast): keep the pressed and current states,
+   and the legend swatches, which carry meaning (UX review 21.4). */
+@media (forced-colors: active) {
+  nav.views a.active, nav.views a[aria-current="page"], button[aria-pressed="true"] {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .swatch { forced-color-adjust: none; }
+}
 button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
 .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }

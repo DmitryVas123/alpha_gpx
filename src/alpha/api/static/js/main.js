@@ -50,9 +50,16 @@ async function render() {
     location.replace(`#/track/${newestTrack()}/overview`); // fires hashchange
     return;
   }
+  // Focus inside a view that is about to be hidden (a link that opened a
+  // track) would fall back to the page: it moves to the new view's heading.
+  const focusWasInView = document.activeElement?.closest?.("main") != null;
   for (const view of VIEWS) $(`view-${view}`).hidden = view !== route.view;
+  const navView = route.view === "plans" ? "compare" : route.view === "sheet" ? "tracks" : route.view === "tripsheet" ? "trips" : route.view;
   for (const link of document.querySelectorAll("nav.views a")) {
-    link.classList.toggle("active", link.dataset.view === (route.view === "plans" ? "compare" : route.view === "sheet" ? "tracks" : route.view === "tripsheet" ? "trips" : route.view));
+    const current = link.dataset.view === navView;
+    link.classList.toggle("active", current);
+    if (current) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+    if (current) document.title = `${link.textContent.trim()} – ALPHA`;
   }
   $("main").classList.toggle("fill", route.view === "tracks");
   if (route.view === "tracks") {
@@ -81,6 +88,11 @@ async function render() {
     renderPlans($("view-plans"), route.ids);
   } else {
     renderSpeeds($("view-speeds"));
+  }
+  const active = document.activeElement;
+  if (focusWasInView && (!active || active === document.body || !active.offsetParent)) {
+    const heading = $(`view-${route.view}`).querySelector("h1, h2");
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
   }
 }
 
@@ -268,6 +280,8 @@ themeButton.addEventListener("click", () => {
   applyTheme();
   render(); // the map and charts read the colours when drawn
 });
+// With the automatic theme, the system's switch recolours the map and charts.
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") render(); });
 
 // Static texts of index.html marked data-i18n, and their screen-reader labels.
 for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.textContent.trim());

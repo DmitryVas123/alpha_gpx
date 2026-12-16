@@ -28,6 +28,12 @@ with each release.
         (focus or hover highlights the line), and its popup names every
         track under the pointer with date, distance, and ascent; a tap,
         or a click where tracks overlap, shows them as links first.
+    -   a visible focus ring in both themes and on the map, form field
+        borders at 3:1, the current view marked (`aria-current`) and in
+        the tab title, "ALPHA" as the page heading, focus moved to the
+        new view's heading after a link in a view opened another, the
+        legend and pressed buttons kept in forced colours, and the map
+        recoloured when the system switches between light and dark.
 
 ## 0.6.0 --- 2026-12-16
 

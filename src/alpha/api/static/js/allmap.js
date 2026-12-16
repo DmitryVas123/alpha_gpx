@@ -78,7 +78,8 @@ export function renderAllMap(view) {
   const resolved = new Map();
   const colourValue = (expression) => {
     if (!resolved.has(expression)) {
-      const probe = el("span", { style: `color: ${expression}` });
+      // forced-color-adjust: forced colours would replace the colour read here.
+      const probe = el("span", { style: `color: ${expression}; forced-color-adjust: none` });
       document.body.append(probe);
       resolved.set(expression, getComputedStyle(probe).color);
       probe.remove();
