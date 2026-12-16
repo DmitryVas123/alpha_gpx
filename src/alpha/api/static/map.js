@@ -266,8 +266,8 @@ export async function showTrack(container, note, trackId, bins, onHover) {
 async function basemapNote() {
   return (await mapInfo()).basemap
     ? " " + t("Map: offline file.")
-    : " " + t("No offline basemap yet: the background is plain. A map of the areas around your tracks is "
-      + "downloaded once with 'alpha get-map --yes' in a terminal ('alpha get-map' first shows its size).");
+    : " " + t("No offline basemap yet: the background is plain. The Map view downloads one for the areas "
+      + "around your tracks (or 'alpha get-map --yes' in a terminal).");
 }
 
 // Recolour the current track. bins = null goes back to the gradient of the
@@ -516,18 +516,24 @@ export function drawAllTracks(ids, mode, colourOf, dashedOf, cutOf, fit) {
   return drawn;
 }
 
-// The basemap's state for the Map view, as a paragraph's content: the
-// commands as code, kept on one line.
+// The basemap's state for the Map view: { present, parts } with parts a
+// paragraph's content, the command as code kept on one line.
 export async function allTracksBasemap() {
-  if ((await mapInfo()).basemap) return [t("Map: offline file.")];
-  const template = t("No offline basemap yet: the background is plain. A map of the areas around your tracks "
-    + "is downloaded once in a terminal with {download}; {plan} first shows its size.");
-  const commands = { download: "alpha get-map --yes", plan: "alpha get-map" };
-  return template.split(/\{(\w+)\}/).map((piece, i) => {
+  if ((await mapInfo()).basemap) return { present: true, parts: [t("Map: offline file.")] };
+  const template = t("No offline basemap yet: the background is plain. “Download the offline map…” gets one "
+    + "for the areas around your tracks (or {download} in a terminal).");
+  const commands = { download: "alpha get-map --yes" };
+  const parts = template.split(/\{(\w+)\}/).map((piece, i) => {
     if (i % 2 === 0) return piece;
     const code = document.createElement("code");
     code.className = "nowrap";
     code.textContent = commands[piece] ?? piece;
     return code;
   });
+  return { present: false, parts };
+}
+
+// After a download: the next map asks again whether there is a basemap.
+export function forgetMapInfo() {
+  info = null;
 }

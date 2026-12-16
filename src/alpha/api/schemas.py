@@ -952,6 +952,38 @@ class MapInfo(Strict):
     build: str | None = Field(description="Protomaps build the file was cut from")
 
 
+class BasemapPlan(Strict):
+    """What downloading the offline basemap would cover (Phase 21.5,
+    ADR-050): counts only, never the areas. No network."""
+
+    format_version: str
+    basemap: bool = Field(description="an offline basemap file is present")
+    build: str | None = Field(description="Protomaps build of the present file")
+    track_count: int = Field(description="tracks in all profiles")
+    area_count: int = Field(description="areas after snapping and joining")
+    margin_km: float
+    max_zoom: int
+    tile_count_max: int = Field(description="an upper bound")
+    max_mb: float = Field(description="larger downloads are refused")
+    hosts: list[str] = Field(description="the only hosts a download contacts")
+    attribution: str
+
+
+class BasemapDownload(Strict):
+    """The build read and its size (Phase 21.5, ADR-050)."""
+
+    format_version: str
+    downloaded: bool = Field(description="false: larger than max_mb, nothing written")
+    build: str
+    basemap_version: str
+    tile_count: int
+    size_mb: float
+    index_mb: float = Field(description="read to learn the size")
+    request_count: int
+    max_mb: float
+    attribution: str
+
+
 class ReliefInfo(Strict):
     """Shaded relief for the map (Phase 18.4, ADR-044); no coordinates."""
 

@@ -115,4 +115,5 @@ nav:
       - adr/047-elevation-spikes-in-fits-and-tobler.md
       - adr/048-a-stretch-of-the-profile.md
       - adr/049-lines-of-all-tracks.md
+      - adr/050-offline-basemap-from-the-page.md
   - For AI assistants: ai-assistants.md

@@ -3,9 +3,9 @@
 // /map/tracks (coordinates, for this page only); names, dates, seasons, and
 // efforts from the track list the page already has.
 
-import { state } from "./api.js";
+import { api, state } from "./api.js";
 import { SEASONS, seasonColour, seasonLabel } from "./context.js";
-import { el, km, metres, trackName } from "./dom.js";
+import { el, km, metres, num, trackName } from "./dom.js";
 import { END_CUT_MAX_M, END_CUT_MIN_M, endCut_m } from "./lines.js";
 import { mapFailed, mapModule } from "./detail.js";
 import { t } from "./i18n.js";
@@ -254,8 +254,51 @@ export function renderAllMap(view) {
       module = m;
       entry.module = m;
       spacing = lines.spacing_m;
-      basemap.replaceChildren(...(await m.allTracksBasemap()));
+      const { present, parts } = await m.allTracksBasemap();
+      basemap.replaceChildren(...parts, ...(present ? [] : [" ", basemapButton(m, view)]));
       redraw(!camera);
     })
     .catch((e) => { count.textContent = ""; mapFailed(note, e); });
+}
+
+// The offline basemap from the page (Phase 21.5, ADR-050): what
+// `alpha get-map --yes` does, after a confirmation that says what is
+// covered and who learns what. Nothing is contacted before the OK.
+function basemapButton(m, view) {
+  const button = el("button", { type: "button" }, t("Download the offline map…"));
+  const status = el("span", { class: "muted", role: "status" });
+  button.addEventListener("click", async () => {
+    status.textContent = "";
+    let plan;
+    try { plan = await api("/map/basemap/plan"); } catch (e) { status.textContent = e.message; return; }
+    if (!plan.track_count) { status.textContent = t("No tracks yet: import GPX or FIT files with “Import…”."); return; }
+    const areas = plan.area_count === 1 ? t("one area") : t("{k} areas", { k: plan.area_count });
+    const tracks = plan.track_count === 1 ? t("one track") : t("the {k} tracks", { k: plan.track_count });
+    const ok = confirm(t("Download the offline map from Protomaps?") + "\n\n"
+      + t("It covers {areas} around {tracks} of all profiles ({km} km around each, "
+        + "zoom levels up to {z}). The servers ({hosts}) learn which map tiles are read: areas of about "
+        + "10 × 7 km around your tracks, never the tracks. ALPHA reads the size first and downloads nothing "
+        + "above {mb} MB; a large map can take some minutes.",
+      { areas, tracks, km: num(plan.margin_km, 1, 0), z: plan.max_zoom,
+        hosts: plan.hosts.join(", "), mb: num(plan.max_mb, 0) }));
+    if (!ok) return;
+    button.disabled = true;
+    status.textContent = t("Downloading the offline map… this can take some minutes.");
+    try {
+      const r = await api("/map/basemap", { method: "POST" });
+      if (!r.downloaded) {
+        status.textContent = t("Not downloaded: the map would be {size} MB, more than {mb} MB. In a terminal, "
+          + "'alpha get-map' with a smaller --margin-km or --max-zoom gets a smaller one.",
+        { size: num(r.size_mb, 1), mb: num(r.max_mb, 0) });
+        button.disabled = false;
+        return;
+      }
+      m.forgetMapInfo();
+      renderAllMap(view); // the map again, now on the downloaded basemap
+    } catch (e) {
+      status.textContent = e.message;
+      button.disabled = false;
+    }
+  });
+  return el("span", { class: "basemap-get" }, button, " ", status);
 }

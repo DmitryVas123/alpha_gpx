@@ -41,8 +41,9 @@ suggestions, alternatives, trips, and others) were never in that list.
 -   **The ends are shown by default:** the page stays on this computer,
     and the lines are the user's own. A switch on the page (Phase 21.2)
     hides the first and last 500 m of every line, for a screenshot that
-    does not point to home. Only the drawing changes; the server sends
-    whole lines.
+    does not point to home (since Phase 21.4: 400 to 900 m, a fixed
+    length per track, so the gaps do not ring a shared start). Only the
+    drawing changes; the server sends whole lines.
 -   **The privacy test covers every route:** its list of GET routes comes
     from the app's OpenAPI schema. The three responses with coordinates
     are named with their decision records; every other route is

@@ -80,10 +80,10 @@ report, log, CLI output, explanation, or export (ADR-022).
     checked in headless Edge. "Hide start and end" cuts 400--900 m per
     track (fixed per track, the owner's choice); a shared start can still
     show as the gap the tracks leave, and the page says so.
--   **21.5 The offline basemap from the page (the owner's choice, ADR
-    next to ADR-023):** a button with a confirmation, like the terrain
-    model's, runs what `alpha get-map --yes` does; a new network path, so
-    the rule in CLAUDE.md §4 and the privacy test change with it.
+-   **21.5 The offline basemap from the page: done (2026-12-16;
+    ADR-050).** A button in the Map view, a plan without network, then
+    the download after a confirmation; the network rule in CLAUDE.md §4
+    names it.
 
 Exit criteria: the four checks, the docs build, and the explanation
 evaluation pass; goldens unchanged except `format_version`; the

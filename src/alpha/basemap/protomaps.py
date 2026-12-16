@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from urllib.parse import urlsplit
 
 from alpha.basemap.extract import ExtractError, GetBytes
+from alpha.domain.text import msg
 
 BUILDS_URL = "https://build-metadata.protomaps.dev/builds.json"
 BUILD_URL = "https://build.protomaps.com/{key}"
@@ -27,7 +28,7 @@ _KEY = re.compile(r"(\d{8})\.pmtiles")
 def _checked(url: str) -> str:
     parts = urlsplit(url)
     if parts.scheme != "https" or parts.hostname not in HOSTS:
-        raise ExtractError(f"refusing to contact {parts.hostname!r}")
+        raise ExtractError(msg("refusing to contact {host}", host=repr(parts.hostname)))
     return url
 
 
@@ -39,7 +40,9 @@ def latest_build(today: date, min_age_days: int = 1) -> tuple[str, str]:
         with urllib.request.urlopen(request, timeout=TIMEOUT_S) as r:
             builds = json.loads(r.read(2_000_000))
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-        raise ExtractError(f"cannot read the Protomaps build list: {exc}") from None
+        raise ExtractError(
+            msg("cannot read the Protomaps build list: {exc}", exc=str(exc))
+        ) from None
     newest = today - timedelta(days=min_age_days)
     usable = []
     for build in builds if isinstance(builds, list) else []:
@@ -50,14 +53,14 @@ def latest_build(today: date, min_age_days: int = 1) -> tuple[str, str]:
         if built <= newest:
             usable.append((key, str(build.get("version", ""))))
     if not usable:
-        raise ExtractError("no usable Protomaps build in the list")
+        raise ExtractError(msg("no usable Protomaps build in the list"))
     return max(usable)
 
 
 def ranges(key: str) -> GetBytes:
     """Byte ranges of one build; each response must be exactly those bytes."""
     if _KEY.fullmatch(key) is None:
-        raise ExtractError(f"not a build name: {key!r}")
+        raise ExtractError(msg("not a build name: {key}", key=repr(key)))
     url = _checked(BUILD_URL.format(key=key))
 
     def get(offset: int, length: int) -> bytes:
@@ -67,12 +70,22 @@ def ranges(key: str) -> GetBytes:
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_S) as r:
                 if r.status != 206:
-                    raise ExtractError(f"server ignored the range (HTTP {r.status})")
+                    raise ExtractError(
+                        msg(
+                            "server ignored the range (HTTP {code})", code=f"{r.status}"
+                        )
+                    )
                 data: bytes = r.read(length + 1)
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise ExtractError(f"download failed: {exc}") from None
+            raise ExtractError(msg("download failed: {exc}", exc=str(exc))) from None
         if len(data) != length:
-            raise ExtractError(f"expected {length} bytes, got {len(data)}")
+            raise ExtractError(
+                msg(
+                    "expected {length} bytes, got {got}",
+                    length=f"{length}",
+                    got=f"{len(data)}",
+                )
+            )
         return data
 
     return get

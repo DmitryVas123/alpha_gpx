@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import TextIO
 
+from alpha.application.basemap import DEFAULT_MARGIN_M, DEFAULT_MAX_MB, DEFAULT_MAX_ZOOM
 from alpha.application.profiles import (
     DEFAULT_PROFILE,
     ProfileError,
@@ -386,16 +387,19 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_argument(
         "--margin-km",
         type=float,
-        default=3.0,
+        default=DEFAULT_MARGIN_M / 1000,
         help="map around each track (default %(default)s km)",
     )
     sub.add_argument(
-        "--max-zoom", type=int, default=15, help="most detailed zoom (default 15)"
+        "--max-zoom",
+        type=int,
+        default=DEFAULT_MAX_ZOOM,
+        help="most detailed zoom (default %(default)s)",
     )
     sub.add_argument(
         "--max-mb",
         type=float,
-        default=500.0,
+        default=DEFAULT_MAX_MB,
         help="refuse larger downloads (default %(default)s MB)",
     )
     sub.add_argument("--yes", action="store_true", help="really download")

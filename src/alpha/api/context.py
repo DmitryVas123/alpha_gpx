@@ -31,6 +31,7 @@ class ApiContext:
     _dem_api_key: str | None = field(repr=False)
     # One enrichment at a time: tiles are written to a shared cache.
     dem_lock: threading.Lock = field(default_factory=threading.Lock)
+    basemap_lock: threading.Lock = field(default_factory=threading.Lock)  # one download
     # One model call at a time (GPU memory); the model runs on request only.
     llm_lock: threading.Lock = field(default_factory=threading.Lock)
     profile_lock: threading.Lock = field(default_factory=threading.Lock)

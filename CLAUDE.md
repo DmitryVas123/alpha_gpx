@@ -99,7 +99,8 @@ in MVP_ROADMAP.md.
     -   `alpha enrich`, or `POST /tracks/{id}/dem` after a confirmation on
         the page;
     -   `alpha get-tiles --yes`;
-    -   `alpha get-map --yes` (plans offline without `--yes`);
+    -   `alpha get-map --yes` (plans offline without `--yes`), or `POST
+        /map/basemap` after a confirmation on the page (ADR-050);
     -   `alpha get-osm --yes` (plans offline without `--yes`);
     -   `alpha weather ID --yes`, or `POST /tracks/{id}/weather` after a
         confirmation on the page (sends a location on a 0.1° grid and

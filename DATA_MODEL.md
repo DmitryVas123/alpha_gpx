@@ -530,7 +530,7 @@ not.
 
 Every JSON output is built in `alpha.report` and is identical from the
 CLI (`--json`) and the API. Each report carries `format_version`
-(currently `"49"`).
+(currently `"50"`).
 
 | Report | CLI | API | Contents |
 |---|---|---|---|
@@ -664,6 +664,8 @@ Format history:
     explanations write a factor with the multiplication sign (`×1.52`).
 -   48 (Phase 20.2): the stretch report (§7.21).
 -   49 (Phase 21.1): the lines of all tracks (§6.2, ADR-049).
+-   50 (Phase 21.5): the offline basemap's plan and download (§6.2,
+    ADR-050).
 
 The report itself contains:
 
@@ -716,6 +718,20 @@ map of all hikes:
 -   JSON: `format_version`, `spacing_m`, `track_count`, `point_count`,
     `bbox_deg`, and `tracks[]` with `id` and `parts[]` (`lat_deg`,
     `lon_deg`, 5 decimals, about 1 m).
+
+**The offline basemap from the page** (ADR-050; no coordinates):
+
+-   `GET /map/basemap/plan` (`basemap_plan_report`, no network):
+    `format_version`, `basemap` (a file is present), `build`,
+    `track_count` (all profiles), `area_count`, `margin_km`, `max_zoom`,
+    `tile_count_max` (an upper bound), `max_mb`, `hosts`, `attribution`.
+-   `POST /map/basemap` (`basemap_download_report`): `format_version`,
+    `downloaded` (false: above `max_mb`, nothing written), `build`,
+    `basemap_version`, `tile_count`, `size_mb`, `index_mb`,
+    `request_count`, `max_mb`, `attribution`.
+-   Both take `margin_km` (0 to 50, default 3), `max_zoom` (0 to 15,
+    default 15), and `max_mb` (above 0, at most 5000, default 500), the
+    defaults of `alpha get-map`.
 
 ## 7. Comparison and scenario contracts
 

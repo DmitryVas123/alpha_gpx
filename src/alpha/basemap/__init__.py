@@ -8,10 +8,11 @@ from alpha.basemap.extract import (
     wanted_tiles,
     write,
 )
-from alpha.basemap.protomaps import latest_build, ranges
+from alpha.basemap.protomaps import HOSTS, latest_build, ranges
 from alpha.basemap.tiles import Box, expand, merge, snap
 
 __all__ = [
+    "HOSTS",
     "Box",
     "ExtractError",
     "ExtractPlan",

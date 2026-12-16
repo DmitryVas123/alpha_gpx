@@ -21,6 +21,13 @@ with each release.
     "Hide the ends" (off by default, kept like the relief switch) leaves
     out the first and last 500 m of every line, for a picture that does
     not show where hikes start and end. English and German, phone layout.
+-   **The offline basemap from the page (21.5, ADR-050):** the Map view's
+    "Download the offline map…" does what `alpha get-map --yes` does,
+    after a confirmation that names the areas, the hosts, what they
+    learn (which tiles, never the tracks), and the 500 MB limit; the map
+    is drawn again on the new file. `GET /map/basemap/plan` (counts, no
+    network) and `POST /map/basemap`; report format 50. The basemap's
+    error messages are translated on the German page.
 -   **UX session (21.4):** three independent reviews of the page (a
     first-time laptop user, a German phone user, accessibility and
     keyboard); fixes:
