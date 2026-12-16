@@ -72,31 +72,14 @@ report, log, CLI output, explanation, or export (ADR-022).
     filter, hidden ends, remembered settings, hover, click through, an
     empty profile (its filters now hidden). Open for 21.4: plans and
     tracks of unknown kind are both grey.
--   **21.4 A big UX session (the owner's request).** Held 2026-12-16:
-    three independent reviewers (a first-time laptop user, a German phone
-    user, an accessibility and keyboard reviewer); 45 findings merged
-    into 22. Fixes, one commit each:
-    -   **A. Reaching tracks:** a "Shown tracks" list under the map (links,
-        highlighted on the map on focus or hover); the popup lists every
-        track under the pointer with date, distance, and ascent; a tap
-        shows the list first, a mouse click on a single track opens it.
-    -   **B. Focus and semantics:** a visible focus ring in both themes,
-        the current view (`aria-current`, the tab title), focus after
-        opening a track, forced colours, control borders.
-    -   **C. Phone layout (page-wide, the owner's choice):** below 800 px
-        the header scrolls away, the banner is one line, touch targets
-        about 40 px; the map is shorter and moves with two fingers.
-    -   **D. Colours and legends:** planned routes dashed, the legend
-        lists only what is shown, line colours at 3:1 or more, a heat-map
-        legend ("fewer ... more tracks"), the heat map readable for one
-        track and when zoomed in.
-    -   **E. Behaviour:** the view is kept when the profile changes, the
-        lines are kept in memory until an import or delete, the map
-        keeps its place when a filter changes, controls do not jump.
-    -   **F. Texts:** no mouse-only wording or tooltip-only reasons,
-        German wording, "Hide the ends" cuts 400--900 m per track (fixed
-        per track, the owner's choice), so the gaps do not ring a shared
-        start, with a note that a shared start may still be guessable.
+-   **21.4 A big UX session: done (2026-12-16; CHANGELOG).** Three
+    independent reviewers (a first-time laptop user, a German phone user,
+    an accessibility and keyboard reviewer); 45 findings merged into 22,
+    fixed in six commits (A reaching tracks, B focus and semantics, C
+    phone layout, D colours and legends, E behaviour, F texts), each
+    checked in headless Edge. "Hide start and end" cuts 400--900 m per
+    track (fixed per track, the owner's choice); a shared start can still
+    show as the gap the tracks leave, and the page says so.
 -   **21.5 The offline basemap from the page (the owner's choice, ADR
     next to ADR-023):** a button with a confirmation, like the terrain
     model's, runs what `alpha get-map --yes` does; a new network path, so

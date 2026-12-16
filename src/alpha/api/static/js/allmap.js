@@ -6,10 +6,10 @@
 import { state } from "./api.js";
 import { SEASONS, seasonColour, seasonLabel } from "./context.js";
 import { el, km, metres, trackName } from "./dom.js";
+import { END_CUT_MAX_M, END_CUT_MIN_M, endCut_m } from "./lines.js";
 import { mapFailed, mapModule } from "./detail.js";
 import { t } from "./i18n.js";
 
-const HIDE_ENDS_M = 500;
 const MODE_KEY = "alpha.allmap.mode"; // "lines" or "heat"
 const ENDS_KEY = "alpha.allmap.ends"; // "hidden" when the user hid the ends
 
@@ -118,6 +118,7 @@ export function renderAllMap(view) {
 
   const count = el("p", { class: "muted", role: "status" });
   const note = el("p", { class: "muted" });
+  const basemap = el("p", { class: "muted small" });
   const legend = el("div", { class: "legend" });
   const box = el("div", { class: "map all-map" });
   // Every shown track as a link: the way to a track without the map (UX
@@ -139,6 +140,7 @@ export function renderAllMap(view) {
   ends.checked = hideEnds;
   ends.addEventListener("change", () => {
     hideEnds = ends.checked;
+    endsHint.hidden = !hideEnds;
     keep(ENDS_KEY, hideEnds ? "hidden" : "shown");
     redraw(false);
   });
@@ -160,16 +162,20 @@ export function renderAllMap(view) {
       [["", t("all efforts")], ["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]]),
     el("span", { class: "segmented", role: "group", "aria-label": t("Show as") }, ...modeButtons),
     colourSelect,
-    el("label", { title: t("Leaves out the first and last {m} m of every line, for a picture that does not show "
-      + "where your hikes start and end. Only the drawing changes.", { m: HIDE_ENDS_M }) },
-      ends, " " + t("Hide the ends ({m} m)", { m: HIDE_ENDS_M })));
+    el("label", {}, ends, " " + t("Hide start and end")));
+  const endsHint = el("p", { class: "muted small", hidden: !hideEnds },
+    t("The first and last {min} to {max} m of every track are not drawn (a fixed length for each track), "
+      + "so the picture does not show where your hikes start and end. Where many tracks start at the same place, "
+      + "the gap they leave around it can still give it away. Only the drawing changes.",
+    { min: END_CUT_MIN_M, max: END_CUT_MAX_M }));
 
   view.replaceChildren(el("div", { class: "page wide" },
     el("section", { class: "card" },
       el("h2", {}, t("All hikes on one map")),
-      el("p", { class: "muted" }, t("Every track you stored, on the offline map. Choose which ones with the filters; "
-        + "hover a line for its name and click it to open the track.")),
-      controls, count, box, legend, shownTracks, note)));
+      el("p", { class: "muted" }, t("All your stored tracks on one map; the filters choose which ones appear. "
+        + "Tap or click a line to open its track (where lines overlap, you choose from a list); "
+        + "the list under the map has every shown track.")),
+      controls, endsHint, count, basemap, box, legend, shownTracks, note)));
 
   if (!records.length) {
     note.textContent = t("No tracks yet: import GPX or FIT files with “Import…”.");
@@ -203,7 +209,6 @@ export function renderAllMap(view) {
   const empty = el("div", { class: "map-message", hidden: true },
     el("p", {}, t("No track matches these filters.")), resetButton);
 
-  let basemapText = "";
   function redraw(fit) {
     const ids = new Set(records.filter(matches).map((r) => r.id));
     // Kept in place, so the controls do not jump; heat maps have no colours.
@@ -213,20 +218,19 @@ export function renderAllMap(view) {
     empty.hidden = ids.size > 0;
     const colourOf = (id) => colourValue(COLOUR_OF[filters.colour](byId.get(id)));
     const dashedOf = (id) => byId.get(id).kind.value === "planned";
-    const drawn = module.drawAllTracks(ids, mode, colourOf, dashedOf, hideEnds ? HIDE_ENDS_M : 0, fit);
+    const drawn = module.drawAllTracks(ids, mode, colourOf, dashedOf, (id) => (hideEnds ? endCut_m(id) : 0), fit);
     const tooShort = ids.size - drawn.size;
     legend.replaceChildren(...(mode === "heat" ? heatLegend(module.heatRamp())
       : legendFor(filters.colour, records.filter((r) => drawn.has(r.id)))));
     fillList(drawn);
     const parts = [t("{n} of {total} tracks shown", { n: drawn.size, total: records.length })];
     if (tooShort) {
-      parts.push(t("{k} shorter than {km} km left out while the ends are hidden",
-        { k: tooShort, km: (2 * HIDE_ENDS_M) / 1000 }));
+      parts.push(t("{k} too short to draw without start and end", { k: tooShort }));
     }
     count.textContent = parts.join(" · ");
     note.textContent = (mode === "heat"
       ? t("The colour shows how many of the shown tracks pass a place: every {m} m along each track counts once.", { m: spacing })
-      : t("Each line is one track; planned routes are dashed.")) + basemapText;
+      : t("Each line is one track; planned routes are dashed."));
   }
 
   count.textContent = t("Loading…");
@@ -250,7 +254,7 @@ export function renderAllMap(view) {
       module = m;
       entry.module = m;
       spacing = lines.spacing_m;
-      basemapText = await m.allTracksNote();
+      basemap.replaceChildren(...(await m.allTracksBasemap()));
       redraw(!camera);
     })
     .catch((e) => { count.textContent = ""; mapFailed(note, e); });

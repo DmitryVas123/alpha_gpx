@@ -17,6 +17,20 @@ export function shownBbox(lines, ids) {
   return w === Infinity ? null : [w, s, e, n];
 }
 
+// How much of each end of a track "Hide start and end" leaves out: 400 to
+// 900 m, fixed per track id (an integer hash), so the gaps of tracks that
+// start at the same place do not all end on one circle around it, and
+// drawing the map again shows the same picture (UX review 21.4).
+export const END_CUT_MIN_M = 400;
+export const END_CUT_MAX_M = 900;
+export function endCut_m(id) {
+  let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return END_CUT_MIN_M + ((h >>> 0) % (END_CUT_MAX_M - END_CUT_MIN_M + 1));
+}
+
 // The parts of a track without its first and last `cut` points (the ends of
 // the whole track, not of each source segment). null when nothing is left.
 export function withoutEnds(parts, cut) {

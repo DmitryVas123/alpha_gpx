@@ -50,6 +50,14 @@ with each release.
         Back, says on the map when no track matches the filters (with
         "Show all tracks"), and keeps the Colour menu in place in heat
         mode, disabled.
+    -   texts: the Map view's intro names taps as well as clicks; "Hide
+        start and end" leaves out 400 to 900 m at each end, a fixed length
+        per track, so the gaps do not ring a shared start, and a visible
+        note says what it does and that a start shared by many tracks can
+        still show; the basemap hint is its own paragraph above the map,
+        with the commands as code; a press on the greyed-out Relief button
+        says why it is off; German wording ("angezeigt", "Anstrengung nicht
+        angegeben").
 
 ## 0.6.0 --- 2026-12-16
 

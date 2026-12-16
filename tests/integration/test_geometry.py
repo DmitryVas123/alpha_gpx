@@ -281,11 +281,12 @@ def test_page_scripts_parse(tmp_path: Path) -> None:
 
 def test_hiding_the_ends_and_the_box_of_the_shown_tracks(tmp_path: Path) -> None:
     """js/lines.js (Phase 21.2): the ends of the whole track are left out
-    by whole points (n points = n x spacing metres along the way)."""
+    by whole points (n points = n x spacing metres along the way), as much
+    at each end as endCut_m gives for the track."""
     lines_js = (STATIC / "js" / "lines.js").resolve().as_uri()
     script = tmp_path / "check.mjs"
     script.write_text(
-        f"""import {{ shownBbox, withoutEnds }} from "{lines_js}";
+        f"""import {{ endCut_m, shownBbox, withoutEnds }} from "{lines_js}";
 const part = (first, n) => ({{ lat_deg: [...Array(n).keys()].map((i) => first + i),
   lon_deg: [...Array(n).keys()].map((i) => -(first + i)) }});
 const lats = (parts) => parts && parts.map((p) => p.lat_deg);
@@ -298,6 +299,8 @@ console.log(JSON.stringify({{
   box: shownBbox({{ tracks: [{{ id: 1, parts: [part(0, 3)] }},
     {{ id: 2, parts: [part(10, 2)] }}] }}, new Set([2])),
   empty: shownBbox({{ tracks: [{{ id: 1, parts: [part(0, 3)] }}] }}, new Set()),
+  cuts: [...Array(500).keys()].map((i) => endCut_m(i + 1)),
+  again: endCut_m(17) === endCut_m(17),
 }}));
 """,
         "utf-8",
@@ -314,6 +317,12 @@ console.log(JSON.stringify({{
     assert out["none"] == [[0, 1, 2]]
     assert out["box"] == [-11, 10, -10, 11]
     assert out["empty"] is None
+    # UX review 21.4: 400 to 900 m, fixed per track, and spread over the range.
+    cuts = out["cuts"]
+    assert all(isinstance(c, int) and 400 <= c <= 900 for c in cuts)
+    assert out["again"]
+    assert len(set(cuts)) > 250
+    assert min(cuts) < 450 and max(cuts) > 850
 
 
 def test_page_modules_import_what_exists() -> None:

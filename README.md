@@ -421,8 +421,9 @@ The page can:
 -   draw the elevation and gradient profile, the climbs with their time,
     and the track on a map (the two follow each other's pointer);
 -   show all your hikes on one map ("Map"), as lines or as a heat map,
-    filtered by kind, year, season, and effort; "Hide the ends" leaves
-    out the first and last 500 m of every line for a screenshot;
+    filtered by kind, year, season, and effort; "Hide start and end"
+    leaves out 400 to 900 m at each end of every line (fixed per track)
+    for a screenshot;
 -   list every walk up each climb, on any activity, with its time and
     m/h;
 -   compare two tracks, and a plan with the activity that followed it;

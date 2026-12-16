@@ -39,6 +39,7 @@ const reliefOn = () => { try { return localStorage.getItem(RELIEF_KEY) === "on";
 // Shaded relief (Phase 18.4, ADR-044): a hillshade layer below the labels,
 // off by default; a button on the map switches it. Without stored elevation
 // tiles the button is greyed out and says why.
+let reliefCount = 0;
 function addRelief(map, r) {
   const button = document.createElement("button");
   button.type = "button";
@@ -49,9 +50,22 @@ function addRelief(map, r) {
   container.append(button);
   map.addControl({ onAdd: () => container, onRemove: () => container.remove() }, "top-left");
   if (!r.dataset) {
-    button.disabled = true;
-    button.title = t("No relief yet: it is drawn from stored elevation tiles. Check the elevation of a track "
+    // Focusable and said to be unavailable; a press shows why (a title is
+    // never seen on a touch screen or by most keyboard users).
+    button.setAttribute("aria-disabled", "true");
+    const why = document.createElement("p");
+    why.className = "relief-why";
+    why.id = `relief-why-${++reliefCount}`;
+    why.hidden = true;
+    why.textContent = t("No relief yet: it is drawn from stored elevation tiles. Check the elevation of a track "
       + "with COP30 (or add local DGM1 tiles) and the relief appears around it.");
+    button.setAttribute("aria-describedby", why.id);
+    button.setAttribute("aria-expanded", "false");
+    button.addEventListener("click", () => {
+      why.hidden = !why.hidden;
+      button.setAttribute("aria-expanded", String(!why.hidden));
+    });
+    container.append(why);
     return;
   }
   map.addSource("relief", { type: "raster-dem", tiles: [RELIEF_TILES], tileSize: 256, encoding: "mapbox",
@@ -461,18 +475,17 @@ export function highlightTrack(id) {
 
 // Redraw: ids = the tracks to show (a Set), mode "lines" or "heat",
 // colourOf(id) a colour for lines, dashedOf(id) true for a dashed line (a
-// planned route), hideEnds_m = metres to leave out at both
+// planned route), cutOf(id) = metres to leave out at both
 // ends (0 = none). fit: move the map to the shown tracks. Returns the ids
 // of the tracks drawn (a track too short to show without its ends is not).
-export function drawAllTracks(ids, mode, colourOf, dashedOf, hideEnds_m, fit) {
+export function drawAllTracks(ids, mode, colourOf, dashedOf, cutOf, fit) {
   if (!all) return new Set();
   const { map, lines } = all;
-  const cut = hideEnds_m > 0 ? Math.round(hideEnds_m / lines.spacing_m) : 0;
   const lineFeatures = [], points = [];
   const drawn = new Set();
   for (const track of lines.tracks) {
     if (!ids.has(track.id)) continue;
-    const parts = withoutEnds(track.parts, cut);
+    const parts = withoutEnds(track.parts, Math.round(cutOf(track.id) / lines.spacing_m));
     if (!parts) continue;
     drawn.add(track.id);
     const color = colourOf(track.id), dashed = dashedOf(track.id);
@@ -503,6 +516,18 @@ export function drawAllTracks(ids, mode, colourOf, dashedOf, hideEnds_m, fit) {
   return drawn;
 }
 
-export async function allTracksNote() {
-  return basemapNote();
+// The basemap's state for the Map view, as a paragraph's content: the
+// commands as code, kept on one line.
+export async function allTracksBasemap() {
+  if ((await mapInfo()).basemap) return [t("Map: offline file.")];
+  const template = t("No offline basemap yet: the background is plain. A map of the areas around your tracks "
+    + "is downloaded once in a terminal with {download}; {plan} first shows its size.");
+  const commands = { download: "alpha get-map --yes", plan: "alpha get-map" };
+  return template.split(/\{(\w+)\}/).map((piece, i) => {
+    if (i % 2 === 0) return piece;
+    const code = document.createElement("code");
+    code.className = "nowrap";
+    code.textContent = commands[piece] ?? piece;
+    return code;
+  });
 }

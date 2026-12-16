@@ -155,6 +155,7 @@ button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
 .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .muted { color: var(--muted); }
+.small { font-size: 13px; }
 .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid currentColor; font-weight: 400;
        text-transform: none; letter-spacing: 0; }
 .estimated { color: var(--est); } .observed { color: var(--obs); } .unknown { color: var(--muted); }
@@ -184,7 +185,10 @@ label input[type="time"], label input[type="date"] { margin-left: 4px; }
 .maplibregl-ctrl-group button.relief-toggle { width: auto; padding: 0 8px; font: inherit; font-size: 12px; color: #333; }
 .maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"] { background: #2c5d8f; color: #fff; font-weight: 600; }
 .maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"]:hover { background: #244e79; }
-.maplibregl-ctrl-group button.relief-toggle:disabled { color: #999; cursor: help; }
+.maplibregl-ctrl-group button.relief-toggle[aria-disabled="true"] { color: #6b6b66; cursor: help; }
+.relief-why { margin: 0; max-width: 240px; padding: 6px 8px; font-size: 12px; line-height: 1.4; color: #333;
+              border-top: 1px solid #ddd; }
+code.nowrap { white-space: nowrap; background: var(--area); padding: 1px 5px; border-radius: 4px; }
 /* All hikes on one map (Phase 21.2) */
 .all-map { height: min(70vh, 640px); }
 .map-message { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column;
