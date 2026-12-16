@@ -66,9 +66,12 @@ report, log, CLI output, explanation, or export (ADR-022).
     coloured by kind, season, or effort (the page's colour tokens) rather
     than by year; the year is a filter. The heat map's intensity halves
     per zoom level out, so one hike stays faint and many bright.
--   **21.3 Check and release notes.** Headless browser on the synthetic
-    demo profile: English, German, phone, both modes, filters, hidden
-    ends, click through. CHANGELOG, DATA_MODEL §6.2, README.
+-   **21.3 Check and release notes: done (2026-12-16).** Headless Edge
+    on the synthetic demo profile (21 tracks, 3 plans) and on 131
+    synthetic hikes: English, German, dark, phone, both modes, every
+    filter, hidden ends, remembered settings, hover, click through, an
+    empty profile (its filters now hidden). Open for 21.4: plans and
+    tracks of unknown kind are both grey.
 -   **21.4 A big UX session (the owner's request).** At least three
     independent reviewers (subagents), each with its own brief and
     without the others' findings: for example a first-time user on a

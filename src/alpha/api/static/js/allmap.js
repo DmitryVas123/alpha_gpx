@@ -128,6 +128,7 @@ export function renderAllMap(view) {
   if (!records.length) {
     note.textContent = t("No tracks yet: import GPX or FIT files with “Import…”.");
     box.hidden = true;
+    controls.hidden = true; // nothing to filter
     return;
   }
 
