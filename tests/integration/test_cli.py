@@ -285,7 +285,7 @@ def test_help_of_every_command() -> None:
     """argparse formats help text with %: a unit like "%" must not break it."""
     import argparse
 
-    from alpha.cli.app import _parser
+    from alpha.cli.app.entry import _parser
 
     parser = _parser()
     commands = next(

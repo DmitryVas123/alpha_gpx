@@ -271,9 +271,10 @@ def test_get_map_plans_without_network(
 def _fake_build(monkeypatch: pytest.MonkeyPatch) -> Callable[[], int]:
     source = Counting()
     monkeypatch.setattr(
-        "alpha.cli.app.latest_build", lambda today: ("20261127.pmtiles", "4.15.2")
+        "alpha.cli.app.downloads.latest_build",
+        lambda today: ("20261127.pmtiles", "4.15.2"),
     )
-    monkeypatch.setattr("alpha.cli.app.build_ranges", lambda key: source)
+    monkeypatch.setattr("alpha.cli.app.downloads.build_ranges", lambda key: source)
     return lambda: len(source.calls)
 
 

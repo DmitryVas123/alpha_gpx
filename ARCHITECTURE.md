@@ -166,7 +166,8 @@ gpx_model/
 │   │   └── explain.py             # template -> optional model -> validation
 │   ├── llm/ollama.py              # OllamaRewriter (loopback only, CPU retry)
 │   ├── cli/
-│   │   ├── app.py                 # commands and exit codes
+│   │   ├── app/                   # commands and exit codes: entry (parser, main),
+│   │   │                          #   common, one module per command topic
 │   │   ├── render/                # plain-text output, one module per topic;
 │   │   │                          #   __init__ re-exports the names
 │   │   └── config.py              # .env / environment (API key; never printed)

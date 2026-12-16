@@ -190,9 +190,9 @@ def _fake_geofabrik(monkeypatch: pytest.MonkeyPatch, source: Path) -> None:
         out.write_bytes(source.read_bytes())
         return out, hashlib.md5(out.read_bytes()).hexdigest()
 
-    monkeypatch.setattr("alpha.cli.app.osm_index", _index)
-    monkeypatch.setattr("alpha.cli.app.osm_file_size", lambda url: 1000)
-    monkeypatch.setattr("alpha.cli.app.osm_download", fake_download)
+    monkeypatch.setattr("alpha.cli.app.downloads.osm_index", _index)
+    monkeypatch.setattr("alpha.cli.app.downloads.osm_file_size", lambda url: 1000)
+    monkeypatch.setattr("alpha.cli.app.downloads.osm_download", fake_download)
 
 
 def test_get_osm_and_paths(
