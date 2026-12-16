@@ -21,6 +21,13 @@ with each release.
     "Hide the ends" (off by default, kept like the relief switch) leaves
     out the first and last 500 m of every line, for a picture that does
     not show where hikes start and end. English and German, phone layout.
+-   **UX session (21.4):** three independent reviews of the page (a
+    first-time laptop user, a German phone user, accessibility and
+    keyboard); fixes:
+    -   the Map view lists the shown tracks as links under the map
+        (focus or hover highlights the line), and its popup names every
+        track under the pointer with date, distance, and ascent; a tap,
+        or a click where tracks overlap, shows them as links first.
 
 ## 0.6.0 --- 2026-12-16
 

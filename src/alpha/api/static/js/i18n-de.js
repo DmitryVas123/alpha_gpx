@@ -1080,4 +1080,6 @@ export default {
   "unknown kind": "Art unbekannt",
   "{k} shorter than {km} km left out while the ends are hidden": "{k} kürzer als {km} km weggelassen, solange die Enden ausgeblendet sind",
   "{n} of {total} tracks shown": "{n} von {total} Touren gezeigt",
+  "Shown tracks ({n})": "Angezeigte Touren ({n})",
+  "and {n} more tracks here": "und {n} weitere Touren hier",
 };

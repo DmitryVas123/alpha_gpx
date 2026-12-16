@@ -5,7 +5,7 @@
 
 import { state } from "./api.js";
 import { SEASONS, seasonColour, seasonLabel } from "./context.js";
-import { el, trackName } from "./dom.js";
+import { el, km, metres, trackName } from "./dom.js";
 import { mapFailed, mapModule } from "./detail.js";
 import { t } from "./i18n.js";
 
@@ -57,9 +57,18 @@ function select(label, value, options, onChange) {
   return el("label", {}, label + " ", s);
 }
 
+// "#4 Name" and "2030-04-09 · 13.04 km · ↑ 896 m", from the track list.
+function describe(item) {
+  const r = item.record, s = item.summary;
+  const detail = [r.started_at_utc ? r.started_at_utc.slice(0, 10) : t(r.kind.value), km(s.distance_m.value),
+    s.ascent_m.value == null ? null : "↑ " + metres(s.ascent_m.value)].filter(Boolean).join(" · ");
+  return { name: trackName(r), detail };
+}
+
 export function renderAllMap(view) {
   const records = state.tracks.map((i) => i.record);
   const byId = new Map(records.map((r) => [r.id, r]));
+  const items = new Map(state.tracks.map((i) => [i.record.id, i]));
   const years = [...new Set(records.map(year).filter(Boolean))].sort().reverse();
   let mode = stored(MODE_KEY) === "heat" ? "heat" : "lines";
   let hideEnds = stored(ENDS_KEY) === "hidden";
@@ -81,6 +90,11 @@ export function renderAllMap(view) {
   const note = el("p", { class: "muted" });
   const legend = el("div", { class: "legend" });
   const box = el("div", { class: "map all-map" });
+  // Every shown track as a link: the way to a track without the map (UX
+  // review 21.4, keyboard and screen readers); focus or hover highlights it.
+  const listTitle = el("summary", {});
+  const shownList = el("ul", { class: "shown-tracks-list" });
+  const shownTracks = el("details", { class: "shown-tracks" }, listTitle, shownList);
   const modeButtons = [["lines", t("Lines")], ["heat", t("Heat map")]].map(([value, text]) => {
     const b = el("button", { type: "button", "aria-pressed": String(mode === value) }, text);
     b.addEventListener("click", () => {
@@ -123,13 +137,29 @@ export function renderAllMap(view) {
       el("h2", {}, t("All hikes on one map")),
       el("p", { class: "muted" }, t("Every track you stored, on the offline map. Choose which ones with the filters; "
         + "hover a line for its name and click it to open the track.")),
-      controls, count, box, legend, note)));
+      controls, count, box, legend, shownTracks, note)));
 
   if (!records.length) {
     note.textContent = t("No tracks yet: import GPX or FIT files with “Import…”.");
     box.hidden = true;
+    shownTracks.hidden = true;
     controls.hidden = true; // nothing to filter
     return;
+  }
+
+  // Newest first, like the track list's dates.
+  function fillList(drawn) {
+    const shown = records.filter((r) => drawn.has(r.id))
+      .sort((a, b) => (b.started_at_utc || "").localeCompare(a.started_at_utc || "") || b.id - a.id);
+    listTitle.textContent = t("Shown tracks ({n})", { n: shown.length });
+    shownList.replaceChildren(...shown.map((r) => {
+      const { name, detail } = describe(items.get(r.id));
+      const link = el("a", { href: `#/track/${r.id}/map` }, name);
+      for (const [on, id] of [["mouseenter", r.id], ["focus", r.id], ["mouseleave", null], ["blur", null]]) {
+        link.addEventListener(on, () => module?.highlightTrack(id));
+      }
+      return el("li", {}, link, " ", el("span", { class: "muted" }, detail));
+    }));
   }
 
   let basemapText = "";
@@ -139,8 +169,10 @@ export function renderAllMap(view) {
     legend.replaceChildren(...(mode === "heat" ? [] : legendFor(filters.colour)));
     if (!module) return;
     const colourOf = (id) => colourValue(COLOUR_OF[filters.colour](byId.get(id)));
-    const tooShort = module.drawAllTracks(ids, mode, colourOf, hideEnds ? HIDE_ENDS_M : 0, fit);
-    const parts = [t("{n} of {total} tracks shown", { n: ids.size - tooShort, total: records.length })];
+    const drawn = module.drawAllTracks(ids, mode, colourOf, hideEnds ? HIDE_ENDS_M : 0, fit);
+    const tooShort = ids.size - drawn.size;
+    fillList(drawn);
+    const parts = [t("{n} of {total} tracks shown", { n: drawn.size, total: records.length })];
     if (tooShort) {
       parts.push(t("{k} shorter than {km} km left out while the ends are hidden",
         { k: tooShort, km: (2 * HIDE_ENDS_M) / 1000 }));
@@ -155,10 +187,10 @@ export function renderAllMap(view) {
   count.textContent = t("Loading…");
   Promise.all([mapModule, fetch("/map/tracks").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))])
     .then(async ([m, lines]) => {
-      const drawn = await m.showAllTracks(box, note, lines,
-        (id) => (byId.has(id) ? trackName(byId.get(id)) : `#${id}`),
+      const shown = await m.showAllTracks(box, note, lines,
+        (id) => (items.has(id) ? describe(items.get(id)) : { name: `#${id}`, detail: "" }),
         (id) => { location.hash = `#/track/${id}/map`; });
-      if (!drawn) { count.textContent = ""; return; }
+      if (!shown) { count.textContent = ""; return; }
       module = m;
       spacing = lines.spacing_m;
       basemapText = await m.allTracksNote();

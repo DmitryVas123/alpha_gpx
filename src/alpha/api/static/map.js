@@ -323,13 +323,53 @@ export async function showComparison(container, note, a, b) {
 // computes no distance. Hiding the ends leaves out whole points: with even
 // spacing, n points are n × spacing_m metres along the way.
 
-let all = null; // { map, lines, popup, note, opened }
+let all = null; // { map, lines, note }
 
 const ALL_SOURCES = ["all-lines", "all-heat"];
+const NEAR_PX = 8; // a pointer this close to a line is on it (thin lines, fingers)
+const LIST_MAX = 6; // tracks named in one popup
 
-// Draw the lines of every track as a map (Phase 21.2). nameOf(id) gives the
-// text shown on hover; onOpen(id) is called on a click.
-export async function showAllTracks(container, note, lines, nameOf, onOpen) {
+// The ids of the drawn tracks within NEAR_PX of a screen point, nearest
+// layer order first, each once.
+function tracksAt(map, point) {
+  const box = [[point.x - NEAR_PX, point.y - NEAR_PX], [point.x + NEAR_PX, point.y + NEAR_PX]];
+  const ids = [];
+  for (const f of map.queryRenderedFeatures(box, { layers: ["all-lines"] })) {
+    if (!ids.includes(f.properties.id)) ids.push(f.properties.id);
+  }
+  return ids;
+}
+
+// A popup's content: one entry per track ("#4 Name" and "date · km · ↑ m"),
+// as links when asked. Built from nodes; every text goes in as textContent.
+function trackList(ids, describe, links) {
+  const list = document.createElement("ul");
+  list.className = "map-track-list";
+  for (const id of ids.slice(0, LIST_MAX)) {
+    const { name, detail } = describe(id);
+    const item = document.createElement("li");
+    const title = document.createElement(links ? "a" : "strong");
+    if (links) title.href = `#/track/${id}/map`;
+    title.textContent = name;
+    const line = document.createElement("span");
+    line.textContent = detail;
+    item.append(title, document.createElement("br"), line);
+    list.append(item);
+  }
+  if (ids.length > LIST_MAX) {
+    const more = document.createElement("li");
+    more.textContent = t("and {n} more tracks here", { n: ids.length - LIST_MAX });
+    list.append(more);
+  }
+  return list;
+}
+
+// Draw the lines of every track as a map (Phase 21.2). describe(id) gives
+// { name, detail } for the popups; onOpen(id) opens a track. A mouse on a
+// line names every track under it; a click on a single track opens it. A tap
+// (no hover on touch screens), or a click where tracks overlap, shows them as
+// links first (UX review 21.4).
+export async function showAllTracks(container, note, lines, describe, onOpen) {
   all?.map.remove();
   all = null;
   if (!lines.bbox_deg) { note.textContent = t("No tracks to draw yet."); return null; }
@@ -348,44 +388,55 @@ export async function showAllTracks(container, note, lines, nameOf, onOpen) {
     } });
   map.addLayer({ id: "all-lines", type: "line", source: "all-lines", layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.75 } });
-  map.addLayer({ id: "all-hover", type: "line", source: "all-lines", filter: ["==", ["get", "id"], -1],
+  map.addLayer({ id: "all-hover", type: "line", source: "all-lines", filter: ["in", ["get", "id"], ["literal", []]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["get", "color"], "line-width": 6 } });
-  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
-  map.on("mousemove", "all-lines", (e) => {
-    const id = e.features?.[0]?.properties.id;
-    if (id == null) return;
-    map.getCanvas().style.cursor = "pointer";
-    map.setFilter("all-hover", ["==", ["get", "id"], id]);
-    popup.setLngLat(e.lngLat).setText(nameOf(id)).addTo(map);
+  const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "map-tracks" });
+  const pinned = new maplibregl.Popup({ closeButton: true, closeOnClick: true, offset: 10, className: "map-tracks" });
+  const highlight = (ids) => map.setFilter("all-hover", ["in", ["get", "id"], ["literal", ids]]);
+  map.on("mousemove", (e) => {
+    if (pinned.isOpen()) return;
+    const ids = tracksAt(map, e.point);
+    map.getCanvas().style.cursor = ids.length ? "pointer" : "";
+    highlight(ids);
+    if (ids.length) hover.setLngLat(e.lngLat).setDOMContent(trackList(ids, describe, false)).addTo(map);
+    else hover.remove();
   });
-  map.on("mouseleave", "all-lines", () => {
-    map.getCanvas().style.cursor = "";
-    map.setFilter("all-hover", ["==", ["get", "id"], -1]);
-    popup.remove();
+  map.getCanvas().addEventListener("mouseleave", () => { if (!pinned.isOpen()) { hover.remove(); highlight([]); } });
+  map.on("click", (e) => {
+    const ids = tracksAt(map, e.point);
+    if (!ids.length) return;
+    const touch = e.originalEvent?.pointerType === "touch";
+    if (ids.length === 1 && !touch) { onOpen(ids[0]); return; }
+    hover.remove();
+    highlight(ids);
+    pinned.setLngLat(e.lngLat).setDOMContent(trackList(ids, describe, true)).addTo(map);
   });
-  map.on("click", "all-lines", (e) => {
-    const id = e.features?.[0]?.properties.id;
-    if (id != null) onOpen(id);
-  });
-  all = { map, lines, popup, note };
+  pinned.on("close", () => highlight([]));
+  all = { map, lines, note, highlight };
   return all;
+}
+
+// Highlight one track's line (from the list under the map), or none.
+export function highlightTrack(id) {
+  all?.highlight(id == null ? [] : [id]);
 }
 
 // Redraw: ids = the tracks to show (a Set), mode "lines" or "heat",
 // colourOf(id) a colour for lines, hideEnds_m = metres to leave out at both
-// ends (0 = none). fit: move the map to the shown tracks. Returns how many
-// tracks were too short to show without their ends.
+// ends (0 = none). fit: move the map to the shown tracks. Returns the ids
+// of the tracks drawn (a track too short to show without its ends is not).
 export function drawAllTracks(ids, mode, colourOf, hideEnds_m, fit) {
-  if (!all) return 0;
+  if (!all) return new Set();
   const { map, lines } = all;
   const cut = hideEnds_m > 0 ? Math.round(hideEnds_m / lines.spacing_m) : 0;
   const lineFeatures = [], points = [];
-  let tooShort = 0;
+  const drawn = new Set();
   for (const track of lines.tracks) {
     if (!ids.has(track.id)) continue;
     const parts = withoutEnds(track.parts, cut);
-    if (!parts) { tooShort += 1; continue; }
+    if (!parts) continue;
+    drawn.add(track.id);
     const color = colourOf(track.id);
     for (const p of parts) {
       const coordinates = p.lon_deg.map((lon, i) => [lon, p.lat_deg[i]]);
@@ -405,7 +456,7 @@ export function drawAllTracks(ids, mode, colourOf, hideEnds_m, fit) {
     const bbox = shownBbox(lines, ids);
     if (bbox) map.fitBounds(bbox, { padding: 30, maxZoom: 14, duration: 0 });
   }
-  return tooShort;
+  return drawn;
 }
 
 export async function allTracksNote() {
