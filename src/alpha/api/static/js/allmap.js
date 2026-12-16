@@ -37,17 +37,38 @@ const COLOUR_OF = {
   effort: (r) => `var(--e-${r.effort || "none"})`,
 };
 
-function legendFor(colour) {
-  const item = (cssColour, text) => el("span", {}, el("span", { class: "swatch", style: `background: ${cssColour}` }), text);
+// The legend of the shown tracks only: a colour nobody sees is not listed.
+// Planned routes are dashed in every colouring.
+function legendFor(colour, shown) {
+  const item = (cssColour, text, dashed = false) => el("span", {}, el("span", {
+    class: dashed ? "swatch dashed" : "swatch",
+    style: dashed ? `background: repeating-linear-gradient(90deg, ${cssColour} 0 5px, transparent 5px 8px)`
+      : `background: ${cssColour}` }), text);
+  const present = (key) => shown.some(key);
+  const items = [];
   if (colour === "season") {
-    return [...SEASONS.map(([v]) => item(seasonColour(v), seasonLabel(v))), item(seasonColour(null), t("no season"))];
+    for (const [v] of SEASONS) if (present((r) => r.season === v)) items.push(item(seasonColour(v), seasonLabel(v)));
+    if (present((r) => !r.season)) items.push(item(seasonColour(null), t("no season")));
+  } else if (colour === "effort") {
+    for (const [v, text] of [["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]]) {
+      if (present((r) => (r.effort || "none") === v)) items.push(item(`var(--e-${v})`, text));
+    }
+  } else {
+    if (present((r) => r.kind.value === "activity")) items.push(item(KIND_COLOUR.activity, t("activity")));
+    if (present((r) => r.kind.value === "planned")) items.push(item(KIND_COLOUR.planned, t("planned"), true));
+    if (present((r) => !(r.kind.value in KIND_COLOUR))) items.push(item("var(--e-none)", t("unknown kind")));
   }
-  if (colour === "effort") {
-    return [["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]]
-      .map(([v, text]) => item(`var(--e-${v})`, text));
+  if (colour !== "kind" && present((r) => r.kind.value === "planned")) {
+    items.push(item("var(--text)", t("planned route"), true));
   }
-  return [item(KIND_COLOUR.activity, t("activity")), item(KIND_COLOUR.planned, t("planned")),
-    item("var(--e-none)", t("unknown kind"))];
+  return items;
+}
+
+// The heat map's colours, from few to many tracks passing a place.
+function heatLegend(ramp) {
+  const stops = ramp.map(([at, colour]) => `${colour} ${Math.round(at * 100)}%`).join(", ");
+  return [el("span", { class: "heat-scale" }, t("fewer tracks"),
+    el("span", { class: "ramp", style: `background: linear-gradient(90deg, ${stops})` }), t("more tracks"))];
 }
 
 function select(label, value, options, onChange) {
@@ -167,11 +188,13 @@ export function renderAllMap(view) {
   function redraw(fit) {
     const ids = new Set(records.filter(matches).map((r) => r.id));
     colourSelect.hidden = mode === "heat";
-    legend.replaceChildren(...(mode === "heat" ? [] : legendFor(filters.colour)));
     if (!module) return;
     const colourOf = (id) => colourValue(COLOUR_OF[filters.colour](byId.get(id)));
-    const drawn = module.drawAllTracks(ids, mode, colourOf, hideEnds ? HIDE_ENDS_M : 0, fit);
+    const dashedOf = (id) => byId.get(id).kind.value === "planned";
+    const drawn = module.drawAllTracks(ids, mode, colourOf, dashedOf, hideEnds ? HIDE_ENDS_M : 0, fit);
     const tooShort = ids.size - drawn.size;
+    legend.replaceChildren(...(mode === "heat" ? heatLegend(module.heatRamp())
+      : legendFor(filters.colour, records.filter((r) => drawn.has(r.id)))));
     fillList(drawn);
     const parts = [t("{n} of {total} tracks shown", { n: drawn.size, total: records.length })];
     if (tooShort) {
@@ -181,8 +204,8 @@ export function renderAllMap(view) {
     if (!ids.size) parts.push(t("No track matches these filters."));
     count.textContent = parts.join(" · ");
     note.textContent = (mode === "heat"
-      ? t("Brighter where more of the shown tracks pass: every {m} m along each track counts once.", { m: spacing })
-      : t("Each line is one track.")) + basemapText;
+      ? t("The colour shows how many of the shown tracks pass a place: every {m} m along each track counts once.", { m: spacing })
+      : t("Each line is one track; planned routes are dashed.")) + basemapText;
   }
 
   count.textContent = t("Loading…");

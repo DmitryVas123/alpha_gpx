@@ -38,6 +38,12 @@ with each release.
         moves away; the synthetic-profile banner has a short text, buttons,
         menus, and tabs are about 40 px high, the maps are shorter, and on
         a touch screen one finger scrolls the page while two move the map.
+    -   on the Map view planned routes are dashed, the legend lists only
+        the colours of the shown tracks, and summer and "not set" are
+        darker on light pages. Many lines are drawn lighter. The heat map
+        has a legend from fewer to more tracks, a colour ramp that shows a
+        single track and suits colour-blind readers (lighter on dark
+        pages), no beads when zoomed in, and a neutral highlight.
 
 ## 0.6.0 --- 2026-12-16
 

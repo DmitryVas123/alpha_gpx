@@ -331,6 +331,20 @@ export async function showComparison(container, note, a, b) {
 let all = null; // { map, lines, note }
 
 const ALL_SOURCES = ["all-lines", "all-heat"];
+const LINE_LAYERS = ["all-lines", "all-dashed"]; // tracks, planned routes (dashed)
+
+// The heat map's colours by density, from one track to many (a viridis-like
+// ramp: ordered in lightness, readable with the common colour-vision
+// deficiencies). The first stop is already visible, so one track shows; on
+// a dark page the ramp starts lighter, so it still rises in contrast.
+export function heatRamp() {
+  const dark = parseInt(css("--bg").slice(1, 3), 16) < 128;
+  return dark
+    ? [[0, "rgba(110, 100, 190, 0)"], [0.02, "rgba(110, 100, 190, 0.7)"], [0.15, "rgb(70, 130, 200)"],
+      [0.35, "rgb(40, 170, 160)"], [0.65, "rgb(120, 210, 100)"], [1, "rgb(253, 231, 37)"]]
+    : [[0, "rgba(68, 1, 84, 0)"], [0.02, "rgba(68, 1, 84, 0.6)"], [0.15, "rgb(59, 82, 139)"],
+      [0.35, "rgb(33, 145, 140)"], [0.65, "rgb(94, 201, 98)"], [1, "rgb(253, 231, 37)"]];
+}
 const NEAR_PX = 8; // a pointer this close to a line is on it (thin lines, fingers)
 const LIST_MAX = 6; // tracks named in one popup
 
@@ -339,7 +353,7 @@ const LIST_MAX = 6; // tracks named in one popup
 function tracksAt(map, point) {
   const box = [[point.x - NEAR_PX, point.y - NEAR_PX], [point.x + NEAR_PX, point.y + NEAR_PX]];
   const ids = [];
-  for (const f of map.queryRenderedFeatures(box, { layers: ["all-lines"] })) {
+  for (const f of map.queryRenderedFeatures(box, { layers: LINE_LAYERS })) {
     if (!ids.includes(f.properties.id)) ids.push(f.properties.id);
   }
   return ids;
@@ -380,19 +394,29 @@ export async function showAllTracks(container, note, lines, describe, onOpen) {
   if (!lines.bbox_deg) { note.textContent = t("No tracks to draw yet."); return null; }
   const map = await createMap(container, note, lines);
   for (const id of ALL_SOURCES) map.addSource(id, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  map.addLayer({ id: "all-heat", type: "heatmap", source: "all-heat", maxzoom: 17, layout: { visibility: "none" },
-    // Points lie every spacing_m along each track, so one zoom level out
-    // doubles the points under a pixel radius: halving the intensity per
-    // level keeps one track faint and many overlapping tracks bright at
-    // every zoom (about 0.15 of the colour ramp for one track at 25 m).
+  // Points lie every spacing_m along each track. Zoomed out, one zoom level
+  // doubles the points under the 7 px radius, so the intensity halves per
+  // level: one track stays faint and many overlapping tracks bright at every
+  // zoom (about a fifth of the ramp for one track). Zoomed in, from where
+  // the points lie about half a radius apart (zoom 13 at 25 m), the radius
+  // doubles per level instead, so a track stays a band and not a row of
+  // dots; the points under it, and the intensity, stay.
+  const spacing = lines.spacing_m;
+  const near = Math.min(22, Math.max(1, 13 + Math.log2(25 / spacing)));
+  const intensity = (zoom) => 0.08 * (spacing / 25) * 2 ** (zoom - 13);
+  map.addLayer({ id: "all-heat", type: "heatmap", source: "all-heat", maxzoom: 18, layout: { visibility: "none" },
     paint: {
-      "heatmap-radius": 7,
-      "heatmap-intensity": ["interpolate", ["exponential", 2], ["zoom"],
-        0, 0.04 * (lines.spacing_m / 25) * 2 ** -13, 18, 0.04 * (lines.spacing_m / 25) * 2 ** 5],
+      "heatmap-radius": ["interpolate", ["exponential", 2], ["zoom"], 0, 7, near, 7, near + 4, 7 * 16],
+      "heatmap-intensity": ["interpolate", ["exponential", 2], ["zoom"], 0, intensity(0), near, intensity(near), 24, intensity(near)],
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], ...heatRamp().flat()],
       "heatmap-opacity": 0.85,
     } });
-  map.addLayer({ id: "all-lines", type: "line", source: "all-lines", layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.75 } });
+  const lineLayer = (id, dashed, extra) => map.addLayer({ id, type: "line", source: "all-lines",
+    filter: dashed ? ["==", ["get", "dashed"], true] : ["!=", ["get", "dashed"], true],
+    layout: { "line-cap": dashed ? "butt" : "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.75, ...extra } });
+  lineLayer("all-lines", false, {});
+  lineLayer("all-dashed", true, { "line-dasharray": [2, 1.5] });
   map.addLayer({ id: "all-hover", type: "line", source: "all-lines", filter: ["in", ["get", "id"], ["literal", []]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["get", "color"], "line-width": 6 } });
@@ -428,10 +452,11 @@ export function highlightTrack(id) {
 }
 
 // Redraw: ids = the tracks to show (a Set), mode "lines" or "heat",
-// colourOf(id) a colour for lines, hideEnds_m = metres to leave out at both
+// colourOf(id) a colour for lines, dashedOf(id) true for a dashed line (a
+// planned route), hideEnds_m = metres to leave out at both
 // ends (0 = none). fit: move the map to the shown tracks. Returns the ids
 // of the tracks drawn (a track too short to show without its ends is not).
-export function drawAllTracks(ids, mode, colourOf, hideEnds_m, fit) {
+export function drawAllTracks(ids, mode, colourOf, dashedOf, hideEnds_m, fit) {
   if (!all) return new Set();
   const { map, lines } = all;
   const cut = hideEnds_m > 0 ? Math.round(hideEnds_m / lines.spacing_m) : 0;
@@ -442,11 +467,11 @@ export function drawAllTracks(ids, mode, colourOf, hideEnds_m, fit) {
     const parts = withoutEnds(track.parts, cut);
     if (!parts) continue;
     drawn.add(track.id);
-    const color = colourOf(track.id);
+    const color = colourOf(track.id), dashed = dashedOf(track.id);
     for (const p of parts) {
       const coordinates = p.lon_deg.map((lon, i) => [lon, p.lat_deg[i]]);
       if (coordinates.length > 1) {
-        lineFeatures.push({ type: "Feature", properties: { id: track.id, color }, geometry: { type: "LineString", coordinates } });
+        lineFeatures.push({ type: "Feature", properties: { id: track.id, color, dashed }, geometry: { type: "LineString", coordinates } });
       }
       for (const c of coordinates) points.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } });
     }
@@ -454,9 +479,15 @@ export function drawAllTracks(ids, mode, colourOf, hideEnds_m, fit) {
   map.getSource("all-lines").setData({ type: "FeatureCollection", features: lineFeatures });
   map.getSource("all-heat").setData({ type: "FeatureCollection", features: points });
   map.setLayoutProperty("all-heat", "visibility", mode === "heat" ? "visible" : "none");
-  // In heat-map mode the lines stay as invisible hit targets for hover and click.
-  map.setPaintProperty("all-lines", "line-opacity", mode === "heat" ? 0 : 0.75);
-  map.setPaintProperty("all-lines", "line-width", mode === "heat" ? 8 : 2.5);
+  // In heat-map mode the lines stay as invisible hit targets for hover and
+  // click. Many lines are drawn lighter, so where they cross stays readable.
+  const opacity = Math.min(0.9, Math.max(0.4, 0.9 - 0.1 * Math.log2(Math.max(drawn.size, 1) / 5)));
+  for (const layer of LINE_LAYERS) {
+    map.setPaintProperty(layer, "line-opacity", mode === "heat" ? 0 : opacity);
+    map.setPaintProperty(layer, "line-width", mode === "heat" ? 8 : 2.5);
+  }
+  // The highlight in a heat map is neutral: the line colours are not shown.
+  map.setPaintProperty("all-hover", "line-color", mode === "heat" ? css("--text") : ["get", "color"]);
   if (fit) {
     const bbox = shownBbox(lines, ids);
     if (bbox) map.fitBounds(bbox, { padding: 30, maxZoom: 14, duration: 0 });
