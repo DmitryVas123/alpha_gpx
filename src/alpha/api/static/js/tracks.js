@@ -4,7 +4,7 @@
 // (Phase 11.5).
 
 import { loadTracks, patchTrack, state } from "./api.js";
-import { button, el, hm, km, metres, svgEl } from "./dom.js";
+import { button, el, hm, km, metres, revealIn, svgEl } from "./dom.js";
 import {
   CONDITIONS, EQUIPMENT, carriedLabel, conditionLabel, contextPicker, equipmentLabel, noteCount, seasonLabel,
 } from "./context.js";
@@ -80,7 +80,7 @@ export function renderTrackList(aside, selectedId, tab, onChanged) {
   aside.replaceChildren(...[el("div", { class: "list-tools" }, search, kind, edit),
     filters.editing ? bar.element : null, list, foot].filter(Boolean));
   fill();
-  list.querySelector("a.selected")?.scrollIntoView({ block: "nearest" });
+  revealIn(list, list.querySelector("a.selected"));
 }
 
 function summaryLine(r, s) {

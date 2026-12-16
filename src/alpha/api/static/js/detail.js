@@ -2,7 +2,7 @@
 
 import { api, loadTracks, patchTrack, state, trackItem } from "./api.js";
 import { renderDem } from "./dem.js";
-import { button, el, hm, km, metres, metric, seriesNote, showError, trackName } from "./dom.js";
+import { button, el, hm, km, metres, metric, revealIn, seriesNote, showError, trackName } from "./dom.js";
 import { contextPicker, seasonLabel } from "./context.js";
 import { explainBlock } from "./explain.js";
 import { icon } from "./icons.js";
@@ -72,7 +72,7 @@ export async function renderDetail(panel, id, tab, refresh) {
       el("a", { href: `#/track/${id}/${key}`, class: key === active ? "active" : null }, icon(key), t(label)))),
     body].filter(Boolean));
   if (active !== "map") renderProfile(shapeChart, shapeLegend, cache.analysis, () => {}, { compact: true });
-  panel.querySelector(".tabs a.active")?.scrollIntoView({ block: "nearest", inline: "nearest" }); // narrow windows
+  revealIn(panel.querySelector(".tabs"), panel.querySelector(".tabs a.active")); // narrow windows
   const changed = async () => { invalidateDetail(); await loadTracks(); refresh(); };
   if (active === "overview") overview(body, item, cache.analysis);
   else if (active === "map") await mapTab(body, id, cache);

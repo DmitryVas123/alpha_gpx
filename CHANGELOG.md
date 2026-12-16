@@ -34,6 +34,10 @@ with each release.
         new view's heading after a link in a view opened another, the
         legend and pressed buttons kept in forced colours, and the map
         recoloured when the system switches between light and dark.
+    -   on a phone (below 800 px) the whole page scrolls, so the header
+        moves away; the synthetic-profile banner has a short text, buttons,
+        menus, and tabs are about 40 px high, the maps are shorter, and on
+        a touch screen one finger scrolls the page while two move the map.
 
 ## 0.6.0 --- 2026-12-16
 

@@ -1082,4 +1082,8 @@ export default {
   "{n} of {total} tracks shown": "{n} von {total} Touren gezeigt",
   "Shown tracks ({n})": "Angezeigte Touren ({n})",
   "and {n} more tracks here": "und {n} weitere Touren hier",
+  "Synthetic profile: generated test hikes, no real person.": "Synthetisches Profil: Testwanderungen, keine reale Person.",
+  "Use two fingers to move the map": "Karte mit zwei Fingern bewegen",
+  "Use Ctrl + scroll to zoom the map": "Strg + Scrollen zoomt die Karte",
+  "Use ⌘ + scroll to zoom the map": "⌘ + Scrollen zoomt die Karte",
 };

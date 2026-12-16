@@ -25,6 +25,17 @@ export function svgEl(tag, attrs = {}) {
   return node;
 }
 
+// Scroll only the box so that item shows, never the page around it: on a
+// phone the whole page scrolls, and scrollIntoView would move it (21.4).
+export function revealIn(box, item) {
+  if (!box || !item) return;
+  const b = box.getBoundingClientRect(), r = item.getBoundingClientRect();
+  if (r.left < b.left) box.scrollLeft -= b.left - r.left;
+  else if (r.right > b.right) box.scrollLeft += r.right - b.right;
+  if (r.top < b.top) box.scrollTop -= b.top - r.top;
+  else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+}
+
 export function button(text, onClick, attrs = {}, iconName = null) {
   const b = el("button", { type: "button", ...attrs }, iconName ? icon(iconName) : null, text);
   b.addEventListener("click", onClick);

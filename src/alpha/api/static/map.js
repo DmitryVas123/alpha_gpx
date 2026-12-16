@@ -176,6 +176,9 @@ function mapLocale() {
     "AttributionControl.ToggleAttribution": t("Toggle attribution"),
     "AttributionControl.MapFeedback": t("Map feedback"),
     "Map.Title": t("Map"), "Marker.Title": t("Map marker"),
+    "CooperativeGesturesHandler.MobileHelpText": t("Use two fingers to move the map"),
+    "CooperativeGesturesHandler.WindowsHelpText": t("Use Ctrl + scroll to zoom the map"),
+    "CooperativeGesturesHandler.MacHelpText": t("Use ⌘ + scroll to zoom the map"),
   };
 }
 
@@ -184,6 +187,8 @@ async function createMap(container, note, geometry) {
   const map = new maplibregl.Map({
     container, style: await style(), attributionControl: { compact: true }, locale: mapLocale(),
     bounds: geometry.bbox_deg, fitBoundsOptions: { padding: 30 },
+    // 21.4: on a touch screen one finger scrolls the page, two move the map.
+    cooperativeGestures: matchMedia("(pointer: coarse)").matches,
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
