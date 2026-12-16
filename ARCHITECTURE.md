@@ -156,7 +156,8 @@ gpx_model/
 │   │   ├── trips.py               # trips of several days: days, estimates, totals (ADR-042)
 │   │   ├── daylight.py            # daylight_at_start: local times, no coordinates out
 │   │   └── backup.py              # create_backup, list_backups, restore_backup
-│   ├── report.py                  # every JSON report (shared by CLI and API)
+│   ├── report/                    # every JSON report (shared by CLI and API), one
+│   │                              # module per topic; __init__ re-exports the names
 │   ├── library.py                 # ALPHA as a library: the pinned interface (ADR-045)
 │   ├── explain/
 │   │   ├── facts.py               # Fact, FactSet
