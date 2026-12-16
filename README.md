@@ -16,7 +16,7 @@ from a watch) on your own computer. It shows:
 It explains its results in plain language, optionally reworded by a
 local language model.
 
-**Status:** release `0.5.0`; Phases 0–19 are done and released:
+**Status:** release `0.6.0`; Phases 0–20 are done and released:
 -   analysis, storage, comparison, duration scenarios, API and page;
 -   terrain models, personal speeds, and explanations;
 -   an offline map, and path type and surface from OpenStreetMap;
@@ -37,7 +37,9 @@ local language model.
 -   the German page in German throughout, the weight you carried, and
     shaded relief on the map (Phase 18);
 -   ALPHA as a library for other projects, three more published duration
-    methods, and how each fits your hikes (Phase 19).
+    methods, and how each fits your hikes (Phase 19);
+-   a stretch of the profile, and the dataset project's findings acted on
+    (Phase 20).
 
 See [MVP_ROADMAP.md](MVP_ROADMAP.md), [Project_Backlog.md](Project_Backlog.md),
 [CHANGELOG.md](CHANGELOG.md), and [PHASE_HISTORY.md](PHASE_HISTORY.md).
