@@ -25,6 +25,11 @@ with each release.
     and drawn on the map. `alpha stretch ID --from-km --to-km [--json]`,
     `GET /tracks/{id}/stretch`. Report format `48` (new report). Goldens:
     `format_version` only.
+-   **Faster line comparison (20.3):** the check whether two lines follow
+    each other measures only the pieces near each run of points, with
+    the same result. Grouping 131 public hikes by line took about 9
+    minutes and now takes 15 s; plan suggestions, repeated routes, and
+    the same climb are faster too. No output changes.
 
 ## 0.5.0 --- 2026-12-12
 
