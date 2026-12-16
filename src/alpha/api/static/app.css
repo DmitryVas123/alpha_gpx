@@ -167,6 +167,15 @@ label input[type="time"], label input[type="date"] { margin-left: 4px; }
 .maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"] { background: #2c5d8f; color: #fff; font-weight: 600; }
 .maplibregl-ctrl-group button.relief-toggle[aria-pressed="true"]:hover { background: #244e79; }
 .maplibregl-ctrl-group button.relief-toggle:disabled { color: #999; cursor: help; }
+/* All hikes on one map (Phase 21.2) */
+.all-map { height: min(70vh, 640px); }
+.all-map-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
+.segmented { display: inline-flex; }
+.segmented button { border-radius: 0; }
+.segmented button:first-child { border-radius: 4px 0 0 4px; }
+.segmented button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+.segmented button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.maplibregl-popup-content { font-size: 13px; padding: 4px 8px; color: #222; }
 .explain { margin-top: 12px; }
 .synthetic-banner { margin: 8px 16px 0; padding: 6px 10px; border: 1px solid var(--warn);
                     border-radius: 6px; color: var(--warn); font-size: 13px; }

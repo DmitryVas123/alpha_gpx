@@ -62,21 +62,10 @@ report, log, CLI output, explanation, or export (ADR-022).
 
 -   **21.1 Lines of all tracks: done (2026-12-16; CHANGELOG, ADR-049).**
     131 synthetic hikes: 1.0 MB at 25 m, 1.9 s (loading the points).
--   **21.2 The map view.** A top-level "Map" view (`#/map`).
-    -   Lines (thin, see-through, coloured by kind or year) or a heat
-        map (MapLibre's heat-map layer, already vendored); the choice
-        is kept like the relief switch.
-    -   Filters: kind, year, season, effort; "42 of 131 tracks shown".
-    -   "Hide the ends" (the owner's choice): off by default; on, the
-        page leaves out the first and last 500 m of every line, for a
-        screenshot that does not point to home. Kept like the relief
-        switch. Only the drawing changes; the server sends whole lines.
-    -   Hovering a line names the track (`textContent`); a click opens
-        it on its Map & profile tab.
-    -   Empty states: no tracks; no basemap (plain background and the
-        `alpha get-map` hint, as on the track map); filters that leave
-        nothing.
-    -   Every text through `t()` with its German entry; phone layout.
+-   **21.2 The map view: done (2026-12-16; CHANGELOG).** Lines are
+    coloured by kind, season, or effort (the page's colour tokens) rather
+    than by year; the year is a filter. The heat map's intensity halves
+    per zoom level out, so one hike stays faint and many bright.
 -   **21.3 Check and release notes.** Headless browser on the synthetic
     demo profile: English, German, phone, both modes, filters, hidden
     ends, click through. CHANGELOG, DATA_MODEL §6.2, README.

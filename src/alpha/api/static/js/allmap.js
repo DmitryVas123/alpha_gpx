@@ -1,0 +1,167 @@
+// All hikes on one map (Phase 21.2, ADR-049): every track as a line or as a
+// heat map, filtered like the track list. The lines come from GET
+// /map/tracks (coordinates, for this page only); names, dates, seasons, and
+// efforts from the track list the page already has.
+
+import { state } from "./api.js";
+import { SEASONS, seasonColour, seasonLabel } from "./context.js";
+import { el, trackName } from "./dom.js";
+import { mapFailed, mapModule } from "./detail.js";
+import { t } from "./i18n.js";
+
+const HIDE_ENDS_M = 500;
+const MODE_KEY = "alpha.allmap.mode"; // "lines" or "heat"
+const ENDS_KEY = "alpha.allmap.ends"; // "hidden" when the user hid the ends
+
+const stored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode: not kept */ } };
+
+// Kept while the page is open, like the track list's filters.
+const filters = { kind: "", year: "", season: "", effort: "", colour: "kind" };
+
+const year = (r) => (r.started_at_utc ? r.started_at_utc.slice(0, 4) : null);
+
+function matches(r) {
+  if (filters.kind && r.kind.value !== filters.kind) return false;
+  if (filters.year && year(r) !== filters.year) return false;
+  if (filters.season && r.season !== filters.season) return false;
+  if (filters.effort === "none" ? r.effort : filters.effort && r.effort !== filters.effort) return false;
+  return true;
+}
+
+// The colour of a line as a CSS expression of the page's tokens.
+const KIND_COLOUR = { activity: "var(--accent)", planned: "var(--muted)" };
+const COLOUR_OF = {
+  kind: (r) => KIND_COLOUR[r.kind.value] || "var(--e-none)",
+  season: (r) => seasonColour(r.season),
+  effort: (r) => `var(--e-${r.effort || "none"})`,
+};
+
+function legendFor(colour) {
+  const item = (cssColour, text) => el("span", {}, el("span", { class: "swatch", style: `background: ${cssColour}` }), text);
+  if (colour === "season") {
+    return [...SEASONS.map(([v]) => item(seasonColour(v), seasonLabel(v))), item(seasonColour(null), t("no season"))];
+  }
+  if (colour === "effort") {
+    return [["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]]
+      .map(([v, text]) => item(`var(--e-${v})`, text));
+  }
+  return [item(KIND_COLOUR.activity, t("activity")), item(KIND_COLOUR.planned, t("planned")),
+    item("var(--e-none)", t("unknown kind"))];
+}
+
+function select(label, value, options, onChange) {
+  const s = el("select", {}, ...options.map(([v, text]) => el("option", { value: v }, text)));
+  s.value = value;
+  s.addEventListener("change", () => onChange(s.value));
+  return el("label", {}, label + " ", s);
+}
+
+export function renderAllMap(view) {
+  const records = state.tracks.map((i) => i.record);
+  const byId = new Map(records.map((r) => [r.id, r]));
+  const years = [...new Set(records.map(year).filter(Boolean))].sort().reverse();
+  let mode = stored(MODE_KEY) === "heat" ? "heat" : "lines";
+  let hideEnds = stored(ENDS_KEY) === "hidden";
+  let module = null, spacing = null;
+
+  // MapLibre needs colour values, not var(): resolve each expression once.
+  const resolved = new Map();
+  const colourValue = (expression) => {
+    if (!resolved.has(expression)) {
+      const probe = el("span", { style: `color: ${expression}` });
+      document.body.append(probe);
+      resolved.set(expression, getComputedStyle(probe).color);
+      probe.remove();
+    }
+    return resolved.get(expression);
+  };
+
+  const count = el("p", { class: "muted", role: "status" });
+  const note = el("p", { class: "muted" });
+  const legend = el("div", { class: "legend" });
+  const box = el("div", { class: "map all-map" });
+  const modeButtons = [["lines", t("Lines")], ["heat", t("Heat map")]].map(([value, text]) => {
+    const b = el("button", { type: "button", "aria-pressed": String(mode === value) }, text);
+    b.addEventListener("click", () => {
+      mode = value;
+      keep(MODE_KEY, mode);
+      for (const other of modeButtons) other.setAttribute("aria-pressed", String(other === b));
+      redraw(false);
+    });
+    return b;
+  });
+  const ends = el("input", { type: "checkbox" });
+  ends.checked = hideEnds;
+  ends.addEventListener("change", () => {
+    hideEnds = ends.checked;
+    keep(ENDS_KEY, hideEnds ? "hidden" : "shown");
+    redraw(false);
+  });
+  const colourSelect = select(t("Colour"), filters.colour,
+    [["kind", t("by kind")], ["season", t("by season")], ["effort", t("by effort")]],
+    (v) => { filters.colour = v; redraw(false); });
+
+  const controls = el("div", { class: "all-map-controls" },
+    select(t("Kind"), filters.kind, [["", t("all kinds")], ["activity", t("activities")], ["planned", t("planned routes")]],
+      (v) => { filters.kind = v; redraw(true); }),
+    select(t("Year"), filters.year, [["", t("all years")], ...years.map((y) => [y, y])],
+      (v) => { filters.year = v; redraw(true); }),
+    select(t("Season"), filters.season, [["", t("all seasons")], ...SEASONS.map(([v]) => [v, seasonLabel(v)])],
+      (v) => { filters.season = v; redraw(true); }),
+    select(t("Effort"), filters.effort,
+      [["", t("all efforts")], ["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]],
+      (v) => { filters.effort = v; redraw(true); }),
+    el("span", { class: "segmented", role: "group", "aria-label": t("Show as") }, ...modeButtons),
+    colourSelect,
+    el("label", { title: t("Leaves out the first and last {m} m of every line, for a picture that does not show "
+      + "where your hikes start and end. Only the drawing changes.", { m: HIDE_ENDS_M }) },
+      ends, " " + t("Hide the ends ({m} m)", { m: HIDE_ENDS_M })));
+
+  view.replaceChildren(el("div", { class: "page wide" },
+    el("section", { class: "card" },
+      el("h2", {}, t("All hikes on one map")),
+      el("p", { class: "muted" }, t("Every track you stored, on the offline map. Choose which ones with the filters; "
+        + "hover a line for its name and click it to open the track.")),
+      controls, count, box, legend, note)));
+
+  if (!records.length) {
+    note.textContent = t("No tracks yet: import GPX or FIT files with “Import…”.");
+    box.hidden = true;
+    return;
+  }
+
+  let basemapText = "";
+  function redraw(fit) {
+    const ids = new Set(records.filter(matches).map((r) => r.id));
+    colourSelect.hidden = mode === "heat";
+    legend.replaceChildren(...(mode === "heat" ? [] : legendFor(filters.colour)));
+    if (!module) return;
+    const colourOf = (id) => colourValue(COLOUR_OF[filters.colour](byId.get(id)));
+    const tooShort = module.drawAllTracks(ids, mode, colourOf, hideEnds ? HIDE_ENDS_M : 0, fit);
+    const parts = [t("{n} of {total} tracks shown", { n: ids.size - tooShort, total: records.length })];
+    if (tooShort) {
+      parts.push(t("{k} shorter than {km} km left out while the ends are hidden",
+        { k: tooShort, km: (2 * HIDE_ENDS_M) / 1000 }));
+    }
+    if (!ids.size) parts.push(t("No track matches these filters."));
+    count.textContent = parts.join(" · ");
+    note.textContent = (mode === "heat"
+      ? t("Brighter where more of the shown tracks pass: every {m} m along each track counts once.", { m: spacing })
+      : t("Each line is one track.")) + basemapText;
+  }
+
+  count.textContent = t("Loading…");
+  Promise.all([mapModule, fetch("/map/tracks").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))])
+    .then(async ([m, lines]) => {
+      const drawn = await m.showAllTracks(box, note, lines,
+        (id) => (byId.has(id) ? trackName(byId.get(id)) : `#${id}`),
+        (id) => { location.hash = `#/track/${id}/map`; });
+      if (!drawn) { count.textContent = ""; return; }
+      module = m;
+      spacing = lines.spacing_m;
+      basemapText = await m.allTracksNote();
+      redraw(true);
+    })
+    .catch((e) => { count.textContent = ""; mapFailed(note, e); });
+}

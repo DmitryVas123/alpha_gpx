@@ -13,6 +13,14 @@ with each release.
     CLI. The privacy test now requests every route of the API, not a
     list of 15. Report format `49` (new report). Goldens:
     `format_version` only.
+-   **The Map view (21.2):** "Map" in the header shows every stored track
+    on the offline map, as lines (coloured by kind, season, or effort) or
+    as a heat map that stays readable from one hike to many, filtered by
+    kind, year, season, and effort, with "n of N tracks shown". Hovering
+    a line names the track; a click opens it on its Map & profile tab.
+    "Hide the ends" (off by default, kept like the relief switch) leaves
+    out the first and last 500 m of every line, for a picture that does
+    not show where hikes start and end. English and German, phone layout.
 
 ## 0.6.0 --- 2026-12-16
 

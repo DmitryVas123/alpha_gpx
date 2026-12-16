@@ -9,6 +9,7 @@
 
 import * as maplibregl from "./vendor/maplibre-gl/maplibre-gl.mjs";
 import { currentLanguage, t } from "./js/i18n.js";
+import { shownBbox, withoutEnds } from "./js/lines.js";
 
 const { pmtiles, basemaps } = window; // classic scripts loaded before this module
 
@@ -313,4 +314,100 @@ export async function showComparison(container, note, a, b) {
   addEnds(map, [[ga, css("--muted")], [gb, css("--accent")]]);
   note.textContent = t("Grey: A (#{a}); blue: B (#{b}).", { a, b }) + " "
     + t("Filled circle: start; ring: end.");
+}
+
+// --- All hikes on one map (Phase 21.2, ADR-049) --------------------------------
+//
+// The lines come from GET /map/tracks: points every spacing_m metres along
+// each track. The page only chooses which tracks to draw and how; it
+// computes no distance. Hiding the ends leaves out whole points: with even
+// spacing, n points are n × spacing_m metres along the way.
+
+let all = null; // { map, lines, popup, note, opened }
+
+const ALL_SOURCES = ["all-lines", "all-heat"];
+
+// Draw the lines of every track as a map (Phase 21.2). nameOf(id) gives the
+// text shown on hover; onOpen(id) is called on a click.
+export async function showAllTracks(container, note, lines, nameOf, onOpen) {
+  all?.map.remove();
+  all = null;
+  if (!lines.bbox_deg) { note.textContent = t("No tracks to draw yet."); return null; }
+  const map = await createMap(container, note, lines);
+  for (const id of ALL_SOURCES) map.addSource(id, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({ id: "all-heat", type: "heatmap", source: "all-heat", maxzoom: 17, layout: { visibility: "none" },
+    // Points lie every spacing_m along each track, so one zoom level out
+    // doubles the points under a pixel radius: halving the intensity per
+    // level keeps one track faint and many overlapping tracks bright at
+    // every zoom (about 0.15 of the colour ramp for one track at 25 m).
+    paint: {
+      "heatmap-radius": 7,
+      "heatmap-intensity": ["interpolate", ["exponential", 2], ["zoom"],
+        0, 0.04 * (lines.spacing_m / 25) * 2 ** -13, 18, 0.04 * (lines.spacing_m / 25) * 2 ** 5],
+      "heatmap-opacity": 0.85,
+    } });
+  map.addLayer({ id: "all-lines", type: "line", source: "all-lines", layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.75 } });
+  map.addLayer({ id: "all-hover", type: "line", source: "all-lines", filter: ["==", ["get", "id"], -1],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 6 } });
+  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
+  map.on("mousemove", "all-lines", (e) => {
+    const id = e.features?.[0]?.properties.id;
+    if (id == null) return;
+    map.getCanvas().style.cursor = "pointer";
+    map.setFilter("all-hover", ["==", ["get", "id"], id]);
+    popup.setLngLat(e.lngLat).setText(nameOf(id)).addTo(map);
+  });
+  map.on("mouseleave", "all-lines", () => {
+    map.getCanvas().style.cursor = "";
+    map.setFilter("all-hover", ["==", ["get", "id"], -1]);
+    popup.remove();
+  });
+  map.on("click", "all-lines", (e) => {
+    const id = e.features?.[0]?.properties.id;
+    if (id != null) onOpen(id);
+  });
+  all = { map, lines, popup, note };
+  return all;
+}
+
+// Redraw: ids = the tracks to show (a Set), mode "lines" or "heat",
+// colourOf(id) a colour for lines, hideEnds_m = metres to leave out at both
+// ends (0 = none). fit: move the map to the shown tracks. Returns how many
+// tracks were too short to show without their ends.
+export function drawAllTracks(ids, mode, colourOf, hideEnds_m, fit) {
+  if (!all) return 0;
+  const { map, lines } = all;
+  const cut = hideEnds_m > 0 ? Math.round(hideEnds_m / lines.spacing_m) : 0;
+  const lineFeatures = [], points = [];
+  let tooShort = 0;
+  for (const track of lines.tracks) {
+    if (!ids.has(track.id)) continue;
+    const parts = withoutEnds(track.parts, cut);
+    if (!parts) { tooShort += 1; continue; }
+    const color = colourOf(track.id);
+    for (const p of parts) {
+      const coordinates = p.lon_deg.map((lon, i) => [lon, p.lat_deg[i]]);
+      if (coordinates.length > 1) {
+        lineFeatures.push({ type: "Feature", properties: { id: track.id, color }, geometry: { type: "LineString", coordinates } });
+      }
+      for (const c of coordinates) points.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } });
+    }
+  }
+  map.getSource("all-lines").setData({ type: "FeatureCollection", features: lineFeatures });
+  map.getSource("all-heat").setData({ type: "FeatureCollection", features: points });
+  map.setLayoutProperty("all-heat", "visibility", mode === "heat" ? "visible" : "none");
+  // In heat-map mode the lines stay as invisible hit targets for hover and click.
+  map.setPaintProperty("all-lines", "line-opacity", mode === "heat" ? 0 : 0.75);
+  map.setPaintProperty("all-lines", "line-width", mode === "heat" ? 8 : 2.5);
+  if (fit) {
+    const bbox = shownBbox(lines, ids);
+    if (bbox) map.fitBounds(bbox, { padding: 30, maxZoom: 14, duration: 0 });
+  }
+  return tooShort;
+}
+
+export async function allTracksNote() {
+  return basemapNote();
 }

@@ -1,5 +1,6 @@
 // The page (Phase 11.1): header controls and the router. Addresses:
 //   #/tracks                  the list (opens the newest track)
+//   #/map                     all hikes on one map (Phase 21.2)
 //   #/track/ID/TAB            a track; TAB = overview|map|paths|elevation|scenarios
 //   #/compare[/A/B]           B against A
 //   #/progress, #/speeds, #/check (what to check in the data, Phase 13.5)
@@ -21,8 +22,9 @@ import { renderCheck } from "./check.js";
 import { renderPlans } from "./plans.js";
 import { renderSheet } from "./sheet.js";
 import { renderTripSheet, renderTrips } from "./trips.js";
+import { renderAllMap } from "./allmap.js";
 
-const VIEWS = ["tracks", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet"];
+const VIEWS = ["tracks", "map", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet"];
 
 function parse() {
   const [head, ...rest] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -61,6 +63,8 @@ async function render() {
       if (edited === route.id) { invalidateDetail(); renderDetail($("detail"), route.id, route.tab, render); }
     });
     await renderDetail($("detail"), route.id, route.tab, render);
+  } else if (route.view === "map") {
+    renderAllMap($("view-map"));
   } else if (route.view === "compare") {
     renderCompare($("view-compare"), route.a, route.b);
   } else if (route.view === "progress") {

@@ -279,6 +279,43 @@ def test_page_scripts_parse(tmp_path: Path) -> None:
         assert result.returncode == 0, f"{path.name}: {result.stderr}"
 
 
+def test_hiding_the_ends_and_the_box_of_the_shown_tracks(tmp_path: Path) -> None:
+    """js/lines.js (Phase 21.2): the ends of the whole track are left out
+    by whole points (n points = n x spacing metres along the way)."""
+    lines_js = (STATIC / "js" / "lines.js").resolve().as_uri()
+    script = tmp_path / "check.mjs"
+    script.write_text(
+        f"""import {{ shownBbox, withoutEnds }} from "{lines_js}";
+const part = (first, n) => ({{ lat_deg: [...Array(n).keys()].map((i) => first + i),
+  lon_deg: [...Array(n).keys()].map((i) => -(first + i)) }});
+const lats = (parts) => parts && parts.map((p) => p.lat_deg);
+console.log(JSON.stringify({{
+  one: lats(withoutEnds([part(0, 50)], 20)),
+  two: lats(withoutEnds([part(0, 15), part(100, 30)], 20)),
+  short: withoutEnds([part(0, 41)], 20),
+  just: lats(withoutEnds([part(0, 42)], 20)),
+  none: lats(withoutEnds([part(0, 3)], 0)),
+  box: shownBbox({{ tracks: [{{ id: 1, parts: [part(0, 3)] }},
+    {{ id: 2, parts: [part(10, 2)] }}] }}, new Set([2])),
+  empty: shownBbox({{ tracks: [{{ id: 1, parts: [part(0, 3)] }}] }}, new Set()),
+}}));
+""",
+        "utf-8",
+    )
+    result = subprocess.run(["node", str(script)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    out = json.loads(result.stdout)
+    assert out["one"] == [list(range(20, 30))]
+    # 15 points of the first part and 5 of the second at the start, the last
+    # 20 of the second at the end.
+    assert out["two"] == [list(range(105, 110))]
+    assert out["short"] is None
+    assert out["just"] == [[20, 21]]
+    assert out["none"] == [[0, 1, 2]]
+    assert out["box"] == [-11, 10, -10, 11]
+    assert out["empty"] is None
+
+
 def test_page_modules_import_what_exists() -> None:
     """Every relative import names an existing file and exported names."""
     exported: dict[Path, set[str]] = {}

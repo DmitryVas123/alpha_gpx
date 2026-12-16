@@ -194,7 +194,8 @@ gpx_model/
 │           │                      #   check, what would help), notes (server texts in
 │           │                      #   German), plans (side by side), sheet
 │           │                      #   (printable plan sheet), climbs (every walk
-│           │                      #   up a climb), icons
+│           │                      #   up a climb), allmap (all hikes on one map),
+│           │                      #   lines (what of them to draw), icons
 │           └── vendor/            # pinned MapLibre, PMTiles, basemap style, fonts
 ├── tests/
 │   ├── fixtures/                  # small synthetic GPX
