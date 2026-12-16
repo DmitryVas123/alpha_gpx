@@ -148,7 +148,8 @@ def test_point_density_changes_little() -> None:
     def hill(
         d: np.ndarray[tuple[int], np.dtype[np.float64]],
     ) -> np.ndarray[tuple[int], np.dtype[np.float64]]:
-        return 1000 + 300 * np.sin(d / 900)
+        out: np.ndarray[tuple[int], np.dtype[np.float64]] = 1000 + 300 * np.sin(d / 900)
+        return out
 
     # 3000 m is a whole number of both spacings, so both tracks end at the same point.
     dense = analyse(line_track(1.0, 3000.0, hill)).summary
