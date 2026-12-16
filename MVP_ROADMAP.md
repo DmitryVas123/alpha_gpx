@@ -53,22 +53,76 @@ Reference data: two planned routes and seven recorded activities, all in
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase
+## Next phase: Phase 21 --- All hikes on one map
 
-Phase 21 (all hikes on one map) is planned in full here before work
-starts; its outline is below.
+Goal: every stored hike on the offline map at once, as lines or as a
+heat map, filtered like the track list, with a click through to a track.
+Coordinates stay on this computer: one more local-only endpoint, never a
+report, log, CLI output, explanation, or export (ADR-022).
 
-## Planned after Phase 20
+-   **21.1 Lines of all tracks, and the decision (ADR-049).**
+    -   Domain: `track_lines(track, spacing_m)` resamples each source
+        segment at an even spacing along the way (default 25 m, allowed
+        10--200 m), first and last point kept. Even spacing in metres,
+        not Douglas-Peucker: a heat map then weighs every metre walked
+        the same, whatever the recording interval (0.6--15 m spacing in
+        the reference data). No distances, times, or elevations.
+    -   Use case: the lines of every track of the profile, the plain
+        track (no way back), with id, kind, and point count; measured
+        on 131 synthetic hikes (time and response size in the ADR).
+    -   Report `track_lines_report` (format 49), API `GET /map/tracks?
+        spacing_m=`. The page filters; the endpoint has no filters.
+        No CLI command.
+    -   Privacy test: the list of endpoints checked for coordinates is
+        built from the app's routes, so a new endpoint fails the test
+        until it is checked or named as one of the three that carry
+        coordinates. Today's hand-written list misses newer endpoints
+        (stretch, climbs, pacing, and others). Requests to `/map/tracks`
+        are not logged with coordinates (test).
+    -   ADR-049 weighs: one endpoint for all tracks against one request
+        per track; even spacing against Douglas-Peucker; filtering on
+        the server against the page; and the ends of each line, which
+        often point to home: shown by default, since the page stays on
+        this computer, with a switch that hides them (21.2).
+-   **21.2 The map view.** A top-level "Map" view (`#/map`).
+    -   Lines (thin, see-through, coloured by kind or year) or a heat
+        map (MapLibre's heat-map layer, already vendored); the choice
+        is kept like the relief switch.
+    -   Filters: kind, year, season, effort; "42 of 131 tracks shown".
+    -   "Hide the ends" (the owner's choice): off by default; on, the
+        page leaves out the first and last 500 m of every line, for a
+        screenshot that does not point to home. Kept like the relief
+        switch. Only the drawing changes; the server sends whole lines.
+    -   Hovering a line names the track (`textContent`); a click opens
+        it on its Map & profile tab.
+    -   Empty states: no tracks; no basemap (plain background and the
+        `alpha get-map` hint, as on the track map); filters that leave
+        nothing.
+    -   Every text through `t()` with its German entry; phone layout.
+-   **21.3 Check and release notes.** Headless browser on the synthetic
+    demo profile: English, German, phone, both modes, filters, hidden
+    ends, click through. CHANGELOG, DATA_MODEL §6.2, README.
+-   **21.4 A big UX session (the owner's request).** At least three
+    independent reviewers (subagents), each with its own brief and
+    without the others' findings: for example a first-time user on a
+    laptop, a phone user in German, and a reviewer for accessibility and
+    keyboard use. They review the whole page on the synthetic demo
+    profile, the new Map view first. Their findings are merged, ranked,
+    and fixed in small commits, or recorded in Open items with a reason;
+    then a second headless check.
+
+Exit criteria: the four checks, the docs build, and the explanation
+evaluation pass; goldens unchanged except `format_version`; the
+privacy test covers every route; time and size measured in ADR-049; the
+UX session's findings fixed or recorded.
+
+Not in this phase: tracks of other people; any export of the map or its
+lines; a CLI command that prints coordinates.
+
+## Planned after Phase 21
 
 Each is planned here in full when it becomes the next phase.
 
--   **Phase 21 --- All hikes on one map.** Every activity (and, as an
-    option, plan) on the offline map at once, as lines or as a heat map,
-    with the filters the track list has (year, season, effort, kind).
-    Needs an ADR next to ADR-022: one more local-only endpoint with the
-    lines thinned along the way (for example a point every 50 m), never
-    in a report, log, or export. MapLibre's heat-map layer is already
-    vendored; the offline basemap covers the areas around the tracks.
 -   **Phase 22 --- Named stretches.** A stretch from 20.2 saved with a
     name ("the climb to the hut") and every walk over it compared: time,
     speed, ascent per hour, by date, with the day-to-day range of the
