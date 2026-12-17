@@ -21,6 +21,13 @@ with each release.
     "Hide the ends" (off by default, kept like the relief switch) leaves
     out the first and last 500 m of every line, for a picture that does
     not show where hikes start and end. English and German, phone layout.
+-   **A core install and an `[app]` extra (22.2, ADR-051):** `pip install
+    alpha-gpx` now installs only NumPy, pyproj, and gpxpy, enough for
+    `alpha.library`; the command line, the page, storage, terrain models,
+    the basemap, and OSM paths need `pip install "alpha-gpx[app]"`.
+    `alpha` without the extra names the missing packages and the install
+    command instead of failing with a traceback. **Upgrading a checkout:**
+    run `pip install -e ".[app,dev]"`.
 -   **Licence and package metadata (22.1):** ALPHA is released under the
     MIT licence (`LICENSE`); the package names its licence, author,
     keywords, classifiers, and links to the docs, source, changelog, and
