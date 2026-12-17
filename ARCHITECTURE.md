@@ -77,6 +77,8 @@ through `application`.
 ``` text
 alpha_gpx/
 ├── pyproject.toml
+├── LIBRARY.md                     # library guide; its code runs in the tests
+├── LIBRARY_REFERENCE.md           # generated: every public name of alpha.library
 ├── src/alpha/
 │   ├── domain/
 │   │   ├── track.py               # Track, TrackKind, ElevationSource, Inference, Effort
@@ -217,6 +219,7 @@ alpha_gpx/
 │   ├── eval_pacing.py             # pacing ratio against a known slowdown (ADR-033)
 │   ├── eval_line_comparison.py    # same-line alignment and noise floor (ADR-034)
 │   ├── vendor_map_assets.py       # recreates api/static/vendor from pinned sources (ADR-022)
+│   ├── library_reference.py       # writes LIBRARY_REFERENCE.md from alpha.library (22.3)
 │   └── build_site_docs.py         # collects the docs for the site (mkdocs.yml)
 ├── mkdocs.yml                     # documentation site; deployed by .github/workflows/docs.yml
 ├── data/

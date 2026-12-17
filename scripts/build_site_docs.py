@@ -23,6 +23,8 @@ PAGES = {
     "README.md": "index.md",
     "PROJECT_VISION.md": "vision.md",
     "DATA_MODEL.md": "data-model.md",
+    "LIBRARY.md": "library.md",
+    "LIBRARY_REFERENCE.md": "library-reference.md",
     "ARCHITECTURE.md": "architecture.md",
     "MVP_ROADMAP.md": "roadmap.md",
     "CHANGELOG.md": "changelog.md",

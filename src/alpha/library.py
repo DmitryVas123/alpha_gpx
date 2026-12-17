@@ -13,6 +13,7 @@ reads many hikes. They need no database, no profile, and no network:
     fit = alpha.fit_speed_multiplier(samples)       # validated by route
     result = alpha.run_scenarios(analysis, alpha.din_assumptions())
 
+LIBRARY.md is the guide; LIBRARY_REFERENCE.md lists every public name.
 Only the names in ``__all__`` are the interface; the rest of the package may
 change without notice. ``tests/integration/test_library.py`` pins the names
 and their parameters; a change to them is noted in the CHANGELOG.

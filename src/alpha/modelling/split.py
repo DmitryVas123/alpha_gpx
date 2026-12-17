@@ -54,6 +54,12 @@ class SplitSampleResult:
 
 @dataclass(frozen=True)
 class SplitFit:
+    """Separate personal factors for horizontal and vertical speed (ADR-017).
+
+    Fitted only with enough routes that differ in their share of climbing
+    (``ratio_range``); otherwise ``status`` and ``reason`` say why not.
+    """
+
     status: FitStatus
     samples: tuple[SplitSampleResult, ...]
     n_activities: int
@@ -119,6 +125,11 @@ def _fit_two(
 def fit_split_speeds(
     samples: list[ActivitySample], params: BaselineParams | None = None
 ) -> SplitFit:
+    """Fit separate horizontal and vertical speed factors (ADR-017).
+
+    Needs ``params.split_min_groups`` routes whose climbing shares differ by
+    ``params.split_min_ratio_range``; otherwise nothing is fitted.
+    """
     p = params or BaselineParams()
     ref = p.reference
     h = np.array([s.distance_m / ref.horizontal_speed_m_h * 3600 for s in samples])

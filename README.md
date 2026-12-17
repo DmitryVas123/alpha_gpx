@@ -53,6 +53,8 @@ a route is safe or that you should go (see [Safety boundary](#safety-boundary)).
 |---|---|
 | [PROJECT_VISION.md](PROJECT_VISION.md) | Why ALPHA exists, user journeys, principles, scope |
 | [DATA_MODEL.md](DATA_MODEL.md) | Every metric, formula, contract, report format, and table. **Authoritative for calculations.** |
+| [LIBRARY.md](LIBRARY.md) | Using ALPHA from your own Python code: install, reading, analysis, durations, fitting |
+| [LIBRARY_REFERENCE.md](LIBRARY_REFERENCE.md) | Every public name of `alpha.library`, generated from the code |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Packages, dependency rules, data flows, API, security |
 | [MVP_ROADMAP.md](MVP_ROADMAP.md) | Status per phase, the next phase in full, open items |
 | [Project_Backlog.md](Project_Backlog.md) | Ideas not scheduled yet, short |
@@ -504,6 +506,11 @@ document = alpha.read_file(data, "hike.gpx")
 analysis = alpha.analyse(document.tracks[0].track)
 sample = alpha.sample_from_summary(analysis.summary, track_id=1, group=1)
 ```
+
+The [library guide](LIBRARY.md) shows the rest, and the [library
+reference](LIBRARY_REFERENCE.md) lists every public name; the guide's code
+runs in the tests. After a change to a public name or docstring, run
+`python scripts/library_reference.py` (a test fails until you do).
 
 If an intended change alters results, bump `ALGORITHM_VERSION` and
 refresh the golden outputs with

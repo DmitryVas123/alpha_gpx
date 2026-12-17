@@ -61,6 +61,8 @@ nav:
   - Overview: index.md
   - Vision: vision.md
   - Data model: data-model.md
+  - Library guide: library.md
+  - Library reference: library-reference.md
   - Architecture: architecture.md
   - Roadmap: roadmap.md
   - Backlog: backlog.md

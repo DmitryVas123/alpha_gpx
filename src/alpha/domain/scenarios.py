@@ -120,6 +120,10 @@ class TimelinePoint:
 
 @dataclass(frozen=True)
 class ScenarioResult:
+    """Estimated durations of one method on one analysis: a scenario per
+    speed multiplier with its breakdown, the assumptions with their source,
+    the inputs used, and notes on what the estimate leaves out."""
+
     method: str
     method_version: str
     assumptions: DinAssumptions

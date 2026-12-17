@@ -63,6 +63,9 @@ class GroupMember:
 
 @dataclass(frozen=True)
 class RouteGroup:
+    """Activities that follow the same line (ADR-032), by track ID, and
+    whether each went the same direction as the first."""
+
     members: tuple[GroupMember, ...]  # in the caller's order; the first is the
     # reference for the direction
     min_score: float  # the weakest match between two members (complete linkage)

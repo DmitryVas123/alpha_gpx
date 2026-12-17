@@ -71,6 +71,9 @@ class SourceTrack:
 
 @dataclass(frozen=True)
 class GpxDocument:
+    """Everything read from one GPX or FIT file: its tracks (``<trk>`` and
+    ``<rte>``, one ``SourceTrack`` each) and file-level warnings."""
+
     creator: str | None
     gpx_version: str | None
     waypoint_count: int

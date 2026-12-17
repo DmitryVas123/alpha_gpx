@@ -71,16 +71,9 @@ facts for AI search, and a reference for coding assistants.
 -   **22.2 A core install and an `[app]` extra: done (2026-12-17;
     ADR-051, CHANGELOG).** `alpha.launcher` names the extra when it is
     missing; a clean core install ran the library example.
--   **22.3 Library guide and reference.** A "Library" page on the docs
-    site: install, a first analysis, reading GPX and FIT, the analysis
-    and its labels and units, duration methods, fitting validated by
-    route, route groups, method comparison, errors, and what is stable
-    (`__all__` pinned by `tests/integration/test_library.py`; a change is
-    a CHANGELOG line; `ALGORITHM_VERSION` marks changed outputs). Its
-    code blocks run in a test on the synthetic fixtures. A reference
-    page generated from the signatures and docstrings of every public
-    name (standard library `inspect`, no new dependency); a test fails
-    when a public name has no docstring.
+-   **22.3 Library guide and reference: done (2026-12-17; CHANGELOG).**
+    `LIBRARY.md` (its code runs in `test_library_guide.py`) and the
+    generated `LIBRARY_REFERENCE.md`, both on the site.
 -   **22.4 Facts for language models (ADR-052).** The docs build writes
     `llms.txt` (the llmstxt.org format: what ALPHA is, then links to
     the pages as Markdown) and `llms-full.txt` (README, the library
