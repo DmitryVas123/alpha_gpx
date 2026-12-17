@@ -8,6 +8,12 @@ links between them, so they work both on GitHub and on the site:
 
 It fails when an ADR exists that mkdocs.yml does not list, so a new decision
 record cannot silently disappear from the site.
+
+For language models (ADR-052) it also writes ``llms.txt`` (the llmstxt.org
+format: what ALPHA is, then links to the pages as Markdown) and
+``llms-full.txt`` (the README, the library guide and reference, and the
+glossary in one file). MkDocs copies both to the site root;
+``scripts/mkdocs_hooks.py`` puts a Markdown copy of every page beside it.
 """
 
 import re
@@ -33,6 +39,26 @@ PAGES = {
     "CLAUDE.md": "ai-assistants.md",
 }
 REPO_FILES = "https://github.com/DmitryVas123/alpha_gpx/blob/master"
+
+# llms.txt: the pages a reader of the project needs, then those it may skip.
+LLMS_DOCS = [
+    ("index.md", "Overview", "what ALPHA is, install, every command, the page"),
+    ("library.md", "Library guide", "using alpha.library from Python code"),
+    ("library-reference.md", "Library reference", "every public name, generated"),
+    ("data-model.md", "Data model", "glossary, metric definitions, formulas, reports"),
+    ("vision.md", "Vision", "product, principles, scope, what ALPHA is not"),
+    ("architecture.md", "Architecture", "packages and their dependency rules"),
+    ("changelog.md", "Changelog", "what changed in each release"),
+]
+LLMS_OPTIONAL = [
+    ("roadmap.md", "Roadmap", "current state, the open phase, open items"),
+    ("history.md", "Phase history", "the record of every finished phase"),
+    ("backlog.md", "Backlog", "ideas not scheduled yet"),
+    ("ai-assistants.md", "Rules for AI coding assistants", "CLAUDE.md"),
+]
+# llms-full.txt: whole pages, then the glossary section of the data model.
+LLMS_FULL_PAGES = ["index.md", "library.md", "library-reference.md"]
+GLOSSARY_HEADING = "## 2. Glossary"
 LINK = re.compile(r"\]\((?P<target>[^)#\s]+)(?P<anchor>#[^)\s]*)?\)")
 
 
@@ -74,26 +100,152 @@ def _listed_adrs() -> set[str]:
     return set(re.findall(r"adr/(\d{3}-[\w-]+\.md)", config))
 
 
-def main() -> int:
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    (OUT / "adr").mkdir(parents=True)
+def site_url() -> str:
+    """``site_url`` of mkdocs.yml, ending in a slash."""
+    config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    match = re.search(r"^site_url:\s*(\S+)", config, re.MULTILINE)
+    assert match, "mkdocs.yml has no site_url"
+    return match.group(1).rstrip("/") + "/"
+
+
+def _summary(readme: str) -> str:
+    """The README's first paragraph (bold), as the llms.txt summary."""
+    body = readme.split("\n\n", 2)[1]
+    return " ".join(body.replace("**", "").split())
+
+
+def _absolute(text: str, page: str, base: str) -> str:
+    """Relative links of a site page as absolute links to its Markdown
+    copies, so they still work in a single text file."""
+    page_dir = page.rpartition("/")[0]
+
+    def replace(m: re.Match[str]) -> str:
+        target = m.group("target")
+        if re.match(r"[a-z]+:", target):
+            return m.group(0)
+        path = Path(page_dir, target).as_posix() if page_dir else target
+        parts: list[str] = []
+        for part in path.split("/"):
+            if part == "..":
+                parts.pop()
+            elif part != ".":
+                parts.append(part)
+        return f"]({base}{'/'.join(parts)}{m.group('anchor') or ''})"
+
+    return LINK.sub(replace, text)
+
+
+def _adr_notes(out: Path) -> dict[str, str]:
+    """The one-line description of each ADR from the index table."""
+    notes = {}
+    for line in (out / "adr" / "index.md").read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        match = re.match(r"\[\d{3}\]\((\d{3}-[\w-]+\.md)\)", cells[0])
+        if match and len(cells) > 1:
+            notes[match.group(1)] = cells[1].replace("`", "")
+    return notes
+
+
+def _title(path: Path) -> str:
+    first = path.read_text(encoding="utf-8").splitlines()[0]
+    return first.removeprefix("# ").strip()
+
+
+def llms_txt(out: Path, base: str) -> str:
+    readme = (out / "index.md").read_text(encoding="utf-8")
+    adr_notes = _adr_notes(out)
+
+    def item(page: str, title: str, note: str) -> str:
+        # Brackets in a title (ADR-051's "[app]") would end the link text.
+        text = title.replace("`", "").replace("[", "\\[").replace("]", "\\]")
+        return f"- [{text}]({base}{page}): {note}"
+
+    lines = [
+        "# ALPHA",
+        "",
+        f"> {_summary(readme)}",
+        "",
+        "ALPHA is not a navigation system, a weather or avalanche service, a "
+        "mountain guide, or a safety service; it never says a route is safe or "
+        "that someone should go. Values are in SI units with the unit in the "
+        "name (distance_m, duration_s); unknown values are None, never zero. "
+        "Each link below is the Markdown source of a page of the documentation "
+        f"site ({base}).",
+        "",
+        "Install the library: "
+        '`pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"`'
+        '; the command line and page: `pip install "alpha-gpx[app] @ ..."`. '
+        "Use it as `from alpha import library as alpha`.",
+        "",
+        "## Docs",
+        "",
+        *[item(*entry) for entry in LLMS_DOCS],
+        "",
+        "## Decisions",
+        "",
+        item("adr/index.md", "Decision records", "index with one line each"),
+        *[
+            item(
+                f"adr/{path.name}",
+                _title(path),
+                adr_notes.get(path.name, "decision record"),
+            )
+            for path in sorted((out / "adr").glob("[0-9]*.md"))
+        ],
+        "",
+        "## Optional",
+        "",
+        *[item(*entry) for entry in LLMS_OPTIONAL],
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def llms_full_txt(out: Path, base: str) -> str:
+    parts = []
+    for page in LLMS_FULL_PAGES:
+        text = (out / page).read_text(encoding="utf-8")
+        parts.append(f"Source: {base}{page}\n\n{_absolute(text, page, base)}")
+    data_model = (out / "data-model.md").read_text(encoding="utf-8")
+    start = data_model.index(GLOSSARY_HEADING)
+    end = data_model.index("\n## ", start + 1)
+    glossary = data_model[start:end].strip()
+    parts.append(
+        f"Source: {base}data-model.md\n\n# ALPHA data model (excerpt)\n\n"
+        + _absolute(glossary, "data-model.md", base)
+    )
+    return "\n\n---\n\n".join(p.rstrip() for p in parts) + "\n"
+
+
+def build(out: Path) -> int:
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "adr").mkdir(parents=True)
     for source, page in PAGES.items():
         text = (ROOT / source).read_text(encoding="utf-8")
-        (OUT / page).write_text(_rewrite(text, ""), encoding="utf-8", newline="\n")
+        (out / page).write_text(_rewrite(text, ""), encoding="utf-8", newline="\n")
     adrs = sorted((ROOT / "docs" / "adr").glob("*.md"))
     for path in adrs:
         page = "index.md" if path.name == "README.md" else path.name
         text = path.read_text(encoding="utf-8")
-        (OUT / "adr" / page).write_text(
+        (out / "adr" / page).write_text(
             _rewrite(text, "adr"), encoding="utf-8", newline="\n"
         )
     missing = {p.name for p in adrs if p.name != "README.md"} - _listed_adrs()
     if missing:
         print(f"ADRs missing from mkdocs.yml nav: {', '.join(sorted(missing))}")
         return 1
-    print(f"wrote {len(PAGES) + len(adrs)} pages to {OUT.relative_to(ROOT)}")
+    base = site_url()
+    for name, text in [
+        ("llms.txt", llms_txt(out, base)),
+        ("llms-full.txt", llms_full_txt(out, base)),
+    ]:
+        (out / name).write_bytes(text.encode("utf-8"))
+    print(f"wrote {len(PAGES) + len(adrs)} pages and llms.txt to {out}")
     return 0
+
+
+def main() -> int:
+    return build(OUT)
 
 
 if __name__ == "__main__":

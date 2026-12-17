@@ -55,6 +55,7 @@ text); a reversed decision gets a new ADR that supersedes it.
 | [049](049-lines-of-all-tracks.md) | Every track as points every 25 m along the way for the map of all hikes, through one local-only endpoint; the page filters and can hide the ends; the privacy test covers every route | 21 | Accepted |
 | [050](050-offline-basemap-from-the-page.md) | The offline basemap from the page: a plan without network, then what `alpha get-map --yes` does after a confirmation that names the hosts and what they learn; one download at a time, no coordinates in either response | 21 | Accepted |
 | [051](051-core-install-and-app-extra.md) | `pip install alpha-gpx` gives the library (NumPy, pyproj, gpxpy); the command line, page, storage, terrain models, basemap, and OSM paths are the `[app]` extra, and the `alpha` command names it when it is missing | 22 | Accepted |
+| [052](052-facts-for-language-models.md) | `llms.txt` and `llms-full.txt` at the site root and a Markdown copy of every page, from the docs build and an MkDocs hook; the README opens with what ALPHA is, for whom, and what it is not | 22 | Accepted |
 
 Numbers not in the table were reserved during planning and never
 written:

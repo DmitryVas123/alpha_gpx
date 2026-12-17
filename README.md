@@ -1,51 +1,36 @@
 # ALPHA --- Mountain Decision Intelligence
 
-ALPHA analyses planned routes (GPX) and recorded hikes (GPX, or FIT
-from a watch) on your own computer. It shows:
+**ALPHA analyses planned hiking routes (GPX) and recorded hikes (GPX, or
+FIT from a watch) on your own computer, and estimates how long a route
+takes from assumptions you can see.** It is free software (MIT licence)
+written in Python: a command line, a local web page, and a library.
 
--   distance, ascent, gradient, the climbs, and the steep sections of a
-    route;
--   how long a route may take and where the time goes, from assumptions
-    you can see: published standard speeds or speeds fitted from your
-    own activities;
--   how a hike went compared with its plan, with your other walks of
-    the same line, and on the same climb;
--   your progress over time, with your own notes on effort, conditions,
-    and equipment.
+-   **For hikers** who plan their own routes: distance, ascent, gradient,
+    the climbs and steep sections of a route; how long it may take and
+    where the time goes, from published standard speeds or speeds fitted
+    from your own activities; how a hike went compared with its plan,
+    with your other walks of the same line, and on the same climb; your
+    progress over time, with your own notes on effort, conditions, and
+    equipment; an offline map of all your hikes.
+-   **For developers and researchers:** `alpha.library` reads GPX and FIT,
+    analyses a track, runs four published hiking-time methods (DIN 33466,
+    Naismith-Langmuir, Tobler, the Swiss rule of thumb), and fits personal
+    speeds validated by route, with no database or network
+    ([library guide](LIBRARY.md)).
 
 It explains its results in plain language, optionally reworded by a
-local language model.
+local language model. Your tracks stay on your computer: ALPHA goes online
+only when you ask it to (terrain models, the offline map, OpenStreetMap
+paths, archived weather).
 
-**Status:** release `0.6.0`; Phases 0–20 are done and released:
--   analysis, storage, comparison, duration scenarios, API and page;
--   terrain models, personal speeds, and explanations;
--   an offline map, and path type and surface from OpenStreetMap;
--   a page with list and details, English and German, progress and charts;
--   notes per activity, season, archived weather on request, context
-    factors (Phase 12);
--   folder and export-archive import, duplicate warnings, plan
-    suggestions, editing many at once, a data check, backups (Phase 13);
--   planning a hike: a timeline, plan against activity, routes side by
-    side, a printable sheet, and a GPX with estimated times (Phase 14);
--   repeats and pacing: walks of the same line, pace by gradient and
-    along the way; round trips, start and clock times, daylight, the
-    plan against an activity point by point (Phase 15);
--   every walk up the same climb, FIT files from watches, and a page
-    that works on a phone (Phase 16);
--   a download of all values, trips of several days, and a printable
-    activity sheet (Phase 17);
--   the German page in German throughout, the weight you carried, and
-    shaded relief on the map (Phase 18);
--   ALPHA as a library for other projects, three more published duration
-    methods, and how each fits your hikes (Phase 19);
--   a stretch of the profile, and the dataset project's findings acted on
-    (Phase 20).
+**What ALPHA is not:** a navigation system, a weather or avalanche
+service, a mountain guide, or a safety service. It never says a route is
+safe or that you should go (see [Safety boundary](#safety-boundary)).
 
-See [MVP_ROADMAP.md](MVP_ROADMAP.md), [Project_Backlog.md](Project_Backlog.md),
-[CHANGELOG.md](CHANGELOG.md), and [PHASE_HISTORY.md](PHASE_HISTORY.md).
-
-ALPHA is not a navigation system, guide, or safety service. It never says
-a route is safe or that you should go (see [Safety boundary](#safety-boundary)).
+**Status:** release `0.6.0` (Phases 0 to 20); Phases 21 and 22 (a map of
+all hikes, the library for other projects) come in `0.7.0`. What each
+phase delivered: [MVP_ROADMAP.md](MVP_ROADMAP.md) and
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Documentation
 
@@ -532,6 +517,13 @@ pip install -e ".[docs]"
 python scripts/build_site_docs.py && mkdocs serve           # preview at http://127.0.0.1:8000
 python scripts/build_site_docs.py && mkdocs build --strict  # fails on broken links
 ```
+
+For language models the site also has
+[llms.txt](https://dmitryvas123.github.io/alpha_gpx/llms.txt) (a summary
+and links to every page as Markdown),
+[llms-full.txt](https://dmitryvas123.github.io/alpha_gpx/llms-full.txt)
+(the README, the library guide and reference, and the glossary in one
+file), and a Markdown copy beside each page (ADR-052).
 
 `.github/workflows/docs.yml` builds and deploys the site on every push
 to `master` that changes the documentation. One-time setup: repository

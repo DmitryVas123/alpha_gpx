@@ -21,6 +21,11 @@ with each release.
     "Hide the ends" (off by default, kept like the relief switch) leaves
     out the first and last 500 m of every line, for a picture that does
     not show where hikes start and end. English and German, phone layout.
+-   **Facts for language models (22.4, ADR-052):** the documentation site
+    has `llms.txt` (what ALPHA is, then every page as Markdown),
+    `llms-full.txt` (the README, the library guide and reference, and the
+    glossary in one file), and a Markdown copy of each page. The README
+    opens with what ALPHA is, for whom, and what it is not.
 -   **Library guide and reference (22.3):** a "Library guide" page
     (`LIBRARY.md`) on reading GPX and FIT, the analysis and its units,
     duration methods, personal speeds validated by route, method

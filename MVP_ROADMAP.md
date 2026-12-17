@@ -74,15 +74,9 @@ facts for AI search, and a reference for coding assistants.
 -   **22.3 Library guide and reference: done (2026-12-17; CHANGELOG).**
     `LIBRARY.md` (its code runs in `test_library_guide.py`) and the
     generated `LIBRARY_REFERENCE.md`, both on the site.
--   **22.4 Facts for language models (ADR-052).** The docs build writes
-    `llms.txt` (the llmstxt.org format: what ALPHA is, then links to
-    the pages as Markdown) and `llms-full.txt` (README, the library
-    guide and reference, the glossary) to the site root, and a Markdown
-    copy of each page beside its HTML. The README opens with what ALPHA
-    is, for whom, and what it is not (CLAUDE.md §1). Suggested GitHub
-    topics for the owner to set. A test checks that the files are built,
-    that their links resolve, and that they hold no personal data
-    (neutral labels only, CLAUDE.md §8).
+-   **22.4 Facts for language models: done (2026-12-17; ADR-052,
+    CHANGELOG).** `llms.txt`, `llms-full.txt`, Markdown copies of the
+    pages, and the new README opening; GitHub topics in the open items.
 -   **22.5 Release 0.7.0, ready for PyPI.** Phases 21 and 22. The wheel
     and sdist are built and checked; the wheel installs in a clean
     environment, core and `[app]`; the upgrade rehearsal on a 0.6.0
@@ -124,6 +118,11 @@ Each is planned here in full when it becomes the next phase.
 
 ### Needs data or the owner's input
 
+-   **GitHub topics (from 22.4):** set by the owner. Suggested changes:
+    `mapbox` to `maplibre` (the map uses MapLibre), drop
+    `fastapi-sqlalchemy` (a package ALPHA does not use), and add
+    `hiking-time`, `elevation`, `route-analysis`, `gps-track`, and
+    `offline-map` (the package keywords).
 -   **Pushing from an SSH session (from 20.3):** works from a desktop
     session (2026-12-16). Over SSH, Git Credential Manager cannot store a
     login ("Unable to persist credentials with the
