@@ -18,7 +18,7 @@ has one place: the detailed record of finished phases is in
 -   A phase is planned here in full while it is open. When it is done, its
     record moves to PHASE_HISTORY.md and its row below stays.
 
-## Current state (2026-12-16)
+## Current state (2026-12-17)
 
 | Phase | Status | Delivered | ADRs |
 | 0 Foundation | ✅ | Package, tooling, `.gitignore`, architecture tests | 001, 008 |
@@ -43,65 +43,33 @@ has one place: the detailed record of finished phases is in
 | 19 Library interface, duration methods, release 0.5.0 | ✅ | `alpha.library` for other projects (pinned); Naismith–Langmuir, Tobler and the Swiss rule beside DIN 33466 (`--method`, the Scenarios tab); each method's error on your hikes (`alpha baseline`, Personal speeds); `tracks_de.csv`; one factor sign; release 0.5.0 | 045, 046 |
 | 20 Dataset findings, profile stretch, release 0.6.0 | ✅ | Activities with elevation spikes left out of the fits; Tobler refuses bins steeper than 100 %; a stretch of the profile (drag or type, `alpha stretch`); faster line comparison; one module per topic in `report` and the CLI; release 0.6.0 | 047, 048 |
 | 21 All hikes on one map | ✅ | The Map view: every hike as lines or a heat map, filtered by kind, year, season, and effort, with "Hide start and end"; a UX session with three reviewers; the offline basemap downloaded from the page | 049, 050 |
+| 22 ALPHA for other developers and language models, release 0.7.0 | ✅ | MIT licence; a core install for the library and an `[app]` extra; a library guide whose code runs in the tests and a generated reference; `llms.txt`, `llms-full.txt`, and Markdown pages on the site; release 0.7.0 ready for PyPI | 051, 052 |
 
-Release `0.6.0` (CHANGELOG.md) has Phases 0 to 20; Phase 21 is on
-master, unreleased.
+Release `0.7.0` (CHANGELOG.md) has Phases 0 to 22.
 Versions: algorithm `0.3.0`, report format `50`, database schema `9`.
-The test suite has about 2,310 tests, including architecture rules,
-golden outputs, and the adversarial explanation set.
+The test suite has about 2,370 tests, including architecture rules,
+golden outputs, the adversarial explanation set, and the library guide's
+examples.
 
 Reference data: two planned routes and seven recorded activities, all in
 `data/local/` (none is shared); five activities are normal effort and two
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase: Phase 22 --- ALPHA for other developers and for language models
+## Next phase: Phase 23 --- Named stretches
 
-Goal: another developer can install the library alone, may reuse it, and
-finds a guide and a reference with tested examples; language models,
-whether an AI search engine or a developer's coding assistant, find
-accurate facts about what ALPHA is, does, and is not. The owner's
-choices (2026-12-16): the MIT licence; a core install with an `[app]`
-extra; PyPI prepared but uploaded later by the owner; `llms.txt`, clear
-facts for AI search, and a reference for coding assistants.
+Planned here in full before it starts, with the owner's choices.
 
--   **22.1 Licence and package metadata: done (2026-12-17; CHANGELOG).**
-    MIT, copyright DmitryVas123; the wheel carries the licence file and
-    the metadata.
--   **22.2 A core install and an `[app]` extra: done (2026-12-17;
-    ADR-051, CHANGELOG).** `alpha.launcher` names the extra when it is
-    missing; a clean core install ran the library example.
--   **22.3 Library guide and reference: done (2026-12-17; CHANGELOG).**
-    `LIBRARY.md` (its code runs in `test_library_guide.py`) and the
-    generated `LIBRARY_REFERENCE.md`, both on the site.
--   **22.4 Facts for language models: done (2026-12-17; ADR-052,
-    CHANGELOG).** `llms.txt`, `llms-full.txt`, Markdown copies of the
-    pages, and the new README opening; GitHub topics in the open items.
--   **22.5 Release 0.7.0, ready for PyPI.** Phases 21 and 22. The wheel
-    and sdist are built and checked; the wheel installs in a clean
-    environment, core and `[app]`; the upgrade rehearsal on a 0.6.0
-    database; the upload command written down for the owner, who runs it
-    when ready (the name `alpha-gpx` was free on 2026-12-16). Tag after
-    the owner's merge.
+A stretch from 20.2 saved with a name ("the climb to the hut") and
+every walk over it compared: time, speed, ascent per hour, by date, with
+the day-to-day range of the same-line comparison (ADR-034, ADR-040).
+Needs a table (schema 10) and the matching of a walk to a saved stretch
+by shape.
 
-Exit criteria: the four checks, the docs build, and the explanation
-evaluation pass; goldens unchanged; the library runs from a core install
-in a clean environment; the guide's examples run in the tests; `llms.txt`
-and `llms-full.txt` are on the built site.
-
-Not in this phase: the upload to PyPI (the owner's step); an MCP server
-(Phase 24); renaming the package or the `alpha` command; new library
-functions.
-
-## Planned after Phase 22
+## Planned after Phase 23
 
 Each is planned here in full when it becomes the next phase.
 
--   **Phase 23 --- Named stretches.** A stretch from 20.2 saved with a
-    name ("the climb to the hut") and every walk over it compared: time,
-    speed, ascent per hour, by date, with the day-to-day range of the
-    same-line comparison (ADR-034, ADR-040). Needs a table (schema 10)
-    and the matching of a walk to a saved stretch by shape.
 -   **Phase 24 --- ALPHA as an MCP server: a decision first.** Later, by the
     owner's choice (2026-12-16). A
     read-only, local (stdio) server would let an AI client ask about the
@@ -118,11 +86,10 @@ Each is planned here in full when it becomes the next phase.
 
 ### Needs data or the owner's input
 
--   **GitHub topics (from 22.4):** set by the owner. Suggested changes:
-    `mapbox` to `maplibre` (the map uses MapLibre), drop
-    `fastapi-sqlalchemy` (a package ALPHA does not use), and add
-    `hiking-time`, `elevation`, `route-analysis`, `gps-track`, and
-    `offline-map` (the package keywords).
+-   **Upload to PyPI (from 22.5):** the owner's step, when ready, with
+    the commands in README "Releasing" (TestPyPI first). Afterwards the
+    install lines in README.md, LIBRARY.md, and `llms.txt` can become
+    `pip install alpha-gpx`.
 -   **Pushing from an SSH session (from 20.3):** works from a desktop
     session (2026-12-16). Over SSH, Git Credential Manager cannot store a
     login ("Unable to persist credentials with the

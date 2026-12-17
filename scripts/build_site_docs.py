@@ -64,6 +64,13 @@ LINK = re.compile(r"\]\((?P<target>[^)#\s]+)(?P<anchor>#[^)\s]*)?\)")
 
 def _site_target(target: str, page_dir: str) -> str | None:
     """Where a repository link points on the site (None: leave unchanged)."""
+    if target.startswith(REPO_FILES + "/"):
+        # The README links by full GitHub address, so that the links also
+        # work on PyPI (22.5); on the site, a page is the site's page.
+        page = _site_target(target.removeprefix(REPO_FILES + "/"), "")
+        if page is None or page.startswith(REPO_FILES):
+            return None
+        return page if page_dir == "" else f"../{page}"
     if target.startswith(("http://", "https://", "mailto:")):
         return None
     name = Path(target).name

@@ -24,7 +24,7 @@ which is all the library needs:
 pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"
 ```
 
-Add a release tag to pin a version, such as `alpha_gpx.git@v0.6.0`. The
+Add a release tag to pin a version, such as `alpha_gpx.git@v0.7.0`. The
 `[app]` extra adds the `alpha` command, the local page, storage, terrain
 models, the offline map, and OpenStreetMap paths (ADR-051); the library
 does not use them.

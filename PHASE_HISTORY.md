@@ -1199,3 +1199,40 @@ UX session's findings fixed or recorded.
 
 Not in this phase: tracks of other people; any export of the map or its
 lines; a CLI command that prints coordinates.
+
+### Phase 22 --- ALPHA for other developers and for language models (done, 2026-12-17)
+
+Goal: another developer can install the library alone, may reuse it, and
+finds a guide and a reference with tested examples; language models,
+whether an AI search engine or a developer's coding assistant, find
+accurate facts about what ALPHA is, does, and is not. The owner's
+choices (2026-12-16): the MIT licence; a core install with an `[app]`
+extra; PyPI prepared but uploaded later by the owner; `llms.txt`, clear
+facts for AI search, and a reference for coding assistants.
+
+-   **22.1 Licence and package metadata: done (2026-12-17; CHANGELOG).**
+    MIT, copyright DmitryVas123; the wheel carries the licence file and
+    the metadata.
+-   **22.2 A core install and an `[app]` extra: done (2026-12-17;
+    ADR-051, CHANGELOG).** `alpha.launcher` names the extra when it is
+    missing; a clean core install ran the library example.
+-   **22.3 Library guide and reference: done (2026-12-17; CHANGELOG).**
+    `LIBRARY.md` (its code runs in `test_library_guide.py`) and the
+    generated `LIBRARY_REFERENCE.md`, both on the site.
+-   **22.4 Facts for language models: done (2026-12-17; ADR-052,
+    CHANGELOG).** `llms.txt`, `llms-full.txt`, Markdown copies of the
+    pages, and the new README opening; GitHub topics in the open items.
+-   **22.5 Release 0.7.0, ready for PyPI: done (2026-12-17; CHANGELOG).**
+    Wheel and sdist pass `twine check --strict`; clean installs, core and
+    `[app]`, and the tests from the sdist pass; a 0.6.0 database is used
+    unchanged; the README links work on PyPI; the upload commands are in
+    README "Releasing". Tag after the owner's merge.
+
+Exit criteria: the four checks, the docs build, and the explanation
+evaluation pass; goldens unchanged; the library runs from a core install
+in a clean environment; the guide's examples run in the tests; `llms.txt`
+and `llms-full.txt` are on the built site.
+
+Not in this phase: the upload to PyPI (the owner's step); an MCP server
+(Phase 24); renaming the package or the `alpha` command; new library
+functions.

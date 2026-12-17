@@ -6,6 +6,27 @@ with each release.
 
 ## Unreleased
 
+## 0.7.0 --- 2026-12-17
+
+Phases 21 and 22: every stored hike on one offline map, and ALPHA ready
+for other developers (MIT licence, a core install for the library, a
+library guide and reference, facts for language models). Algorithm
+`0.3.0` (unchanged), report format `50` (from `48`: the lines of all
+tracks and the basemap download; see DATA_MODEL.md), database schema `9`
+(unchanged: a 0.6.0 database is used as it is). Rehearsed on a 0.6.0
+database with a plan and its way back, efforts, conditions, equipment, a
+carried weight, a plan link, and a trip: nine commands print the same in
+both versions, the same reads leave the same rows, and the same writes
+add the same rows. `alpha.library` names and parameters unchanged; eleven
+of its names gained docstrings.
+**Upgrading:** `pip install "alpha-gpx[app]"` (or `pip install -e
+".[app,dev]"` in a checkout) for the command line and the page; without
+the extra, `alpha` says what to install.
+
+-   **Release (22.5):** version `0.7.0`, ready for PyPI: the wheel and
+    sdist pass `twine check --strict`, the README (the package's page on
+    PyPI) links by full address, and README "Releasing" has the upload
+    commands. The upload itself is the owner's step.
 -   **Lines of all tracks (21.1, ADR-049):** `GET /map/tracks?spacing_m=`
     gives every track as points every 25 m along the way (10 to 200 m),
     for the map of all hikes on this computer. Like the geometry of one
