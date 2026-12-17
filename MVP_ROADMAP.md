@@ -42,10 +42,12 @@ has one place: the detailed record of finished phases is in
 | 18 German page, carried weight, relief, release 0.4.0 | ✅ | ALPHA's own texts and explanations in German on the German page; the weight carried per activity; shaded relief from the stored elevation tiles; UX review; release 0.4.0 | 043, 044 |
 | 19 Library interface, duration methods, release 0.5.0 | ✅ | `alpha.library` for other projects (pinned); Naismith–Langmuir, Tobler and the Swiss rule beside DIN 33466 (`--method`, the Scenarios tab); each method's error on your hikes (`alpha baseline`, Personal speeds); `tracks_de.csv`; one factor sign; release 0.5.0 | 045, 046 |
 | 20 Dataset findings, profile stretch, release 0.6.0 | ✅ | Activities with elevation spikes left out of the fits; Tobler refuses bins steeper than 100 %; a stretch of the profile (drag or type, `alpha stretch`); faster line comparison; one module per topic in `report` and the CLI; release 0.6.0 | 047, 048 |
+| 21 All hikes on one map | ✅ | The Map view: every hike as lines or a heat map, filtered by kind, year, season, and effort, with "Hide start and end"; a UX session with three reviewers; the offline basemap downloaded from the page | 049, 050 |
 
-Release `0.6.0` (CHANGELOG.md) has Phases 0 to 20.
-Versions: algorithm `0.3.0`, report format `48`, database schema `9`.
-The test suite has about 2,290 tests, including architecture rules,
+Release `0.6.0` (CHANGELOG.md) has Phases 0 to 20; Phase 21 is on
+master, unreleased.
+Versions: algorithm `0.3.0`, report format `50`, database schema `9`.
+The test suite has about 2,310 tests, including architecture rules,
 golden outputs, and the adversarial explanation set.
 
 Reference data: two planned routes and seven recorded activities, all in
@@ -53,56 +55,76 @@ Reference data: two planned routes and seven recorded activities, all in
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase: Phase 21 --- All hikes on one map
+## Next phase: Phase 22 --- ALPHA for other developers and for language models
 
-Goal: every stored hike on the offline map at once, as lines or as a
-heat map, filtered like the track list, with a click through to a track.
-Coordinates stay on this computer: one more local-only endpoint, never a
-report, log, CLI output, explanation, or export (ADR-022).
+Goal: another developer can install the library alone, may reuse it, and
+finds a guide and a reference with tested examples; language models,
+whether an AI search engine or a developer's coding assistant, find
+accurate facts about what ALPHA is, does, and is not. The owner's
+choices (2026-12-16): the MIT licence; a core install with an `[app]`
+extra; PyPI prepared but uploaded later by the owner; `llms.txt`, clear
+facts for AI search, and a reference for coding assistants.
 
--   **21.1 Lines of all tracks: done (2026-12-16; CHANGELOG, ADR-049).**
-    131 synthetic hikes: 1.0 MB at 25 m, 1.9 s (loading the points).
--   **21.2 The map view: done (2026-12-16; CHANGELOG).** Lines are
-    coloured by kind, season, or effort (the page's colour tokens) rather
-    than by year; the year is a filter. The heat map's intensity halves
-    per zoom level out, so one hike stays faint and many bright.
--   **21.3 Check and release notes: done (2026-12-16).** Headless Edge
-    on the synthetic demo profile (21 tracks, 3 plans) and on 131
-    synthetic hikes: English, German, dark, phone, both modes, every
-    filter, hidden ends, remembered settings, hover, click through, an
-    empty profile (its filters now hidden). Open for 21.4: plans and
-    tracks of unknown kind are both grey.
--   **21.4 A big UX session: done (2026-12-16; CHANGELOG).** Three
-    independent reviewers (a first-time laptop user, a German phone user,
-    an accessibility and keyboard reviewer); 45 findings merged into 22,
-    fixed in six commits (A reaching tracks, B focus and semantics, C
-    phone layout, D colours and legends, E behaviour, F texts), each
-    checked in headless Edge. "Hide start and end" cuts 400--900 m per
-    track (fixed per track, the owner's choice); a shared start can still
-    show as the gap the tracks leave, and the page says so.
--   **21.5 The offline basemap from the page: done (2026-12-16;
-    ADR-050).** A button in the Map view, a plan without network, then
-    the download after a confirmation; the network rule in CLAUDE.md §4
-    names it.
+-   **22.1 Licence and package metadata.** `LICENSE` (MIT, the owner as
+    copyright holder); in `pyproject.toml` the licence, authors (name
+    only), keywords, classifiers, and project links (docs site, source,
+    changelog, issues); a licence section in the README. The vendored map
+    assets keep their own licences (`api/static/vendor/NOTICE.md`).
+-   **22.2 A core install and an `[app]` extra (ADR-051).** `pip install
+    alpha-gpx` gives the library (NumPy, pyproj, gpxpy); `pip install
+    "alpha-gpx[app]"` adds the CLI, the page, storage, terrain models,
+    the basemap, and OSM paths (SQLAlchemy, FastAPI, uvicorn, rasterio,
+    pmtiles, osmium). `alpha` without the extra says what to install
+    instead of a traceback. CI and the README install `.[app,dev]`. A
+    test runs `alpha.library` in a fresh interpreter and checks that no
+    `[app]` package was imported; a clean virtual environment with the
+    core install runs the guide's example.
+-   **22.3 Library guide and reference.** A "Library" page on the docs
+    site: install, a first analysis, reading GPX and FIT, the analysis
+    and its labels and units, duration methods, fitting validated by
+    route, route groups, method comparison, errors, and what is stable
+    (`__all__` pinned by `tests/integration/test_library.py`; a change is
+    a CHANGELOG line; `ALGORITHM_VERSION` marks changed outputs). Its
+    code blocks run in a test on the synthetic fixtures. A reference
+    page generated from the signatures and docstrings of every public
+    name (standard library `inspect`, no new dependency); a test fails
+    when a public name has no docstring.
+-   **22.4 Facts for language models (ADR-052).** The docs build writes
+    `llms.txt` (the llmstxt.org format: what ALPHA is, then links to
+    the pages as Markdown) and `llms-full.txt` (README, the library
+    guide and reference, the glossary) to the site root, and a Markdown
+    copy of each page beside its HTML. The README opens with what ALPHA
+    is, for whom, and what it is not (CLAUDE.md §1). Suggested GitHub
+    topics for the owner to set. A test checks that the files are built,
+    that their links resolve, and that they hold no personal data
+    (neutral labels only, CLAUDE.md §8).
+-   **22.5 Release 0.7.0, ready for PyPI.** Phases 21 and 22. The wheel
+    and sdist are built and checked; the wheel installs in a clean
+    environment, core and `[app]`; the upgrade rehearsal on a 0.6.0
+    database; the upload command written down for the owner, who runs it
+    when ready (the name `alpha-gpx` was free on 2026-12-16). Tag after
+    the owner's merge.
 
 Exit criteria: the four checks, the docs build, and the explanation
-evaluation pass; goldens unchanged except `format_version`; the
-privacy test covers every route; time and size measured in ADR-049; the
-UX session's findings fixed or recorded.
+evaluation pass; goldens unchanged; the library runs from a core install
+in a clean environment; the guide's examples run in the tests; `llms.txt`
+and `llms-full.txt` are on the built site.
 
-Not in this phase: tracks of other people; any export of the map or its
-lines; a CLI command that prints coordinates.
+Not in this phase: the upload to PyPI (the owner's step); an MCP server
+(Phase 24); renaming the package or the `alpha` command; new library
+functions.
 
-## Planned after Phase 21
+## Planned after Phase 22
 
 Each is planned here in full when it becomes the next phase.
 
--   **Phase 22 --- Named stretches.** A stretch from 20.2 saved with a
+-   **Phase 23 --- Named stretches.** A stretch from 20.2 saved with a
     name ("the climb to the hut") and every walk over it compared: time,
     speed, ascent per hour, by date, with the day-to-day range of the
     same-line comparison (ADR-034, ADR-040). Needs a table (schema 10)
     and the matching of a walk to a saved stretch by shape.
--   **Phase 23 --- ALPHA as an MCP server: a decision first.** A
+-   **Phase 24 --- ALPHA as an MCP server: a decision first.** Later, by the
+    owner's choice (2026-12-16). A
     read-only, local (stdio) server would let an AI client ask about the
     stored hikes. Before any code, an ADR decides whether ALPHA offers
     it, because it meets three rules: report data reaches whatever model
@@ -117,8 +139,9 @@ Each is planned here in full when it becomes the next phase.
 
 ### Needs data or the owner's input
 
--   **Pushing from an SSH session (from 20.3):** Git Credential Manager
-    cannot store a login there ("Unable to persist credentials with the
+-   **Pushing from an SSH session (from 20.3):** works from a desktop
+    session (2026-12-16). Over SSH, Git Credential Manager cannot store a
+    login ("Unable to persist credentials with the
     'wincredman' credential store"). An SSH key for GitHub, or
     `credential.credentialStore dpapi` with a token, would let a push
     work without a desktop login; then README's setup says how.
