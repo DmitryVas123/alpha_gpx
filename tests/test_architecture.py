@@ -274,3 +274,28 @@ def test_llm_adapter_only_talks_to_this_computer() -> None:
         with _pytest.raises(ValueError, match="local"):
             OllamaRewriter(base_url=url)
     OllamaRewriter(base_url="http://localhost:11434")
+
+
+# The ``alpha`` command starts in alpha.launcher (ADR-051): a core install has
+# no [app] packages, so the launcher checks for them with the standard library
+# and imports alpha.cli only inside main(), after the check.
+def test_launcher_imports_only_the_standard_library() -> None:
+    path = SRC / "launcher.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            names = (
+                [a.name for a in node.names]
+                if isinstance(node, ast.Import)
+                else [node.module or ""]
+            )
+            for name in names:
+                assert name.split(".")[0] in sys.stdlib_module_names, (
+                    f"alpha.launcher must not import {name} at module level"
+                )
+    for module, level in _imports(path):
+        assert level == 0
+        root = module.split(".")[0]
+        assert root in sys.stdlib_module_names or module == "alpha.cli", (
+            f"alpha.launcher must not import {module}"
+        )

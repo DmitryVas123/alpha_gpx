@@ -23,6 +23,7 @@ when a phase needs them, never ahead of time.
 | `llm` | Local language model (Ollama on a loopback address) | network (stdlib `urllib`) | ✅ |
 | `basemap` | Offline map extract: tile math, PMTiles range-request extract, Protomaps builds | pmtiles (only here), network | ✅ |
 | `osm` | OpenStreetMap paths: Geofabrik regions and verified downloads, reader and cache | osmium (only here), network | ✅ |
+| `launcher` | Entry point of `alpha` and `python -m alpha`: checks the `[app]` extra, then runs `cli` (ADR-051) | stdlib; `cli` inside `main()` only | ✅ |
 | `cli` | Argument parsing and plain-text rendering; reads `.env` | everything | — |
 | `api` | FastAPI routes and Pydantic schemas mirroring `report` | FastAPI, Pydantic, Starlette, uvicorn (only here) | ✅ |
 
@@ -160,6 +161,7 @@ gpx_model/
 │   ├── report/                    # every JSON report (shared by CLI and API), one
 │   │                              # module per topic; __init__ re-exports the names
 │   ├── library.py                 # ALPHA as a library: the pinned interface (ADR-045)
+│   ├── launcher.py                # `alpha` entry point: checks the [app] extra (ADR-051)
 │   ├── explain/
 │   │   ├── facts.py               # Fact, FactSet
 │   │   ├── templates.py           # scenarios / elevation / baseline templates

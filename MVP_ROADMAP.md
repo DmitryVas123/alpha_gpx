@@ -68,15 +68,9 @@ facts for AI search, and a reference for coding assistants.
 -   **22.1 Licence and package metadata: done (2026-12-17; CHANGELOG).**
     MIT, copyright DmitryVas123; the wheel carries the licence file and
     the metadata.
--   **22.2 A core install and an `[app]` extra (ADR-051).** `pip install
-    alpha-gpx` gives the library (NumPy, pyproj, gpxpy); `pip install
-    "alpha-gpx[app]"` adds the CLI, the page, storage, terrain models,
-    the basemap, and OSM paths (SQLAlchemy, FastAPI, uvicorn, rasterio,
-    pmtiles, osmium). `alpha` without the extra says what to install
-    instead of a traceback. CI and the README install `.[app,dev]`. A
-    test runs `alpha.library` in a fresh interpreter and checks that no
-    `[app]` package was imported; a clean virtual environment with the
-    core install runs the guide's example.
+-   **22.2 A core install and an `[app]` extra: done (2026-12-17;
+    ADR-051, CHANGELOG).** `alpha.launcher` names the extra when it is
+    missing; a clean core install ran the library example.
 -   **22.3 Library guide and reference.** A "Library" page on the docs
     site: install, a first analysis, reading GPX and FIT, the analysis
     and its labels and units, duration methods, fitting validated by

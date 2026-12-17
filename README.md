@@ -68,7 +68,7 @@ Requires Python 3.12+.
 ``` bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows; Linux/macOS: source .venv/bin/activate
-pip install -e ".[dev]"         # add ,explore for scripts/explore.py
+pip install -e ".[app,dev]"     # add ,explore for scripts/explore.py
 
 alpha import my-hike.gpx        # store and analyse
 alpha list                      # what is stored
@@ -485,7 +485,17 @@ Tests on your personal files run only when those files exist in
 `alpha.library` holds the functions another project may call, with no
 database or profile: read GPX or FIT bytes, analyse, run a duration
 method, build fit samples, and fit and validate speeds by route
-(ADR-045). Only its `__all__` is the interface.
+(ADR-045). Only its `__all__` is the interface. It needs only the core
+install (NumPy, pyproj, gpxpy); the command line, the page, and storage
+are the `[app]` extra, and `alpha` without it says what to install
+(ADR-051):
+
+``` bash
+pip install "alpha-gpx @ git+https://github.com/DmitryVas123/gpx_model.git"       # library
+pip install "alpha-gpx[app] @ git+https://github.com/DmitryVas123/gpx_model.git"  # and the app
+```
+
+Add a release tag to pin a version, e.g. `gpx_model.git@v0.6.0`.
 
 ``` python
 from alpha import library as alpha

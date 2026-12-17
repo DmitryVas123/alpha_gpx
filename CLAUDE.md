@@ -52,6 +52,9 @@ in MVP_ROADMAP.md.
 -   Map page: MapLibre GL JS and the Protomaps basemap style, vendored and
     pinned in `api/static/vendor/` (no CDN).
 -   pytest, Ruff, mypy (strict).
+-   `pip install alpha-gpx` is the library only (NumPy, pyproj, gpxpy).
+    A package for the CLI or the page goes into the `[app]` extra and
+    `APP_MODULES` in `alpha.launcher` (ADR-051).
 -   Language models: only a **local** Ollama server through `alpha.llm`
     (stdlib HTTP, no SDK). No LangChain, LlamaIndex, agent frameworks,
     or hosted LLM APIs.

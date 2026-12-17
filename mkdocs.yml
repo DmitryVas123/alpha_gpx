@@ -116,4 +116,5 @@ nav:
       - adr/048-a-stretch-of-the-profile.md
       - adr/049-lines-of-all-tracks.md
       - adr/050-offline-basemap-from-the-page.md
+      - adr/051-core-install-and-app-extra.md
   - For AI assistants: ai-assistants.md
