@@ -580,6 +580,15 @@ it has your track names, dates, and notes: keep it in `data/local/`
 (git-ignored), not elsewhere in the project folder. On the
 page: "Download all values" at the top of Progress.
 
+## Licence
+
+ALPHA is released under the MIT licence ([LICENSE](LICENSE)). The map
+library, style, fonts, and icons in `src/alpha/api/static/vendor/` keep
+their own licences ([NOTICE.md](src/alpha/api/static/vendor/NOTICE.md)).
+Data that ALPHA downloads on request keeps the terms of its source: map
+data © OpenStreetMap contributors (ODbL), elevation models as each
+dataset's attribution says, weather from Open-Meteo (CC BY 4.0).
+
 ## Safety boundary
 
 ALPHA is an experimental analysis tool. It is not a navigation system,

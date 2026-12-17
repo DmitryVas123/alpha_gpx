@@ -65,11 +65,9 @@ choices (2026-12-16): the MIT licence; a core install with an `[app]`
 extra; PyPI prepared but uploaded later by the owner; `llms.txt`, clear
 facts for AI search, and a reference for coding assistants.
 
--   **22.1 Licence and package metadata.** `LICENSE` (MIT, the owner as
-    copyright holder); in `pyproject.toml` the licence, authors (name
-    only), keywords, classifiers, and project links (docs site, source,
-    changelog, issues); a licence section in the README. The vendored map
-    assets keep their own licences (`api/static/vendor/NOTICE.md`).
+-   **22.1 Licence and package metadata: done (2026-12-17; CHANGELOG).**
+    MIT, copyright DmitryVas123; the wheel carries the licence file and
+    the metadata.
 -   **22.2 A core install and an `[app]` extra (ADR-051).** `pip install
     alpha-gpx` gives the library (NumPy, pyproj, gpxpy); `pip install
     "alpha-gpx[app]"` adds the CLI, the page, storage, terrain models,

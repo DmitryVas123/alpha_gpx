@@ -37,6 +37,26 @@ is in [CHANGELOG.md](CHANGELOG.md).
   - **Needs:** templates with their German entries, validator tests, and
     attacks in `tests/explain_attacks.py` (CLAUDE.md §7).
 
+- **Campbell et al. (2019) as a duration method**
+  - **Why:** on the dataset project's rolling public hikes its 10th
+    percentile hiking curve is about unbiased as published (+0.2 % median
+    on clean recorded tracks, against +39 % for DIN 33466), and its slope
+    limit of ±30° keeps elevation spikes from multiplying the time
+    (dataset report `hikealong_experiment_munter_campbell.md`, 2026-12-17).
+  - **Needs:** real steep recordings first. On steep climbs it and DIN
+    disagree by a factor of about 2.6 (4 km, +1000 m: 89 against 230
+    min), and generated hikes cannot say which is right. Munter's rule
+    was tested too and is not proposed (it duplicates the Swiss rule).
+- **Terrain-model ascent on rolling trails**
+  - **Why:** on the same public hikes, COP30 elevation makes every
+    duration method 10 to 20 points slower than the recorded elevation
+    (DIN +62 % instead of +39 %), so the terrain model gives clearly more
+    ascent there. Part may be forest and buildings in a surface model,
+    which ALPHA's elevation check already mentions.
+  - **Needs:** a comparison of recorded and COP30 ascent per track in the
+    dataset project, then a check of ALPHA's DEM smoothing (ADR-012) on
+    rolling, forested trails; an ADR only if the smoothing changes.
+
 ## Dropped (not feasible for now)
 
 - **Weather Along the Route:** the weather archive has a grid of about
