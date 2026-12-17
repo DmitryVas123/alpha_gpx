@@ -137,7 +137,10 @@ in MVP_ROADMAP.md.
 -   `alpha.library` is the interface for other projects (ADR-045): it
     imports only `domain`, `gpx`, `fit`, and `modelling`, and its names
     and parameters are pinned by `tests/integration/test_library.py`.
-    Change them only on purpose, with a CHANGELOG line.
+    Change them only on purpose, with a CHANGELOG line. Every public name
+    has a docstring; after a change run `python scripts/library_reference.py`
+    and keep the code in [LIBRARY.md](LIBRARY.md) running
+    (`tests/integration/test_library_guide.py`).
 
 ## 5. Data and calculation rules
 

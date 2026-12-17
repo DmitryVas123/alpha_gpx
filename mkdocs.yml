@@ -18,6 +18,9 @@ repo_name: alpha_gpx
 edit_uri: ""
 docs_dir: build/site_src
 site_dir: site
+# A Markdown copy of every page beside its HTML, for llms.txt (ADR-052).
+hooks:
+  - scripts/mkdocs_hooks.py
 
 theme:
   name: material
@@ -61,6 +64,8 @@ nav:
   - Overview: index.md
   - Vision: vision.md
   - Data model: data-model.md
+  - Library guide: library.md
+  - Library reference: library-reference.md
   - Architecture: architecture.md
   - Roadmap: roadmap.md
   - Backlog: backlog.md
@@ -117,4 +122,5 @@ nav:
       - adr/049-lines-of-all-tracks.md
       - adr/050-offline-basemap-from-the-page.md
       - adr/051-core-install-and-app-extra.md
+      - adr/052-facts-for-language-models.md
   - For AI assistants: ai-assistants.md

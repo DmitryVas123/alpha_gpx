@@ -109,6 +109,8 @@ class BaselineParams:
 
     @property
     def efforts(self) -> tuple[Effort | None, ...]:
+        """The annotated efforts fitted on (``None``: not stated); the
+        caller selects the samples (ADR-018)."""
         return EFFORT_SELECTIONS[self.effort]
 
     def __post_init__(self) -> None:
@@ -159,6 +161,13 @@ class Validation:
 
 @dataclass(frozen=True)
 class MultiplierFit:
+    """One personal speed multiplier on DIN 33466 (ADR-016): how much faster
+    (above 1) or slower than the standard speeds the activities were.
+
+    ``status`` is "not enough data" below ``min_groups`` routes, and then
+    nothing is fitted. ``validation`` leaves one route out at a time.
+    """
+
     status: FitStatus
     samples: tuple[SampleResult, ...]
     n_activities: int
@@ -252,6 +261,11 @@ def loro_predictions(
 def fit_speed_multiplier(
     samples: list[ActivitySample], params: BaselineParams | None = None
 ) -> MultiplierFit:
+    """Fit one speed multiplier on DIN 33466 to recorded moving times.
+
+    Activities of one route (same ``group``) count as one; the multiplier is
+    the geometric mean over routes, validated by leaving one route out.
+    """
     p = params or BaselineParams()
     reference_moving = [
         din33466_breakdown(

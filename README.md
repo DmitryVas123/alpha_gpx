@@ -1,65 +1,51 @@
 # ALPHA --- Mountain Decision Intelligence
 
-ALPHA analyses planned routes (GPX) and recorded hikes (GPX, or FIT
-from a watch) on your own computer. It shows:
+**ALPHA analyses planned hiking routes (GPX) and recorded hikes (GPX, or
+FIT from a watch) on your own computer, and estimates how long a route
+takes from assumptions you can see.** It is free software (MIT licence)
+written in Python: a command line, a local web page, and a library.
 
--   distance, ascent, gradient, the climbs, and the steep sections of a
-    route;
--   how long a route may take and where the time goes, from assumptions
-    you can see: published standard speeds or speeds fitted from your
-    own activities;
--   how a hike went compared with its plan, with your other walks of
-    the same line, and on the same climb;
--   your progress over time, with your own notes on effort, conditions,
-    and equipment.
+-   **For hikers** who plan their own routes: distance, ascent, gradient,
+    the climbs and steep sections of a route; how long it may take and
+    where the time goes, from published standard speeds or speeds fitted
+    from your own activities; how a hike went compared with its plan,
+    with your other walks of the same line, and on the same climb; your
+    progress over time, with your own notes on effort, conditions, and
+    equipment; an offline map of all your hikes.
+-   **For developers and researchers:** `alpha.library` reads GPX and FIT,
+    analyses a track, runs four published hiking-time methods (DIN 33466,
+    Naismith-Langmuir, Tobler, the Swiss rule of thumb), and fits personal
+    speeds validated by route, with no database or network
+    ([library guide](https://github.com/DmitryVas123/alpha_gpx/blob/master/LIBRARY.md)).
 
 It explains its results in plain language, optionally reworded by a
-local language model.
+local language model. Your tracks stay on your computer: ALPHA goes online
+only when you ask it to (terrain models, the offline map, OpenStreetMap
+paths, archived weather).
 
-**Status:** release `0.6.0`; Phases 0–20 are done and released:
--   analysis, storage, comparison, duration scenarios, API and page;
--   terrain models, personal speeds, and explanations;
--   an offline map, and path type and surface from OpenStreetMap;
--   a page with list and details, English and German, progress and charts;
--   notes per activity, season, archived weather on request, context
-    factors (Phase 12);
--   folder and export-archive import, duplicate warnings, plan
-    suggestions, editing many at once, a data check, backups (Phase 13);
--   planning a hike: a timeline, plan against activity, routes side by
-    side, a printable sheet, and a GPX with estimated times (Phase 14);
--   repeats and pacing: walks of the same line, pace by gradient and
-    along the way; round trips, start and clock times, daylight, the
-    plan against an activity point by point (Phase 15);
--   every walk up the same climb, FIT files from watches, and a page
-    that works on a phone (Phase 16);
--   a download of all values, trips of several days, and a printable
-    activity sheet (Phase 17);
--   the German page in German throughout, the weight you carried, and
-    shaded relief on the map (Phase 18);
--   ALPHA as a library for other projects, three more published duration
-    methods, and how each fits your hikes (Phase 19);
--   a stretch of the profile, and the dataset project's findings acted on
-    (Phase 20).
+**What ALPHA is not:** a navigation system, a weather or avalanche
+service, a mountain guide, or a safety service. It never says a route is
+safe or that you should go (see [Safety boundary](#safety-boundary)).
 
-See [MVP_ROADMAP.md](MVP_ROADMAP.md), [Project_Backlog.md](Project_Backlog.md),
-[CHANGELOG.md](CHANGELOG.md), and [PHASE_HISTORY.md](PHASE_HISTORY.md).
-
-ALPHA is not a navigation system, guide, or safety service. It never says
-a route is safe or that you should go (see [Safety boundary](#safety-boundary)).
+**Status:** release `0.7.0` (Phases 0 to 22). What each phase
+delivered: [MVP_ROADMAP.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/MVP_ROADMAP.md) and
+[CHANGELOG.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/CHANGELOG.md).
 
 ## Documentation
 
 | Document | Read it for |
 |---|---|
-| [PROJECT_VISION.md](PROJECT_VISION.md) | Why ALPHA exists, user journeys, principles, scope |
-| [DATA_MODEL.md](DATA_MODEL.md) | Every metric, formula, contract, report format, and table. **Authoritative for calculations.** |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Packages, dependency rules, data flows, API, security |
-| [MVP_ROADMAP.md](MVP_ROADMAP.md) | Status per phase, the next phase in full, open items |
-| [Project_Backlog.md](Project_Backlog.md) | Ideas not scheduled yet, short |
-| [PHASE_HISTORY.md](PHASE_HISTORY.md) | The detailed record of every finished phase |
-| [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
-| [docs/adr/](docs/adr/README.md) | The reasoning and measurements behind each decision |
-| [CLAUDE.md](CLAUDE.md) | Rules for AI coding assistants in this repository |
+| [PROJECT_VISION.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/PROJECT_VISION.md) | Why ALPHA exists, user journeys, principles, scope |
+| [DATA_MODEL.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/DATA_MODEL.md) | Every metric, formula, contract, report format, and table. **Authoritative for calculations.** |
+| [LIBRARY.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/LIBRARY.md) | Using ALPHA from your own Python code: install, reading, analysis, durations, fitting |
+| [LIBRARY_REFERENCE.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/LIBRARY_REFERENCE.md) | Every public name of `alpha.library`, generated from the code |
+| [ARCHITECTURE.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/ARCHITECTURE.md) | Packages, dependency rules, data flows, API, security |
+| [MVP_ROADMAP.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/MVP_ROADMAP.md) | Status per phase, the next phase in full, open items |
+| [Project_Backlog.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/Project_Backlog.md) | Ideas not scheduled yet, short |
+| [PHASE_HISTORY.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/PHASE_HISTORY.md) | The detailed record of every finished phase |
+| [CHANGELOG.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/CHANGELOG.md) | What changed in each release |
+| [docs/adr/](https://github.com/DmitryVas123/alpha_gpx/blob/master/docs/adr/README.md) | The reasoning and measurements behind each decision |
+| [CLAUDE.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/CLAUDE.md) | Rules for AI coding assistants in this repository |
 
 ## Quick start
 
@@ -476,7 +462,7 @@ python -m pytest
 
 All four must pass; `.github/workflows/tests.yml` runs them on every
 push. `tests/test_architecture.py` enforces the package
-rules in [ARCHITECTURE.md](ARCHITECTURE.md). Tests never use the network.
+rules in [ARCHITECTURE.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/ARCHITECTURE.md). Tests never use the network.
 Tests on your personal files run only when those files exist in
 `data/local/`.
 
@@ -495,7 +481,7 @@ pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"     
 pip install "alpha-gpx[app] @ git+https://github.com/DmitryVas123/alpha_gpx.git"  # and the app
 ```
 
-Add a release tag to pin a version, e.g. `alpha_gpx.git@v0.6.0`.
+Add a release tag to pin a version, e.g. `alpha_gpx.git@v0.7.0`.
 
 ``` python
 from alpha import library as alpha
@@ -505,6 +491,11 @@ analysis = alpha.analyse(document.tracks[0].track)
 sample = alpha.sample_from_summary(analysis.summary, track_id=1, group=1)
 ```
 
+The [library guide](https://github.com/DmitryVas123/alpha_gpx/blob/master/LIBRARY.md) shows the rest, and the [library
+reference](https://github.com/DmitryVas123/alpha_gpx/blob/master/LIBRARY_REFERENCE.md) lists every public name; the guide's code
+runs in the tests. After a change to a public name or docstring, run
+`python scripts/library_reference.py` (a test fails until you do).
+
 If an intended change alters results, bump `ALGORITHM_VERSION` and
 refresh the golden outputs with
 `python -m pytest tests/regression --update-golden`. They live in
@@ -513,6 +504,37 @@ you continue.
 
 `python scripts/explore.py [file.gpx]` is the old exploration script, a
 plotting sandbox whose numbers are not authoritative.
+
+### Releasing
+
+1.  Set the version in `pyproject.toml` and `src/alpha/__init__.py`, give
+    the CHANGELOG's "Unreleased" entries a version heading, and run
+    `python scripts/library_reference.py`.
+2.  Build and check the wheel and sdist (into `dist/`, git-ignored):
+
+    ``` bash
+    pip install build twine
+    python -m build
+    python -m twine check --strict dist/*
+    ```
+
+3.  Upload, with an API token from your PyPI account (Account settings →
+    API tokens); never commit or paste it into a file in the repository.
+    Rehearse on TestPyPI first (a separate account and token):
+
+    ``` bash
+    python -m twine upload --repository testpypi dist/*
+    pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ alpha-gpx
+    python -m twine upload dist/*
+    ```
+
+    Twine asks for the user name (`__token__`) and the token, or reads
+    them from `TWINE_USERNAME` and `TWINE_PASSWORD`.
+4.  After the merge to `master`, tag the release (`git tag vX.Y.Z`) and
+    push the tag.
+
+The README is the package's page on PyPI, so it links to files by their
+full GitHub address; the docs build turns those into site links.
 
 ### Documentation site
 
@@ -525,6 +547,13 @@ pip install -e ".[docs]"
 python scripts/build_site_docs.py && mkdocs serve           # preview at http://127.0.0.1:8000
 python scripts/build_site_docs.py && mkdocs build --strict  # fails on broken links
 ```
+
+For language models the site also has
+[llms.txt](https://dmitryvas123.github.io/alpha_gpx/llms.txt) (a summary
+and links to every page as Markdown),
+[llms-full.txt](https://dmitryvas123.github.io/alpha_gpx/llms-full.txt)
+(the README, the library guide and reference, and the glossary in one
+file), and a Markdown copy beside each page (ADR-052).
 
 `.github/workflows/docs.yml` builds and deploys the site on every push
 to `master` that changes the documentation. One-time setup: repository
@@ -592,9 +621,9 @@ page: "Download all values" at the top of Progress.
 
 ## Licence
 
-ALPHA is released under the MIT licence ([LICENSE](LICENSE)). The map
+ALPHA is released under the MIT licence ([LICENSE](https://github.com/DmitryVas123/alpha_gpx/blob/master/LICENSE)). The map
 library, style, fonts, and icons in `src/alpha/api/static/vendor/` keep
-their own licences ([NOTICE.md](src/alpha/api/static/vendor/NOTICE.md)).
+their own licences ([NOTICE.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/src/alpha/api/static/vendor/NOTICE.md)).
 Data that ALPHA downloads on request keeps the terms of its source: map
 data © OpenStreetMap contributors (ODbL), elevation models as each
 dataset's attribution says, weather from Open-Meteo (CC BY 4.0).

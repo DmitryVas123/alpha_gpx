@@ -8,6 +8,7 @@ so a core install is checked without building a second environment.
 """
 
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -104,6 +105,14 @@ def test_the_command_with_the_extra_runs_the_cli(
     assert launcher.missing_app_modules() == []
     assert launcher.main(["profile", "list"]) == 0
     assert calls == [["profile", "list"]]
+
+
+def test_the_readme_links_work_on_pypi() -> None:
+    """PyPI shows the README as the package page and cannot follow links
+    relative to the repository (22.5)."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for target in re.findall(r"\]\(([^)\s]+)\)", readme):
+        assert target.startswith(("https://", "http://", "#")), target
 
 
 def test_the_launcher_matches_the_package_metadata() -> None:

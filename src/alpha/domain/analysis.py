@@ -134,6 +134,13 @@ class TrackSummary:
 
 @dataclass(frozen=True)
 class Analysis:
+    """The result of ``analyse``: totals, 50 m profile bins, climb sections,
+    distance by gradient band, and quality warnings.
+
+    ``algorithm_version`` and ``params_hash`` say which code and which
+    parameters produced it; values are SI units, as the field names say.
+    """
+
     algorithm_version: str
     params: AnalysisParams
     params_hash: str

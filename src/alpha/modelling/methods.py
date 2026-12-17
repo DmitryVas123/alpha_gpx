@@ -46,6 +46,9 @@ def method_reference_times(
 
 @dataclass(frozen=True)
 class MethodSample:
+    """An activity's sample with each method's moving time at its published
+    speeds (``method_reference_times``), the input of ``compare_methods``."""
+
     sample: ActivitySample
     reference_moving_s: Mapping[str, float]  # by method, at published speeds
 
@@ -66,6 +69,10 @@ class MethodError:
 
 @dataclass(frozen=True)
 class MethodComparison:
+    """How far each duration method is from the recorded moving times: the
+    error at published speeds and, from ``min_groups`` routes on, after a
+    personal multiplier validated by leaving one route out at a time."""
+
     status: FitStatus
     n_activities: int
     n_groups: int
@@ -84,6 +91,11 @@ def _errors(values: Sequence[float]) -> tuple[float, float]:
 def compare_methods(
     samples: Sequence[MethodSample], params: BaselineParams | None = None
 ) -> MethodComparison:
+    """Compare every published duration method on the same activities.
+
+    Each sample's ``group`` is its route. Below ``params.min_groups`` routes
+    only the errors at published speeds are given; the status says so.
+    """
     p = params or BaselineParams()
     acts = [x.sample for x in samples]
     n_groups = len({s.group for s in acts})
