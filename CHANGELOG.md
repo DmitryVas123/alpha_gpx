@@ -21,6 +21,11 @@ with each release.
     "Hide the ends" (off by default, kept like the relief switch) leaves
     out the first and last 500 m of every line, for a picture that does
     not show where hikes start and end. English and German, phone layout.
+-   **Licence and package metadata (22.1):** ALPHA is released under the
+    MIT licence (`LICENSE`); the package names its licence, author,
+    keywords, classifiers, and links to the docs, source, changelog, and
+    issues. Links from the docs to other repository files (such as
+    `LICENSE`) point to GitHub on the published site.
 -   **The offline basemap from the page (21.5, ADR-050):** the Map view's
     "Download the offline map…" does what `alpha get-map --yes` does,
     after a confirmation that names the areas, the hosts, what they

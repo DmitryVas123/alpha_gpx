@@ -30,6 +30,7 @@ PAGES = {
     "PHASE_HISTORY.md": "history.md",
     "CLAUDE.md": "ai-assistants.md",
 }
+REPO_FILES = "https://github.com/DmitryVas123/gpx_model/blob/master"
 LINK = re.compile(r"\]\((?P<target>[^)#\s]+)(?P<anchor>#[^)\s]*)?\)")
 
 
@@ -47,6 +48,12 @@ def _site_target(target: str, page_dir: str) -> str | None:
         return "adr/index.md" if page_dir == "" else "index.md"
     if re.fullmatch(r"(?:docs/adr/)?\d{3}-[\w-]+\.md", target):
         return f"adr/{name}" if page_dir == "" else name
+    # Any other file of the repository (LICENSE, source files): on GitHub,
+    # since the site publishes only the pages.
+    source_dir = ROOT / "docs" / "adr" if page_dir == "adr" else ROOT
+    path = (source_dir / target).resolve()
+    if path.is_file() and ROOT in path.parents:
+        return f"{REPO_FILES}/{path.relative_to(ROOT).as_posix()}"
     return None
 
 

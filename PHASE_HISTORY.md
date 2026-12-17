@@ -1159,3 +1159,43 @@ a time.
 Exit criteria: the four checks, the docs build, and the explanation
 evaluation pass; goldens unchanged by the housekeeping commits; 0.6.0
 tagged.
+
+### Phase 21 --- All hikes on one map (done, 2026-12-16)
+
+Goal: every stored hike on the offline map at once, as lines or as a
+heat map, filtered like the track list, with a click through to a track.
+Coordinates stay on this computer: one more local-only endpoint, never a
+report, log, CLI output, explanation, or export (ADR-022).
+
+-   **21.1 Lines of all tracks: done (2026-12-16; CHANGELOG, ADR-049).**
+    131 synthetic hikes: 1.0 MB at 25 m, 1.9 s (loading the points).
+-   **21.2 The map view: done (2026-12-16; CHANGELOG).** Lines are
+    coloured by kind, season, or effort (the page's colour tokens) rather
+    than by year; the year is a filter. The heat map's intensity halves
+    per zoom level out, so one hike stays faint and many bright.
+-   **21.3 Check and release notes: done (2026-12-16).** Headless Edge
+    on the synthetic demo profile (21 tracks, 3 plans) and on 131
+    synthetic hikes: English, German, dark, phone, both modes, every
+    filter, hidden ends, remembered settings, hover, click through, an
+    empty profile (its filters now hidden). Open for 21.4: plans and
+    tracks of unknown kind are both grey.
+-   **21.4 A big UX session: done (2026-12-16; CHANGELOG).** Three
+    independent reviewers (a first-time laptop user, a German phone user,
+    an accessibility and keyboard reviewer); 45 findings merged into 22,
+    fixed in six commits (A reaching tracks, B focus and semantics, C
+    phone layout, D colours and legends, E behaviour, F texts), each
+    checked in headless Edge. "Hide start and end" cuts 400--900 m per
+    track (fixed per track, the owner's choice); a shared start can still
+    show as the gap the tracks leave, and the page says so.
+-   **21.5 The offline basemap from the page: done (2026-12-16;
+    ADR-050).** A button in the Map view, a plan without network, then
+    the download after a confirmation; the network rule in CLAUDE.md §4
+    names it.
+
+Exit criteria: the four checks, the docs build, and the explanation
+evaluation pass; goldens unchanged except `format_version`; the
+privacy test covers every route; time and size measured in ADR-049; the
+UX session's findings fixed or recorded.
+
+Not in this phase: tracks of other people; any export of the map or its
+lines; a CLI command that prints coordinates.
