@@ -21,6 +21,10 @@ with each release.
     "Hide the ends" (off by default, kept like the relief switch) leaves
     out the first and last 500 m of every line, for a picture that does
     not show where hikes start and end. English and German, phone layout.
+-   **New repository name:** `DmitryVas123/alpha_gpx` (was `gpx_model`;
+    GitHub redirects the old repository links). The documentation moved to
+    https://dmitryvas123.github.io/alpha_gpx/; the package links, the
+    README, and the docs site point there.
 -   **A core install and an `[app]` extra (22.2, ADR-051):** `pip install
     alpha-gpx` now installs only NumPy, pyproj, and gpxpy, enough for
     `alpha.library`; the command line, the page, storage, terrain models,

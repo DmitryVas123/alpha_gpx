@@ -30,7 +30,7 @@ PAGES = {
     "PHASE_HISTORY.md": "history.md",
     "CLAUDE.md": "ai-assistants.md",
 }
-REPO_FILES = "https://github.com/DmitryVas123/gpx_model/blob/master"
+REPO_FILES = "https://github.com/DmitryVas123/alpha_gpx/blob/master"
 LINK = re.compile(r"\]\((?P<target>[^)#\s]+)(?P<anchor>#[^)\s]*)?\)")
 
 

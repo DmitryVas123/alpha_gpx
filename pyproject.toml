@@ -47,11 +47,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://dmitryvas123.github.io/gpx_model/"
-Documentation = "https://dmitryvas123.github.io/gpx_model/"
-Source = "https://github.com/DmitryVas123/gpx_model"
-Changelog = "https://dmitryvas123.github.io/gpx_model/changelog/"
-Issues = "https://github.com/DmitryVas123/gpx_model/issues"
+Homepage = "https://dmitryvas123.github.io/alpha_gpx/"
+Documentation = "https://dmitryvas123.github.io/alpha_gpx/"
+Source = "https://github.com/DmitryVas123/alpha_gpx"
+Changelog = "https://dmitryvas123.github.io/alpha_gpx/changelog/"
+Issues = "https://github.com/DmitryVas123/alpha_gpx/issues"
 
 [project.scripts]
 alpha = "alpha.launcher:main"

@@ -75,7 +75,7 @@ through `application`.
 ## 3. Source tree
 
 ``` text
-gpx_model/
+alpha_gpx/
 ├── pyproject.toml
 ├── src/alpha/
 │   ├── domain/

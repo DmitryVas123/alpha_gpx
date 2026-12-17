@@ -491,11 +491,11 @@ are the `[app]` extra, and `alpha` without it says what to install
 (ADR-051):
 
 ``` bash
-pip install "alpha-gpx @ git+https://github.com/DmitryVas123/gpx_model.git"       # library
-pip install "alpha-gpx[app] @ git+https://github.com/DmitryVas123/gpx_model.git"  # and the app
+pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"       # library
+pip install "alpha-gpx[app] @ git+https://github.com/DmitryVas123/alpha_gpx.git"  # and the app
 ```
 
-Add a release tag to pin a version, e.g. `gpx_model.git@v0.6.0`.
+Add a release tag to pin a version, e.g. `alpha_gpx.git@v0.6.0`.
 
 ``` python
 from alpha import library as alpha
