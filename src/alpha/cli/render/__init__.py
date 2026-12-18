@@ -65,6 +65,11 @@ from alpha.cli.render.scenarios import (
     route,
     scenarios,
 )
+from alpha.cli.render.stretches import (
+    named_stretch_line,
+    named_stretch_list,
+    stretch_walks,
+)
 from alpha.cli.render.suggestions import (
     activity_suggestions,
     plan_suggestions,
@@ -117,6 +122,8 @@ __all__ = [
     "map_download",
     "map_plan",
     "model_status",
+    "named_stretch_line",
+    "named_stretch_list",
     "osm_download",
     "osm_plan",
     "pacing",
@@ -133,6 +140,7 @@ __all__ = [
     "same_line",
     "scenarios",
     "stretch",
+    "stretch_walks",
     "tile_plan",
     "track_list",
     "track_title",

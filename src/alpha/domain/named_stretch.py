@@ -30,17 +30,25 @@ from alpha.domain.analysis import Analysis
 from alpha.domain.geodesy import EARTH_RADIUS_M
 from alpha.domain.overlap import OverlapParams, first_passes, overlap, same_direction
 from alpha.domain.profile import cumulative_distance_m, points_between
-from alpha.domain.stretch import stretch
+from alpha.domain.scenarios import (
+    DIN_33466_STANDARD,
+    ScenarioInputs,
+    din33466_breakdown,
+)
+from alpha.domain.stretch import Stretch, stretch
 from alpha.domain.text import msg
 from alpha.domain.track import Track, take_points
 
-# The DIN 33466 factor over a pass (moving time / DIN time), divided by the
+# The speed factor over a pass (DIN 33466 time / moving time), divided by the
 # median of all passes over the stretch, by the same hiker on generated
 # walks (scripts/eval_named_stretch.py, 10-90 % over five seeds of 20
 # stretches): a ratio in this range is not distinguishable from day-to-day
-# pace (ADR-053). The factor, not the time, as passes differ a little in
-# length where other walks join.
+# pace (ADR-053). The factor, not the time, as the parts of the walks
+# measured differ a little in length and climb.
 NAMED_STRETCH_CHANCE = (0.92, 1.08)
+
+# Fewer passes with a speed factor give no median to compare with.
+MIN_PASSES_FOR_CHANCE = 3
 
 
 @dataclass(frozen=True)
@@ -226,3 +234,49 @@ def _boxes_meet(a: Track, b: Track, reach: float) -> bool:
         or a.lon_deg.max() + lon_margin < b.lon_deg.min()
         or b.lon_deg.max() + lon_margin < a.lon_deg.min()
     )
+
+
+def din_moving_s(measured: Stretch) -> float | None:
+    """DIN 33466 moving time (standard hiker) for the stretch as walked: its
+    distance, ascent, and descent. None without elevation."""
+    if measured.ascent_m is None or measured.descent_m is None:
+        return None
+    return din33466_breakdown(
+        ScenarioInputs(measured.distance_m, measured.ascent_m, measured.descent_m),
+        DIN_33466_STANDARD,
+    ).moving_s
+
+
+def ratios_to_median(
+    factors: tuple[float | None, ...],
+) -> tuple[float | None, ...]:
+    """Each speed factor divided by the median of the known ones; all None
+    with fewer than ``MIN_PASSES_FOR_CHANCE`` known."""
+    known = [f for f in factors if f is not None]
+    if len(known) < MIN_PASSES_FOR_CHANCE:
+        return tuple(None for _ in factors)
+    median = float(np.median(known))
+    return tuple(None if f is None else f / median for f in factors)
+
+
+def beyond_chance(ratio: float | None) -> bool | None:
+    """Outside ``NAMED_STRETCH_CHANCE``; None without a ratio."""
+    if ratio is None:
+        return None
+    low, high = NAMED_STRETCH_CHANCE
+    return not low <= ratio <= high
+
+
+def measure_pass(track: Track, analysis: Analysis, passed: StretchPass) -> Stretch:
+    """The pass as a stretch of the walk (ADR-048), its ends snapped to the
+    nearest profile bin edges rather than widened: the pass starts at the
+    walk's point nearest the line's start, often a few metres before a bin
+    edge, and widening would add a whole bin at each end."""
+    bins = analysis.profile
+    edges = [b.start_distance_m for b in bins] + [bins[-1].end_distance_m]
+    first = min(range(len(edges)), key=lambda k: abs(edges[k] - passed.from_m))
+    last = min(range(len(edges)), key=lambda k: abs(edges[k] - passed.to_m))
+    last = max(last, first + 1)
+    if last >= len(edges):
+        first, last = len(edges) - 2, len(edges) - 1
+    return stretch(track, analysis, edges[first], edges[last])

@@ -22,6 +22,14 @@ with each release.
     conditions, a carried weight, a plan link, and a trip: twelve commands
     print the same in 0.7.0 and after the upgrade, and `export-data` writes
     the same files. Not yet on the command line or the page (23.3, 23.4).
+-   **Every walk over a named stretch (Phase 23.3, report format 51):**
+    `alpha stretch ID --from-km A --to-km B --save NAME` keeps a stretch;
+    `alpha stretches list`, `show N` (every walk over it by date: moving and
+    elapsed time, speed, ascent per hour, the speed factor against DIN
+    33466, its ratio to the median, and "beyond chance"), `rename N NAME`,
+    and `delete N --yes`. Each walk is measured over its own part, its ends
+    snapped to whole 50 m bins. The golden outputs changed only in
+    `format_version` (`50` to `51`).
 -   **On PyPI:** `alpha-gpx` 0.7.0 is published
     (https://pypi.org/project/alpha-gpx/; uploaded by the owner on
     2026-12-17, rehearsed on TestPyPI). The README, the library guide, and

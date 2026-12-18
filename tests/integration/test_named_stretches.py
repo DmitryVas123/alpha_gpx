@@ -1,6 +1,9 @@
-"""Named stretches stored (Phase 23.2, ADR-053): save, list, rename, delete,
-the line of their own, and the upgrade to schema 10."""
+"""Named stretches (Phases 23.2 and 23.3, ADR-053): save, list, rename,
+delete, the line of their own, the upgrade to schema 10, every walk over a
+stretch, and the commands."""
 
+import io
+import json
 import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
@@ -15,6 +18,7 @@ from alpha.application.named_stretches import (
     list_named_stretches,
     rename_named_stretch,
     save_named_stretch,
+    walks_over,
 )
 from alpha.application.stretch import StretchError
 from alpha.application.tracks import (
@@ -24,9 +28,12 @@ from alpha.application.tracks import (
     delete_source_of_track,
     edit_track,
 )
+from alpha.cli import EXIT_BAD_PARAMS, EXIT_INVALID, EXIT_NOT_FOUND, EXIT_OK, main
 from alpha.domain.track import TrackKind
 from alpha.persistence import Database
 from alpha.persistence.schema import SCHEMA_VERSION
+from alpha.report import REPORT_FORMAT_VERSION
+from tests.helpers import LAT0
 from tests.integration.test_baseline import add
 
 # add(): 1 km due north climbing 50 m at a steady 1 m/s, a point every 10 m.
@@ -156,3 +163,110 @@ def test_version_9_database_gains_the_tables_after_a_backup(tmp_path: Path) -> N
     assert version == str(SCHEMA_VERSION) == "10"
     assert {"named_stretches", "named_stretch_points"} <= tables
     assert len(list((tmp_path / "backups").glob("alpha-*-before-schema-10.db"))) == 1
+
+
+# --- every walk over a stretch (23.3) --------------------------------------------
+#
+# Three walks of the same 1 km line at 1.0, 1.2, and 0.8 m/s. The stretch
+# 100..500 m climbs 20 m: DIN 33466 needs 400 m at 4 km/h = 360 s and 20 m
+# at 300 m/h = 240 s, so 360 + 240 / 2 = 480 s. Speed factors 480/400 = 1.2,
+# 480/333 = 1.44, 480/500 = 0.96; the median is 1.2, so the ratios are 1.0,
+# 1.2, and 0.8: the last two are beyond 0.92..1.08.
+
+
+def test_every_walk_over_the_stretch_by_date(ws: Workspace) -> None:
+    walks = [add(ws, f"w{i}", speed) for i, speed in enumerate((1.0, 1.2, 0.8))]
+    saved = save_named_stretch(ws, walks[0], 120.0, 480.0, "The climb")
+    view = walks_over(ws, saved.id)
+    assert view.activities_compared == 3 and view.left_out == ()
+    assert [w.record.id for w in view.walks] == walks  # same start: by ID
+    for w in view.walks:
+        assert w.measured.start_distance_m == pytest.approx(100, rel=1e-3)
+        assert w.measured.end_distance_m == pytest.approx(500, rel=1e-3)
+        assert w.din_moving_s == pytest.approx(480, rel=0.02)
+    factors = [w.speed_factor for w in view.walks]
+    assert factors == pytest.approx([1.2, 1.44, 0.96], rel=0.03)
+    ratios = [w.ratio_to_median for w in view.walks]
+    assert ratios == pytest.approx([1.0, 1.2, 0.8], rel=0.03)
+    assert [w.beyond_chance for w in view.walks] == [False, True, True]
+
+
+def test_two_walks_give_no_ratio(ws: Workspace) -> None:
+    walks = [add(ws, f"w{i}", speed) for i, speed in enumerate((1.0, 1.2))]
+    saved = save_named_stretch(ws, walks[0], 120.0, 480.0, "x")
+    view = walks_over(ws, saved.id)
+    assert len(view.walks) == 2
+    assert all(w.speed_factor is not None for w in view.walks)
+    assert all(w.ratio_to_median is None for w in view.walks)
+    assert all(w.beyond_chance is None for w in view.walks)
+
+
+def test_a_plan_is_not_a_walk(ws: Workspace) -> None:
+    plan = add(ws, "plan", 1.0)
+    edit_track(ws, plan, kind=TrackKind.PLANNED)
+    saved = save_named_stretch(ws, plan, 120.0, 480.0, "x")
+    walk = add(ws, "walk", 1.0)
+    view = walks_over(ws, saved.id)
+    assert [w.record.id for w in view.walks] == [walk]
+    assert view.activities_compared == 1
+
+
+def run(data: Path, *argv: str) -> tuple[int, str]:
+    out = io.StringIO()
+    code = main(["--data-dir", str(data), *argv], out=out)
+    return code, out.getvalue()
+
+
+def test_the_commands(tmp_path: Path) -> None:
+    ws = Workspace(tmp_path)
+    for i, speed in enumerate((1.0, 1.2, 0.8)):
+        add(ws, f"w{i}", speed)
+    ws.close()
+
+    code, text = run(tmp_path, "stretches", "list")
+    assert code == EXIT_OK and "No named stretches" in text
+    stretch = ("stretch", "1", "--from-km", "0.12", "--to-km", "0.48")
+    code, text = run(tmp_path, *stretch, "--save", "The climb")
+    assert code == EXIT_OK
+    assert 'Saved as #1 "The climb"  0.40 km  +20 m / -0 m  from activity #1' in text
+    code, text = run(tmp_path, *stretch, "--save", "the CLIMB")
+    assert code == EXIT_INVALID and "exists already" in text
+    code, text = run(
+        tmp_path,
+        "stretch",
+        "1",
+        "--from-km",
+        "0.12",
+        "--to-km",
+        "0.18",
+        "--save",
+        "short",
+    )
+    assert code == EXIT_BAD_PARAMS and "at least 200 m" in text
+    code, text = run(tmp_path, *stretch, "--save", "Again", "--json")
+    report = json.loads(text)
+    assert report["saved_as"]["id"] == 2 and report["saved_as"]["name"] == "Again"
+
+    code, text = run(tmp_path, "stretches", "show", "1")
+    assert code == EXIT_OK
+    assert "Walked 3 times" in text and text.count("beyond chance") == 2
+    code, text = run(tmp_path, "stretches", "show", "1", "--json")
+    report = json.loads(text)
+    assert report["format_version"] == REPORT_FORMAT_VERSION == "51"
+    assert report["stretch"]["name"] == "The climb"
+    assert [w["track_id"] for w in report["walks"]] == [1, 2, 3]
+    assert [w["beyond_chance"] for w in report["walks"]] == [False, True, True]
+    # No coordinates: no such keys, and not the fixture's latitude.
+    assert '"lat' not in text and '"lon' not in text
+    assert f"{LAT0:.3f}"[:-1] not in text
+
+    code, text = run(tmp_path, "stretches", "list", "--json")
+    assert [s["name"] for s in json.loads(text)["stretches"]] == ["The climb", "Again"]
+    code, text = run(tmp_path, "stretches", "rename", "2", "Once more")
+    assert code == EXIT_OK and '#2 "Once more"' in text
+    code, text = run(tmp_path, "stretches", "delete", "2")
+    assert code == EXIT_OK and "Add --yes" in text
+    code, text = run(tmp_path, "stretches", "delete", "2", "--yes")
+    assert code == EXIT_OK and "Deleted named stretch #2" in text
+    code, text = run(tmp_path, "stretches", "show", "2")
+    assert code == EXIT_NOT_FOUND and "no named stretch with id 2" in text

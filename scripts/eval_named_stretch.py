@@ -49,6 +49,7 @@ from alpha.domain.analysis import Analysis, AnalysisParams, analyse
 from alpha.domain.named_stretch import (
     PassParams,
     line_length_m,
+    measure_pass,
     passes_over,
     stretch_line,
 )
@@ -57,7 +58,6 @@ from alpha.domain.scenarios import (
     ScenarioInputs,
     din33466_breakdown,
 )
-from alpha.domain.stretch import stretch
 from alpha.domain.track import ElevationSource, Inference, Track, TrackKind
 
 EXPECTED = {
@@ -384,7 +384,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     gap_factor: dict[int, float] = {}
     for place, kind, track, analysis in walks:
         for q in passes_over(lines[place], track, step, p):
-            measured = stretch(track, analysis, q.from_m, q.to_m)
+            measured = measure_pass(track, analysis, q)
             if not measured.moving_s or measured.ascent_m is None:
                 continue
             reference = din33466_breakdown(
@@ -416,10 +416,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if moving.get((place, "as-saved"))
         ]
     )
-    print(
-        f"  moving time, other walks / source walk: median {np.median(raw):.3f} "
-        f"(shorter: they join at the junction)"
-    )
+    print(f"  moving time, other walks / source walk: median {np.median(raw):.3f}")
     gap = np.array(
         [gap_factor[k] / np.median(factors[k]) for k in gap_factor if factors[k]]
     )

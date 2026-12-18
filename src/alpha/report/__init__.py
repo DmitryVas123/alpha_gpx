@@ -57,6 +57,12 @@ from alpha.report.maps import (
     basemap_download_report,
     basemap_plan_report,
 )
+from alpha.report.named_stretches import (
+    WALKS_NOTES,
+    named_stretch_item,
+    named_stretch_walks_report,
+    named_stretches_report,
+)
 from alpha.report.pacing import (
     PACING_NOTES,
     pacing_report,
@@ -143,6 +149,7 @@ __all__ = [
     "TIMELINE_NOTE",
     "TRIP_EXPORT_COLUMNS",
     "TRIP_NOTES",
+    "WALKS_NOTES",
     "WEATHER_NOTES",
     "activity_suggestions_report",
     "alternatives_report",
@@ -167,6 +174,9 @@ __all__ = [
     "heights_report",
     "list_item_report",
     "model_status_report",
+    "named_stretch_item",
+    "named_stretch_walks_report",
+    "named_stretches_report",
     "pacing_report",
     "path_comparison_report",
     "path_report",

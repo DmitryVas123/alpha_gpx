@@ -118,6 +118,9 @@ alpha pacing 3 [--parts 4]    # where the time went: pace by gradient, first par
 alpha stretch 3 --from-km 2 --to-km 4.5  # one stretch: distance, ascent, gradient, its time
 alpha same-line 3 [--stretches 5]  # the walks of this activity's line, stretch by stretch
 alpha climbs 3                # each climb and every walk up it, on any activity
+alpha stretch 3 --from-km 2 --to-km 4.5 --save "To the hut"  # keep it as a named stretch
+alpha stretches list          # the named stretches; rename N NAME, delete N --yes
+alpha stretches show 1        # every walk over it, by date: times, x DIN 33466, beyond chance
 alpha delete 2                # shows what would be deleted; add --yes to delete
 ```
 

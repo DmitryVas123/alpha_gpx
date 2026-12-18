@@ -46,15 +46,18 @@ where it is.
     bins, so it can begin up to a bin (50 m) before the junction where
     another walk joins it. With 50 m, 1 to 2 of 20 walks that joined from
     another side were missed on each seed.
--   **A pass is a range of the walk** (`from_m`, `to_m` on its profile),
-    which the caller measures as a stretch of the walk (ADR-048). Nothing
-    else leaves the module: no coordinates.
+-   **A pass is a range of the walk** (`from_m`, `to_m` on its profile).
+    `measure_pass` measures it as a stretch of the walk (ADR-048) with its
+    ends snapped to the nearest profile bin edges, not widened: a pass
+    starts at the walk's point nearest the line's start, often a few metres
+    before a bin edge, and widening added a whole 50 m bin at each end
+    (the source walk measured 1.95–5.05 km for a stretch of 2.00–5.00 km).
+    Nothing else leaves the module: no coordinates.
 -   **"Beyond chance":** `NAMED_STRETCH_CHANCE` = (0.92, 1.08), on each
-    pass's DIN 33466 factor (moving time over DIN time) divided by the
-    median of the stretch's passes. The factor, not the time: other walks
-    join at the junction, so their pieces are a little shorter than the
-    source walk's (moving time, other walks / source walk: median 0.97 to
-    1.00 by seed).
+    pass's speed factor (DIN 33466 time over moving time, as ADR-034)
+    divided by the median of the stretch's passes, with at least three
+    passes. The factor, not the time, as the parts of the walks measured
+    differ a little in length and climb.
 
 ## Measurements
 
@@ -87,21 +90,21 @@ keeps every walk over it, the recording gaps included. At 0.95 a gap's
 missing piece, or a junction inside the line's first bin, costs the overlap
 enough to miss the walk.
 
-The noise floor at 0.90, the DIN factor over the stretch / the place's
-median, 100 passes per seed:
+The noise floor at 0.90, each pass measured with `measure_pass`: the
+speed factor over the stretch / the place's median, 100 passes per seed:
 
 | Seed | Median | 10–90 % | A pass with a 4-minute gap |
 |---|---|---|---|
-| 1 | 1.000 | 0.953–1.063 | 1.063 |
-| 2 | 1.000 | 0.942–1.075 | 1.072 |
-| 3 | 1.000 | 0.961–1.050 | 1.079 |
-| 4 | 1.000 | 0.932–1.050 | 1.057 |
-| 5 | 1.000 | 0.924–1.046 | 1.043 |
+| 1 | 1.000 | 0.957–1.063 | 1.059 |
+| 2 | 1.000 | 0.937–1.074 | 1.074 |
+| 3 | 1.000 | 0.960–1.049 | 1.082 |
+| 4 | 1.000 | 0.932–1.049 | 1.061 |
+| 5 | 1.000 | 0.923–1.043 | 1.043 |
 
 (0.92, 1.08) spans these, the same as three stretches of ADR-034. As in
 ADR-040, a walk outside the range is "beyond chance", not a finding about
 fitness: real days vary more than this noise model. A recording gap inside
-the stretch shifts the factor by 4 to 8 %, inside the range; the report
+the stretch shifts the factor by 4 to 8 %, at the edge of the range; the report
 shows the gap's warning beside the pass (23.3).
 
 Searching every walk for one stretch takes about 0.5 s for 240 walks

@@ -47,8 +47,8 @@ has one place: the detailed record of finished phases is in
 
 Release `0.7.0` (CHANGELOG.md) has Phases 0 to 22; it is on PyPI as
 `alpha-gpx`.
-Versions: algorithm `0.3.0`, report format `50`, database schema `10`
-(from Phase 23.2; 0.7.0 has `9`).
+Versions: algorithm `0.3.0`, report format `51`, database schema `10`
+(from Phase 23.3 and 23.2; 0.7.0 has `50` and `9`).
 The test suite has about 2,410 tests, including architecture rules,
 golden outputs, the adversarial explanation set, and the library guide's
 examples.
@@ -86,16 +86,10 @@ that as its limitation.
     list, get, rename, delete; names unique without regard to case);
     deleting the source track keeps the stretch. Upgrade rehearsed on a
     0.7.0 database.
--   **23.3 Every walk over a stretch: report and CLI.** A report (format
-    51): the stretch, then one row per pass, by date: the activity, moving
-    and elapsed time, speed, ascent per hour, the speed factor against
-    DIN 33466 for the stretch as walked (as ADR-034), the ratio to the
-    median, "beyond chance" (`NAMED_STRETCH_CHANCE`, 23.1), the annotated
-    effort, and the analysis warnings inside the pass. Each pass is measured like a 20.2
-    stretch of that walk, on the chosen elevation series. Notes: it shows
-    where time differed, never why; same direction only. CLI: `alpha
-    stretch ID --from-km A --to-km B --save NAME`, and `alpha stretches`
-    (`list`, `show N`, `rename N NAME`, `delete N`).
+-   **23.3 Every walk over a stretch: done** (report format 51).
+    `walks_over` and `measure_pass` (a pass's ends snapped to bin edges);
+    `alpha stretch … --save NAME`, `alpha stretches list|show|rename|delete`
+    (DATA_MODEL §7.22).
 -   **23.4 On the page.** "Save as named stretch…" in the stretch panel of
     a track (drag on the profile or type the km, then a name); a list of
     the named stretches; for each, the table of walks and a chart of

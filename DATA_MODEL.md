@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `50`, schema `10`.
+Current versions: algorithm `0.3.0`, report format `51`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -329,10 +329,12 @@ direction.
     -   the search goes on after each pass, so a lap counts twice; a walk
         the other way is not a pass;
     -   each pass is a range of the walk's profile (`from_m`, `to_m`),
-        measured as a stretch of the walk (§7.21);
-    -   "beyond chance": the pass's DIN 33466 factor (moving time / DIN
+        measured as a stretch of the walk (§7.21) with its ends snapped to
+        the nearest bin edges (`measure_pass`), not widened;
+    -   "beyond chance": the pass's speed factor (DIN 33466 time / moving
         time) divided by the median over the stretch's passes, outside
-        `NAMED_STRETCH_CHANCE` = (0.92, 1.08).
+        `NAMED_STRETCH_CHANCE` = (0.92, 1.08), with at least three passes
+        (`MIN_PASSES_FOR_CHANCE`).
 
 ### 5.6 Gradient distribution
 
@@ -546,7 +548,7 @@ not.
 
 Every JSON output is built in `alpha.report` and is identical from the
 CLI (`--json`) and the API. Each report carries `format_version`
-(currently `"50"`).
+(currently `"51"`).
 
 | Report | CLI | API | Contents |
 |---|---|---|---|
@@ -682,6 +684,8 @@ Format history:
 -   49 (Phase 21.1): the lines of all tracks (§6.2, ADR-049).
 -   50 (Phase 21.5): the offline basemap's plan and download (§6.2,
     ADR-050).
+-   51 (Phase 23.3): named stretches and every walk over one (§7.22,
+    ADR-053); the stretch report gains `saved_as` with `--save`.
 
 The report itself contains:
 
@@ -1814,6 +1818,47 @@ def stretch(track, analysis, from_m, to_m) -> Stretch   # alpha.domain.stretch
 -   Page: dragging across the profile on the Map & profile tab (mouse,
     pen, or a sideways swipe), or typing from and to in km; the stretch is
     shaded on the profile and drawn on the map.
+-   `alpha stretch … --save NAME` stores the stretch as a named stretch
+    (§7.22); the JSON report then has `saved_as` (as a list item there).
+
+### 7.22 Named stretches and every walk over one (Phase 23.3, ADR-053)
+
+``` python
+def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application.named_stretches
+```
+
+-   The stored activities are searched for passes over the stretch's line
+    (§5.5, "A walk over a named stretch"). Plans are not walks. An activity
+    that passes but has no timestamps, or lacks the chosen DEM series, is
+    listed in `left_out` with the reason.
+-   Each pass is measured as a stretch of that walk (§7.21), its ends
+    snapped to the nearest bin edges, on the chosen elevation series.
+-   Per walk: `moving_s`, `elapsed_s`, `speed_m_s`, `ascent_m_h`,
+    `din_moving_s` (DIN 33466 standard for the part as walked),
+    `speed_factor` = `din_moving_s / moving_s` (above 1: faster than the
+    standard), `ratio_to_median` = the speed factor divided by the median
+    of the known ones (null with fewer than three), `beyond_chance`
+    (outside `NAMED_STRETCH_CHANCE`), the annotated effort and conditions,
+    and the analysis warnings inside the part.
+-   Walks by date (undated last), then along the walk; a lap gives two rows.
+-   JSON:
+    -   list (`alpha stretches list --json`): `format_version`,
+        `stretches[]` with `id`, `name`, `source_track_id` (null when the
+        track was deleted), `source_kind`, `start_distance_m`,
+        `end_distance_m`, `distance_m`, `ascent_m`, `descent_m`,
+        `elevation_series` (as saved), `point_count`, `created_at_utc`;
+    -   walks (`alpha stretches show N --json`): `format_version`,
+        `stretch` (a list item), `provenance` (`calculated`),
+        `elevation_series` (of the walks), `params` (`min_share`,
+        `max_distance_m`, `end_distance_m`), `chance_range`,
+        `min_walks_for_chance`, `activities_compared`, `walks[]`
+        (`track_id`, `name`, `started_at_utc`, `effort`, `conditions`,
+        `from_m`, `to_m`, `distance_m`, `ascent_m`, `descent_m`,
+        `share_walk_on_stretch`, `share_stretch_on_walk`, and the values
+        above), `left_out[]`, `notes`.
+-   No coordinates. Exit codes: unknown stretch 4, a name taken or empty 5,
+    a range refused or a stretch under 200 m 3.
+-   It shows where time differed, never why.
 
 ## 8. Data quality
 

@@ -159,7 +159,7 @@ alpha_gpx/
 │   │   ├── export.py              # export_plan: a plan as GPX with times (ADR-031)
 │   │   ├── data_export.py         # export_data: every track's values, no coordinates
 │   │   ├── trips.py               # trips of several days: days, estimates, totals (ADR-042)
-│   │   ├── named_stretches.py     # save, list, rename, delete named stretches (ADR-053)
+│   │   ├── named_stretches.py     # named stretches; walks_over: every walk over one (ADR-053)
 │   │   ├── daylight.py            # daylight_at_start: local times, no coordinates out
 │   │   └── backup.py              # create_backup, list_backups, restore_backup
 │   ├── report/                    # every JSON report (shared by CLI and API), one

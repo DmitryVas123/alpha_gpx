@@ -49,6 +49,7 @@ from alpha.cli.app.scenarios import (
     _progress,
     _scenarios,
 )
+from alpha.cli.app.stretches import _stretches
 from alpha.cli.app.tracks import (
     _analyse_file,
     _compare,
@@ -679,7 +680,35 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_argument("track_id", type=int)
     sub.add_argument("--from-km", type=float, required=True, help="start (km)")
     sub.add_argument("--to-km", type=float, required=True, help="end (km)")
+    sub.add_argument(
+        "--save",
+        metavar="NAME",
+        help="save it as a named stretch, to compare every walk over it "
+        "(alpha stretches show)",
+    )
     _add_analysis_options(sub)
+
+    sub = command(
+        "stretches",
+        "named stretches: every walk over a saved stretch, by date (ADR-053)",
+        _stretches,
+    )
+    stretch_actions = sub.add_subparsers(dest="stretches_action", required=True)
+    sp = stretch_actions.add_parser("list", help="every named stretch")
+    sp.add_argument("--json", action="store_true", help="print a JSON report")
+    sp = stretch_actions.add_parser(
+        "show", help="every walk over the stretch, with its times, by date"
+    )
+    sp.add_argument("stretch_id", type=int)
+    _add_analysis_options(sp)
+    sp = stretch_actions.add_parser("rename", help="give a stretch another name")
+    sp.add_argument("stretch_id", type=int)
+    sp.add_argument("name")
+    sp = stretch_actions.add_parser(
+        "delete", help="delete a named stretch (the tracks stay; needs --yes)"
+    )
+    sp.add_argument("stretch_id", type=int)
+    sp.add_argument("--yes", action="store_true", help="really delete")
 
     sub = command(
         "pacing",
