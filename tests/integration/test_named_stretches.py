@@ -10,7 +10,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
+from alpha.api import create_app
 from alpha.application.named_stretches import (
     NamedStretchNotFoundError,
     delete_named_stretch,
@@ -270,3 +272,39 @@ def test_the_commands(tmp_path: Path) -> None:
     assert code == EXIT_OK and "Deleted named stretch #2" in text
     code, text = run(tmp_path, "stretches", "show", "2")
     assert code == EXIT_NOT_FOUND and "no named stretch with id 2" in text
+
+
+def test_the_routes(tmp_path: Path) -> None:
+    ws = Workspace(tmp_path)
+    for i, speed in enumerate((1.0, 1.2, 0.8)):
+        add(ws, f"w{i}", speed)
+    ws.close()
+    with TestClient(create_app(tmp_path)) as c:
+        assert c.get("/stretches").json()["stretches"] == []
+        body = {"track_id": 1, "from_m": 120, "to_m": 480, "name": "The climb"}
+        r = c.post("/stretches", json=body)
+        assert r.status_code == 201, r.text
+        assert r.json()["id"] == 1 and r.json()["distance_m"] == pytest.approx(
+            400, 0.01
+        )
+        r = c.post("/stretches", json={**body, "name": "the climb"})
+        assert (r.status_code, r.json()["error"]["code"]) == (409, "INVALID_EDIT")
+        r = c.post("/stretches", json={**body, "to_m": 180, "name": "short"})
+        assert (r.status_code, r.json()["error"]["code"]) == (422, "INVALID_PARAMS")
+        r = c.post("/stretches", json={**body, "name": ""})
+        assert r.status_code == 422
+        r = c.post("/stretches", json={**body, "track_id": 99, "name": "x"})
+        assert (r.status_code, r.json()["error"]["code"]) == (404, "TRACK_NOT_FOUND")
+
+        r = c.get("/stretches/1")
+        assert r.status_code == 200, r.text
+        walks = r.json()["walks"]
+        assert [w["beyond_chance"] for w in walks] == [False, True, True]
+        assert r.json()["chance_range"] == [0.92, 1.08]
+
+        r = c.patch("/stretches/1", json={"name": "Up the hill"})
+        assert r.status_code == 200 and r.json()["name"] == "Up the hill"
+        assert c.delete("/stretches/1").json() == {"stretch_id": 1, "deleted": True}
+        r = c.get("/stretches/1")
+        assert (r.status_code, r.json()["error"]["code"]) == (404, "STRETCH_NOT_FOUND")
+        assert c.get("/tracks/1").status_code == 200  # the track stays

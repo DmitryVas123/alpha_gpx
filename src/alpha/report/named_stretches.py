@@ -19,8 +19,8 @@ WALKS_NOTES = (
     "the direction it was saved. A walk the other way, or one that left the "
     "stretch for a detour or a shortcut, is not listed. A walk over it twice "
     "is listed twice.",
-    "Each walk is measured over its own part of the stretch, widened to whole "
-    "50 m bins of its profile, so distances differ a little. Moving time "
+    "Each walk is measured over its own part of the stretch, from and to the "
+    "nearest 50 m bin edges of its profile, so distances differ a little. Moving time "
     "leaves out stops; elapsed time includes them. The speed factor is the "
     "time a standard hiker (DIN 33466) needs for that part, divided by the "
     "moving time: above 1 is faster than the standard.",

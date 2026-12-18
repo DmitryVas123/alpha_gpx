@@ -247,6 +247,14 @@ days is not in it), adds up the days, gives each day its date and
 daylight, and shows each day's plan beside what you walked. On the
 page: "Trips" in the top bar, with a printable trip sheet.
 
+A **named stretch** is a part of a route you want to follow over time,
+such as the climb to a hut. Save it from the stretch panel of a track
+(Map & profile: drag across the profile, then "Save as named stretch"),
+or with `alpha stretch ID --from-km A --to-km B --save NAME`. "Stretches"
+in the top bar lists them; each shows every activity that walked it in
+the saved direction, with its times and the speed factor against the
+median. It shows where time differed, not why.
+
 ``` bash
 alpha trip create "Hut tour" --first-date 2027-07-10
 alpha trip add 1 --plan 15 --start 08:00     # day 1

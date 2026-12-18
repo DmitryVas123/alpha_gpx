@@ -90,13 +90,12 @@ that as its limitation.
     `walks_over` and `measure_pass` (a pass's ends snapped to bin edges);
     `alpha stretch … --save NAME`, `alpha stretches list|show|rename|delete`
     (DATA_MODEL §7.22).
--   **23.4 On the page.** "Save as named stretch…" in the stretch panel of
-    a track (drag on the profile or type the km, then a name); a list of
-    the named stretches; for each, the table of walks and a chart of
-    moving time by date with the chance range shaded. Routes under
-    `/stretches` (list, create, show, rename, delete) with Strict schemas;
-    the privacy test of ADR-049 requests them; texts in English and
-    German.
+-   **23.4 On the page: done.** Routes under `/stretches` (list, create,
+    show, rename, delete; Strict schemas; in the privacy test); "Save as
+    named stretch" in a track's stretch panel; "Stretches" in the top bar
+    with the walks table and a chart of the speed factor by walk, the
+    chance range shaded (the speed factor rather than the moving time,
+    as parts differ a little in length); English and German texts.
 -   **23.5 Documentation and release 0.8.0.** DATA_MODEL.md (tables,
     report format 51, the matching), ADR-053 with the measurements,
     README, CHANGELOG; release 0.8.0 to PyPI if the owner wants it at the

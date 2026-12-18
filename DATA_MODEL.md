@@ -1858,6 +1858,20 @@ def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application
         above), `left_out[]`, `notes`.
 -   No coordinates. Exit codes: unknown stretch 4, a name taken or empty 5,
     a range refused or a stretch under 200 m 3.
+-   API (Phase 23.4): `GET /stretches` (the list), `POST /stretches`
+    (`track_id`, `from_m`, `to_m`, `name`; 201 with a list item; 409
+    `INVALID_EDIT` for a name in use, 422 `INVALID_PARAMS` for a range
+    refused or a stretch under 200 m), `GET /stretches/{id}` (the walks
+    report, `?elevation=`), `PATCH /stretches/{id}` (`name`), `DELETE
+    /stretches/{id}` (`{stretch_id, deleted}`); 404 `STRETCH_NOT_FOUND`.
+    The line's coordinates are never sent (the privacy test of ADR-049
+    requests every route).
+-   Page: "Save as named stretch" under a stretch shown on a track's
+    profile; "Stretches" in the top bar (`#/stretches`, `#/stretches/ID`):
+    the list, and per stretch the walks table and a chart of each walk's
+    speed factor in walking order, the chance range around the median
+    shaded. The chart shows the speed factor rather than the moving time,
+    as the walks' parts differ a little in length and climb.
 -   It shows where time differed, never why.
 
 ## 8. Data quality

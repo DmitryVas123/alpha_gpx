@@ -201,7 +201,8 @@ alpha_gpx/
 │           │                      #   German), plans (side by side), sheet
 │           │                      #   (printable plan sheet), climbs (every walk
 │           │                      #   up a climb), allmap (all hikes on one map),
-│           │                      #   lines (what of them to draw), icons
+│           │                      #   lines (what of them to draw), stretches
+│           │                      #   (named stretches, every walk over one), icons
 │           └── vendor/            # pinned MapLibre, PMTiles, basemap style, fonts
 ├── tests/
 │   ├── fixtures/                  # small synthetic GPX

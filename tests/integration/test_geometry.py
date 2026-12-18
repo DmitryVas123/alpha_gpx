@@ -83,7 +83,12 @@ WITH_COORDINATES = {
 }
 # Responses that are not JSON; their own tests check them for coordinates.
 NOT_JSON = {"/export.zip": "test_data_export"}
-PATH_VALUES = {"track_id": "1", "trip_id": "1", "dataset": "COP30"}
+PATH_VALUES = {
+    "track_id": "1",
+    "trip_id": "1",
+    "stretch_id": "1",
+    "dataset": "COP30",
+}
 # Routes that cannot answer with data here; every other route must give 200,
 # so the check reads real responses, not error messages.
 NOT_200 = {
@@ -122,6 +127,11 @@ def test_no_other_response_contains_coordinates(
     assert (
         client.post("/trips/1/days", json={"activity_track_id": 2}).status_code == 201
     )
+    saved = client.post(
+        "/stretches", json={"track_id": 1, "from_m": 0, "to_m": 500, "name": "s"}
+    )
+    assert saved.status_code == 201, saved.text
+    assert lat_text not in saved.text and lon_text not in saved.text
     routes = client.app.openapi()["paths"]  # type: ignore[attr-defined]
     gets = [path for path, ops in routes.items() if "get" in ops]
     assert set(WITH_COORDINATES) | set(NOT_JSON) <= set(gets)

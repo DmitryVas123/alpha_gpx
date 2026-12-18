@@ -30,6 +30,11 @@ with each release.
     and `delete N --yes`. Each walk is measured over its own part, its ends
     snapped to whole 50 m bins. The golden outputs changed only in
     `format_version` (`50` to `51`).
+-   **Named stretches on the page (Phase 23.4):** "Save as named stretch"
+    under a stretch on a track's profile, and "Stretches" in the top bar:
+    the list, and for each stretch every walk over it in a table and a
+    chart of the speed factor with the day-to-day range shaded. API:
+    `GET`/`POST /stretches`, `GET`/`PATCH`/`DELETE /stretches/{id}`.
 -   **On PyPI:** `alpha-gpx` 0.7.0 is published
     (https://pypi.org/project/alpha-gpx/; uploaded by the owner on
     2026-12-17, rehearsed on TestPyPI). The README, the library guide, and

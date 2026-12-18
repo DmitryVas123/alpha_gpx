@@ -8,6 +8,7 @@
 //   #/sheet/ID                printable sheet: a plan (Phase 14.4) or an activity (17.5)
 //   #/trips[/ID]              trips of several days (Phase 17.4)
 //   #/trip-sheet/ID           printable trip sheet
+//   #/stretches[/ID]          named stretches and every walk over one (Phase 23.4)
 
 import { api, loadDemInfo, loadPreviews, loadTracks, state } from "./api.js";
 import { $, el } from "./dom.js";
@@ -22,9 +23,10 @@ import { renderCheck } from "./check.js";
 import { renderPlans } from "./plans.js";
 import { renderSheet } from "./sheet.js";
 import { renderTripSheet, renderTrips } from "./trips.js";
+import { renderStretches } from "./stretches.js";
 import { forgetMapLines, renderAllMap } from "./allmap.js";
 
-const VIEWS = ["tracks", "map", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet"];
+const VIEWS = ["tracks", "map", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet", "stretches"];
 
 function parse() {
   const [head, ...rest] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -34,6 +36,7 @@ function parse() {
   if (head === "sheet") return { view: "sheet", id: num(rest[0]) };
   if (head === "trips") return { view: "trips", id: num(rest[0]) };
   if (head === "trip-sheet") return { view: "tripsheet", id: num(rest[0]) };
+  if (head === "stretches") return { view: "stretches", id: num(rest[0]) };
   if (head === "plans") return { view: "plans", ids: (rest[0] || "").split(",").map(num).filter((x) => x != null) };
   return { view: VIEWS.includes(head) ? head : "tracks", id: null, tab: "overview" };
 }
@@ -84,6 +87,8 @@ async function render() {
     renderTrips($("view-trips"), route.id);
   } else if (route.view === "tripsheet") {
     renderTripSheet($("view-tripsheet"), route.id);
+  } else if (route.view === "stretches") {
+    renderStretches($("view-stretches"), route.id);
   } else if (route.view === "plans") {
     renderPlans($("view-plans"), route.ids);
   } else {

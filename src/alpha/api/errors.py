@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from alpha.api import schemas
 from alpha.application.baseline import BaselineNotFittedError
+from alpha.application.named_stretches import NamedStretchNotFoundError
 from alpha.application.paths import OsmDataMissingError
 from alpha.application.profiles import ProfileError
 from alpha.application.tracks import (
@@ -30,7 +31,7 @@ from alpha.weather import WeatherDownloadError
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     404: {
         "model": schemas.ErrorResponse,
-        "description": "TRACK_NOT_FOUND or PROFILE_NOT_FOUND",
+        "description": "TRACK_NOT_FOUND, STRETCH_NOT_FOUND, or PROFILE_NOT_FOUND",
     },
     409: {
         "model": schemas.ErrorResponse,
@@ -81,6 +82,7 @@ _MAPPED: tuple[tuple[type[Exception], int, str], ...] = (
     (TrackNotFoundError, 404, "TRACK_NOT_FOUND"),
     (TripNotFoundError, 404, "TRIP_NOT_FOUND"),
     (TripDayNotFoundError, 404, "TRIP_DAY_NOT_FOUND"),
+    (NamedStretchNotFoundError, 404, "STRETCH_NOT_FOUND"),
     (ProfileError, 404, "PROFILE_NOT_FOUND"),
     (InvalidEditError, 409, "INVALID_EDIT"),
     (DemProfileMissingError, 409, "DEM_PROFILE_MISSING"),

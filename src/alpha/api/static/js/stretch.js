@@ -6,6 +6,7 @@ import { api, state } from "./api.js";
 import { el, hm, km, metres, num, showError, table } from "./dom.js";
 import { t } from "./i18n.js";
 import { issueLabel, noteText } from "./notes.js";
+import { saveStretchForm } from "./stretches.js";
 
 // onShown(from, to) gets the widened stretch (null when cleared), to shade
 // it on the profile and the map.
@@ -30,7 +31,7 @@ export function stretchBlock(id, totalM, onShown) {
     const q = new URLSearchParams({ elevation: state.elevation, from_m: String(a), to_m: String(b) });
     api(`/tracks/${id}/stretch?${q}`).then((r) => {
       from.value = num(r.start_distance_m / 1000, 2, 2); to.value = num(r.end_distance_m / 1000, 2, 2);
-      result.replaceChildren(report(r));
+      result.replaceChildren(report(r), saveStretchForm(id, { from_m: r.start_distance_m, to_m: r.end_distance_m }));
       onShown(r.start_distance_m, r.end_distance_m);
     }).catch((e) => showError(result, e));
   };
