@@ -119,6 +119,22 @@ def line_length_m(line: Track, min_step_m: float) -> float:
     return float(distance[-1]) if distance.size else 0.0
 
 
+def check_length(
+    line: Track, min_step_m: float, params: PassParams | None = None
+) -> float:
+    """The line's length; ``ValueError`` below ``params.min_length_m``."""
+    p = params or PassParams()
+    length = line_length_m(line, min_step_m)
+    if length < p.min_length_m:
+        raise ValueError(
+            msg(
+                "a named stretch needs at least {min_m} m",
+                min_m=f"{p.min_length_m:.0f}",
+            )
+        )
+    return length
+
+
 def passes_over(
     line: Track,
     walk: Track,
@@ -133,14 +149,7 @@ def passes_over(
     ``params.min_length_m``.
     """
     p = params or PassParams()
-    length = line_length_m(line, min_step_m)
-    if length < p.min_length_m:
-        raise ValueError(
-            msg(
-                "a named stretch needs at least {min_m} m",
-                min_m=f"{p.min_length_m:.0f}",
-            )
-        )
+    length = check_length(line, min_step_m, p)
     if walk.point_count < 2 or not _boxes_meet(line, walk, p.end_distance_m):
         return ()
     along = cumulative_distance_m(walk, min_step_m)

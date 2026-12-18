@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `47`, schema `9`.
+Current versions: algorithm `0.3.0`, report format `50`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -1893,7 +1893,7 @@ Used consistently in code, API, and UI (matching PROJECT_VISION.md):
 
 ## 10. Persistence (SQLite, MVP; ADR-002)
 
-Implemented in `alpha.persistence.schema` (schema version 7; additive
+Implemented in `alpha.persistence.schema` (schema version 10; additive
 upgrades from older versions run automatically). The data
 directory of a profile (default `data/local/`, git-ignored; §7.8) holds
 `alpha.db` and `files/<sha256>.gpx`, an unmodified copy of every imported
@@ -1914,12 +1914,15 @@ source_files 1 ── * tracks 1 ── * track_points
                     tracks (planned) 1 ── 0..1 plan_returns ── 0..1 tracks (planned)
                     tracks (activity) * ── 0..1 tracks (planned)   via planned_track_id
                     trips 1 ── * trip_days ── 0..1 tracks (planned), 0..1 tracks (activity)
+named_stretches 1 ── * named_stretch_points   (its own line)
+named_stretches * ── 0..1 tracks              via source_track_id
 ```
 
 Schema history: 1 (Phase 3); 2 added `dem_profiles`; 3 added
 `terrain_slopes`; 4 added `track_annotations`; 5 added `track_tags`; 6
 added `track_weather`; 7 added `plan_returns`; 8 added `trips` and
-`trip_days`; 9 added `track_loads`. Each upgrade only adds
+`trip_days`; 9 added `track_loads`; 10 added `named_stretches` and
+`named_stretch_points`. Each upgrade only adds
 tables and runs automatically on first use (ADR-002), after a copy of the
 database in `backups/alpha-<UTC time>-before-schema-<n>.db` beside it.
 
@@ -2045,6 +2048,24 @@ user edits the track's kind or elevation source.
     NULL` when the track is deleted: the day stays), `start_s` (seconds
     after local midnight, nullable).
 -   Written only by `alpha trip …` and the `/trips` endpoints.
+
+### `named_stretches`, `named_stretch_points` (schema 10; ADR-053)
+
+-   `named_stretches`: `id`, `name` (unique; the use cases also refuse a
+    name that differs only in case), `source_track_id` (nullable, `SET
+    NULL` when the track is deleted: the stretch stays), `source_kind`
+    (`planned` | `activity`), `start_distance_m` and `end_distance_m` (on
+    the source track's profile, widened to whole bins), `ascent_m` and
+    `descent_m` (nullable), `elevation_series` (as
+    `AnalysisParams.elevation`), `created_at_utc`.
+-   `named_stretch_points`: primary key (`stretch_id` (cascade), `idx`);
+    `source_segment`, `lat_deg`, `lon_deg`, `ele_raw_m` (nullable): the
+    source track's points in the stretch, from the last point at or before
+    its start to the first at or after its end. No timestamps.
+-   At least 200 m long. Written only by the named-stretch use cases
+    (`alpha.application.named_stretches`). The coordinates never leave the
+    backend (ADR-022); `export-data` does not list stretches. Backups hold
+    them, as they hold the whole database.
 
 DEM tiles themselves are cached as files in `<data dir>/dem/<dataset>/`
 with a JSON sidecar (bounds, retrieval time). Local tiles (`BY_DGM1`) are

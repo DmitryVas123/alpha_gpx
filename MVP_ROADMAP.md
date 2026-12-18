@@ -47,8 +47,9 @@ has one place: the detailed record of finished phases is in
 
 Release `0.7.0` (CHANGELOG.md) has Phases 0 to 22; it is on PyPI as
 `alpha-gpx`.
-Versions: algorithm `0.3.0`, report format `50`, database schema `9`.
-The test suite has about 2,370 tests, including architecture rules,
+Versions: algorithm `0.3.0`, report format `50`, database schema `10`
+(from Phase 23.2; 0.7.0 has `9`).
+The test suite has about 2,410 tests, including architecture rules,
 golden outputs, the adversarial explanation set, and the library guide's
 examples.
 
@@ -79,16 +80,12 @@ that as its limitation.
     `NAMED_STRETCH_CHANCE` = (0.92, 1.08)); ends within 100 m, 90 % both
     ways: no false pass and no miss over five seeds of 20 places
     (`scripts/eval_named_stretch.py`).
--   **23.2 Storing named stretches (schema 10).** Two tables: the stretch
-    (name, unique in the profile; the source track, emptied when that
-    track is deleted; the range on it; distance, ascent, descent, and the
-    elevation series it was measured with) and its own line (the points
-    of `stretch_line`). The upgrade from 9 runs after a backup, as before,
-    and is rehearsed on a 0.7.0 database. Use cases: save (a track and a
-    range in km; plans and activities), list, show, rename, delete.
-    Deleting the source track keeps the stretch. Backups include it (the
-    whole database); `export-data` stays without coordinates and does not
-    list stretches in this phase.
+-   **23.2 Storing named stretches: done** (schema 10). `named_stretches`
+    and `named_stretch_points`; use cases in
+    `alpha.application.named_stretches` (save from a plan or an activity,
+    list, get, rename, delete; names unique without regard to case);
+    deleting the source track keeps the stretch. Upgrade rehearsed on a
+    0.7.0 database.
 -   **23.3 Every walk over a stretch: report and CLI.** A report (format
     51): the stretch, then one row per pass, by date: the activity, moving
     and elapsed time, speed, ascent per hour, the speed factor against

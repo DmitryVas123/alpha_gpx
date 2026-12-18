@@ -14,7 +14,16 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from sqlalchemy import Select, create_engine, delete, event, insert, inspect, select
+from sqlalchemy import (
+    Select,
+    create_engine,
+    delete,
+    event,
+    func,
+    insert,
+    inspect,
+    select,
+)
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -44,6 +53,8 @@ from alpha.persistence.schema import (
     ClimbSectionRow,
     DemProfileRow,
     MetaRow,
+    NamedStretchPointRow,
+    NamedStretchRow,
     PlanReturnRow,
     ProfileBinRow,
     SourceFileRow,
@@ -191,6 +202,28 @@ class TripDayRecord:
     planned_track_id: int | None
     activity_track_id: int | None
     start_s: float | None  # seconds after local midnight
+
+
+@dataclass(frozen=True)
+class NamedStretchRecord:
+    """A stretch saved under a name (Phase 23.2, ADR-053). Its line is read
+    with ``Repository.named_stretch_line``; no coordinates here."""
+
+    id: int
+    name: str
+    source_track_id: int | None  # None: that track was deleted
+    source_kind: TrackKind
+    start_distance_m: float  # on the source track, widened to whole bins
+    end_distance_m: float
+    ascent_m: float | None
+    descent_m: float | None
+    elevation_series: str
+    point_count: int
+    created_at_utc: datetime
+
+    @property
+    def distance_m(self) -> float:
+        return self.end_distance_m - self.start_distance_m
 
 
 @dataclass(frozen=True)
@@ -1015,6 +1048,143 @@ class Repository:
             ),
             gradient_distribution=json.loads(row.gradient_distribution_json),
             warnings=warnings_from_json(row.warnings_json),
+        )
+
+    # --- named stretches (Phase 23.2, ADR-053) ----------------------------------
+
+    def _named_stretch_record(self, row: NamedStretchRow) -> NamedStretchRecord:
+        count = self.session.scalar(
+            select(func.count())
+            .select_from(NamedStretchPointRow)
+            .where(NamedStretchPointRow.stretch_id == row.id)
+        )
+        return NamedStretchRecord(
+            id=row.id,
+            name=row.name,
+            source_track_id=row.source_track_id,
+            source_kind=TrackKind(row.source_kind),
+            start_distance_m=row.start_distance_m,
+            end_distance_m=row.end_distance_m,
+            ascent_m=row.ascent_m,
+            descent_m=row.descent_m,
+            elevation_series=row.elevation_series,
+            point_count=int(count or 0),
+            created_at_utc=row.created_at_utc.replace(tzinfo=UTC),
+        )
+
+    def add_named_stretch(
+        self,
+        name: str,
+        source_track_id: int,
+        source_kind: TrackKind,
+        start_distance_m: float,
+        end_distance_m: float,
+        ascent_m: float | None,
+        descent_m: float | None,
+        elevation_series: str,
+        line: Track,
+    ) -> int:
+        row = NamedStretchRow(
+            name=name,
+            source_track_id=source_track_id,
+            source_kind=source_kind.value,
+            start_distance_m=start_distance_m,
+            end_distance_m=end_distance_m,
+            ascent_m=None if ascent_m is None else _optional(ascent_m),
+            descent_m=None if descent_m is None else _optional(descent_m),
+            elevation_series=elevation_series,
+            created_at_utc=_now(),
+        )
+        self.session.add(row)
+        self.session.flush()
+        self.session.execute(
+            insert(NamedStretchPointRow),
+            [
+                {
+                    "stretch_id": row.id,
+                    "idx": i,
+                    "source_segment": seg,
+                    "lat_deg": lat,
+                    "lon_deg": lon,
+                    "ele_raw_m": _optional(ele),
+                }
+                for i, (seg, lat, lon, ele) in enumerate(
+                    zip(
+                        line.source_segment.tolist(),
+                        line.lat_deg.tolist(),
+                        line.lon_deg.tolist(),
+                        line.ele_raw_m.tolist(),
+                        strict=True,
+                    )
+                )
+            ],
+        )
+        return row.id
+
+    def list_named_stretches(self) -> list[NamedStretchRecord]:
+        rows = self.session.scalars(
+            select(NamedStretchRow).order_by(NamedStretchRow.id)
+        )
+        return [self._named_stretch_record(r) for r in rows]
+
+    def get_named_stretch(self, stretch_id: int) -> NamedStretchRecord | None:
+        row = self.session.get(NamedStretchRow, stretch_id)
+        return None if row is None else self._named_stretch_record(row)
+
+    def named_stretch_id(self, name: str) -> int | None:
+        """The stretch with this name, compared without regard to case."""
+        return self.session.scalar(
+            select(NamedStretchRow.id).where(
+                func.lower(NamedStretchRow.name) == name.lower()
+            )
+        )
+
+    def rename_named_stretch(self, stretch_id: int, name: str) -> None:
+        row = self.session.get(NamedStretchRow, stretch_id)
+        if row is None:
+            raise KeyError(stretch_id)
+        row.name = name
+
+    def delete_named_stretch(self, stretch_id: int) -> None:
+        self.session.execute(
+            delete(NamedStretchPointRow).where(
+                NamedStretchPointRow.stretch_id == stretch_id
+            )
+        )
+        self.session.execute(
+            delete(NamedStretchRow).where(NamedStretchRow.id == stretch_id)
+        )
+
+    def named_stretch_line(self, stretch_id: int) -> Track:
+        """The stretch's line as a track (named after the stretch, kind of
+        its source, no timestamps)."""
+        row = self.session.get(NamedStretchRow, stretch_id)
+        if row is None:
+            raise KeyError(stretch_id)
+        points = self.session.execute(
+            select(
+                NamedStretchPointRow.source_segment,
+                NamedStretchPointRow.lat_deg,
+                NamedStretchPointRow.lon_deg,
+                NamedStretchPointRow.ele_raw_m,
+            )
+            .where(NamedStretchPointRow.stretch_id == stretch_id)
+            .order_by(NamedStretchPointRow.idx)
+        ).all()
+        columns = list(zip(*points, strict=True)) if points else [()] * 4
+        n = len(points)
+        return Track(
+            name=row.name,
+            kind=TrackKind(row.source_kind),
+            kind_inferred_by=Inference.USER,
+            elevation_source=ElevationSource.UNKNOWN,
+            elevation_source_inferred_by=Inference.USER,
+            activity_type=None,
+            source_segment=np.array(columns[0], dtype=np.int32),
+            lat_deg=np.array(columns[1], dtype=np.float64),
+            lon_deg=np.array(columns[2], dtype=np.float64),
+            ele_raw_m=np.array(columns[3], dtype=np.float64),
+            time_utc_s=np.full(n, np.nan),
         )
 
     # --- trips (Phase 17.3, ADR-042) ------------------------------------------------

@@ -14,6 +14,14 @@ with each release.
     generated walks with `scripts/eval_named_stretch.py`: no false pass
     and no missed pass over five seeds. Nothing is stored or shown yet
     (23.2 to 23.4).
+-   **Named stretches stored (Phase 23.2, schema 10):** a stretch of a plan
+    or an activity is saved under a name with a line of its own (two new
+    tables), so it outlives the track it was cut from. The upgrade from
+    schema 9 only adds the tables and runs after a backup. Rehearsed on a
+    0.7.0 database of invented hikes with a plan and its way back, efforts,
+    conditions, a carried weight, a plan link, and a trip: twelve commands
+    print the same in 0.7.0 and after the upgrade, and `export-data` writes
+    the same files. Not yet on the command line or the page (23.3, 23.4).
 -   **On PyPI:** `alpha-gpx` 0.7.0 is published
     (https://pypi.org/project/alpha-gpx/; uploaded by the owner on
     2026-12-17, rehearsed on TestPyPI). The README, the library guide, and
