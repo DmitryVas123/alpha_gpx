@@ -74,25 +74,11 @@ floors (ADR-034, ADR-040). What is new: finding the part of a walk that
 covers a saved line. ADR-040 matches whole climb sections only and names
 that as its limitation.
 
--   **23.1 Finding a walk over a stretch (ADR-053).** In the domain,
-    `alpha.domain.named_stretch`:
-    -   `stretch_line(track, analysis, from_m, to_m)`: the points of the
-        range widened to whole profile bins (as ADR-048), source segments
-        kept (as `climb_line`, ADR-040);
-    -   `passes_over(line, activity, params)`: the walk passes the line's
-        start and then its end within 50 m (`first_passes`); the piece
-        between follows the line and the line the piece by at least 80 %
-        both ways (`OverlapParams` of ADR-032); a piece walked the other
-        way is refused. The search goes on after each pass, so a lap
-        counts twice. Only point indices and distances along the walk
-        leave the module.
-    -   `scripts/eval_named_stretch.py` on synthetic hikes only (ADR-021):
-        the stretch walked as saved, reversed, half of it, a parallel path
-        120 m away, a shortcut, a detour inside it, twice on one walk, a
-        recording gap inside it. Recall and precision for the share
-        threshold; the noise floor of the moving time over a stretch,
-        which becomes its "beyond chance" range (compare `CLIMB_CHANCE`);
-        the time for 20 stretches over 150 walks.
+-   **23.1 Finding a walk over a stretch: done** (ADR-053).
+    `alpha.domain.named_stretch` (`stretch_line`, `passes_over`,
+    `NAMED_STRETCH_CHANCE` = (0.92, 1.08)); ends within 100 m, 90 % both
+    ways: no false pass and no miss over five seeds of 20 places
+    (`scripts/eval_named_stretch.py`).
 -   **23.2 Storing named stretches (schema 10).** Two tables: the stretch
     (name, unique in the profile; the source track, emptied when that
     track is deleted; the range on it; distance, ascent, descent, and the
@@ -107,8 +93,8 @@ that as its limitation.
     51): the stretch, then one row per pass, by date: the activity, moving
     and elapsed time, speed, ascent per hour, the speed factor against
     DIN 33466 for the stretch as walked (as ADR-034), the ratio to the
-    median, "beyond chance" from 23.1, the annotated effort, and the
-    analysis warnings inside the pass. Each pass is measured like a 20.2
+    median, "beyond chance" (`NAMED_STRETCH_CHANCE`, 23.1), the annotated
+    effort, and the analysis warnings inside the pass. Each pass is measured like a 20.2
     stretch of that walk, on the chosen elevation series. Notes: it shows
     where time differed, never why; same direction only. CLI: `alpha
     stretch ID --from-km A --to-km B --save NAME`, and `alpha stretches`

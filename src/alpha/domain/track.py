@@ -115,6 +115,25 @@ class Track:
         return self.point_count > 0 and self.time_coverage == 1.0
 
 
+def take_points(track: Track, first: int, last: int) -> Track:
+    """The points ``first`` to ``last`` (both included) as a track of their
+    own, with the same name, kind, and source segments."""
+    keep = slice(max(first, 0), min(last, track.point_count - 1) + 1)
+    return Track(
+        track.name,
+        track.kind,
+        track.kind_inferred_by,
+        track.elevation_source,
+        track.elevation_source_inferred_by,
+        track.activity_type,
+        track.lat_deg[keep],
+        track.lon_deg[keep],
+        track.ele_raw_m[keep],
+        track.time_utc_s[keep],
+        track.source_segment[keep],
+    )
+
+
 class ReturnWay(StrEnum):
     """How a planned route comes back to its start (Phase 15, ADR-035). Set
     by the user only; ALPHA never chooses a way."""

@@ -317,6 +317,22 @@ direction.
         twice;
     -   nothing is stored. A climb is identified by track ID and its index
         in the analysis' `climbs`.
+-   **A walk over a named stretch** (calculated, Phase 23.1, ADR-053):
+    -   the stretch's line is cut as the same climb's: the points of the
+        stretch widened to whole profile bins (§7.21), source segments
+        kept; at least 200 m long;
+    -   a walk passes it when it passes the line's start within 100 m, then
+        the line's end within 100 m after covering half the line's length,
+        and the piece between follows the line, and the line the piece, by
+        at least 90 % both ways (the overlap of §7.9) and
+        `same_direction` is not `False`;
+    -   the search goes on after each pass, so a lap counts twice; a walk
+        the other way is not a pass;
+    -   each pass is a range of the walk's profile (`from_m`, `to_m`),
+        measured as a stretch of the walk (§7.21);
+    -   "beyond chance": the pass's DIN 33466 factor (moving time / DIN
+        time) divided by the median over the stretch's passes, outside
+        `NAMED_STRETCH_CHANCE` = (0.92, 1.08).
 
 ### 5.6 Gradient distribution
 

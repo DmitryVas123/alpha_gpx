@@ -1049,6 +1049,7 @@ export default {
   "{issue} in this stretch: {n}": "{issue} in diesem Abschnitt: {n}",
   "the track has no profile, so no stretch": "der Track hat kein Profil, also keinen Abschnitt",
   "from and to must be numbers": "Von und Bis müssen Zahlen sein",
+  "a named stretch needs at least {min_m} m": "ein benannter Abschnitt braucht mindestens {min_m} m",
   "a stretch needs 0 <= from < to <= {total_km} km": "ein Abschnitt braucht 0 <= Von < Bis <= {total_km} km",
   "The stretch is widened to whole 50 m bins of the profile.": "Der Abschnitt wird auf ganze 50-m-Stücke des Profils erweitert.",
   "Ascent and descent count climbs of at least 3 m, as for the whole track; net change and average gradient come from the profile.": "Aufstieg und Abstieg zählen Anstiege ab 3 m, wie für den ganzen Track; Höhenänderung und mittlere Steigung kommen aus dem Profil.",

@@ -56,6 +56,7 @@ text); a reversed decision gets a new ADR that supersedes it.
 | [050](050-offline-basemap-from-the-page.md) | The offline basemap from the page: a plan without network, then what `alpha get-map --yes` does after a confirmation that names the hosts and what they learn; one download at a time, no coordinates in either response | 21 | Accepted |
 | [051](051-core-install-and-app-extra.md) | `pip install alpha-gpx` gives the library (NumPy, pyproj, gpxpy); the command line, page, storage, terrain models, basemap, and OSM paths are the `[app]` extra, and the `alpha` command names it when it is missing | 22 | Accepted |
 | [052](052-facts-for-language-models.md) | `llms.txt` and `llms-full.txt` at the site root and a Markdown copy of every page, from the docs build and an MkDocs hook; the README opens with what ALPHA is, for whom, and what it is not | 22 | Accepted |
+| [053](053-walks-over-a-named-stretch.md) | A walk passes a named stretch when it passes the start, then the end (100 m), and the piece between follows the line by 90 % both ways in the saved direction; a lap counts twice; "beyond chance" outside 0.92–1.08 of the median DIN factor | 23 | Accepted |
 
 Numbers not in the table were reserved during planning and never
 written:

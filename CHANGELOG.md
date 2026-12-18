@@ -6,6 +6,14 @@ with each release.
 
 ## Unreleased
 
+-   **Walks over a named stretch (Phase 23.1, ADR-053):** the domain finds
+    every pass of a walk over a saved stretch's line: the start, then the
+    end within 100 m, and the piece between following the line by 90 %
+    both ways in the saved direction; a lap counts twice. "Beyond chance"
+    is a DIN factor outside 0.92-1.08 of the stretch's median. Measured on
+    generated walks with `scripts/eval_named_stretch.py`: no false pass
+    and no missed pass over five seeds. Nothing is stored or shown yet
+    (23.2 to 23.4).
 -   **On PyPI:** `alpha-gpx` 0.7.0 is published
     (https://pypi.org/project/alpha-gpx/; uploaded by the owner on
     2026-12-17, rehearsed on TestPyPI). The README, the library guide, and
