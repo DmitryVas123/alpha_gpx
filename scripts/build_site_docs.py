@@ -179,9 +179,8 @@ def llms_txt(out: Path, base: str) -> str:
         "Each link below is the Markdown source of a page of the documentation "
         f"site ({base}).",
         "",
-        "Install the library: "
-        '`pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"`'
-        '; the command line and page: `pip install "alpha-gpx[app] @ ..."`. '
+        "Install the library from PyPI: `pip install alpha-gpx`; the command "
+        'line and page: `pip install "alpha-gpx[app]"`. '
         "Use it as `from alpha import library as alpha`.",
         "",
         "## Docs",

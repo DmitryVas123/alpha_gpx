@@ -21,10 +21,11 @@ Python 3.12 or newer. The core install brings NumPy, pyproj, and gpxpy,
 which is all the library needs:
 
 ``` bash
-pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"
+pip install alpha-gpx
 ```
 
-Add a release tag to pin a version, such as `alpha_gpx.git@v0.7.0`. The
+Pin a release with `alpha-gpx==0.7.0` (https://pypi.org/project/alpha-gpx/).
+The
 `[app]` extra adds the `alpha` command, the local page, storage, terrain
 models, the offline map, and OpenStreetMap paths (ADR-051); the library
 does not use them.
