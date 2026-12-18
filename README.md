@@ -49,12 +49,14 @@ delivered: [MVP_ROADMAP.md](https://github.com/DmitryVas123/alpha_gpx/blob/maste
 
 ## Quick start
 
-Requires Python 3.12+.
+Requires Python 3.12+. ALPHA is on PyPI as
+[`alpha-gpx`](https://pypi.org/project/alpha-gpx/).
 
 ``` bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows; Linux/macOS: source .venv/bin/activate
-pip install -e ".[app,dev]"     # add ,explore for scripts/explore.py
+pip install "alpha-gpx[app]"    # or, in a checkout of this repository:
+                                # pip install -e ".[app,dev]" (add ,explore for scripts/explore.py)
 
 alpha import my-hike.gpx        # store and analyse
 alpha list                      # what is stored
@@ -477,11 +479,13 @@ are the `[app]` extra, and `alpha` without it says what to install
 (ADR-051):
 
 ``` bash
-pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"       # library
-pip install "alpha-gpx[app] @ git+https://github.com/DmitryVas123/alpha_gpx.git"  # and the app
+pip install alpha-gpx           # the library
+pip install "alpha-gpx[app]"    # and the app
 ```
 
-Add a release tag to pin a version, e.g. `alpha_gpx.git@v0.7.0`.
+Pin a release with `alpha-gpx==0.7.0`; the code between releases
+installs from GitHub:
+`pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"`.
 
 ``` python
 from alpha import library as alpha

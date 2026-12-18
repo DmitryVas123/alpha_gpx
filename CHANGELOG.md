@@ -6,6 +6,12 @@ with each release.
 
 ## Unreleased
 
+-   **On PyPI:** `alpha-gpx` 0.7.0 is published
+    (https://pypi.org/project/alpha-gpx/; uploaded by the owner on
+    2026-12-17, rehearsed on TestPyPI). The README, the library guide, and
+    `llms.txt` install with `pip install alpha-gpx` and
+    `pip install "alpha-gpx[app]"`.
+
 ## 0.7.0 --- 2026-12-17
 
 Phases 21 and 22: every stored hike on one offline map, and ALPHA ready
