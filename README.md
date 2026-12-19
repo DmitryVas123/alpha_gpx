@@ -27,7 +27,7 @@ paths, archived weather).
 service, a mountain guide, or a safety service. It never says a route is
 safe or that you should go (see [Safety boundary](#safety-boundary)).
 
-**Status:** release `0.7.0` (Phases 0 to 22). What each phase
+**Status:** release `0.8.0` (Phases 0 to 23). What each phase
 delivered: [MVP_ROADMAP.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/MVP_ROADMAP.md) and
 [CHANGELOG.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/CHANGELOG.md).
 
@@ -494,7 +494,7 @@ pip install alpha-gpx           # the library
 pip install "alpha-gpx[app]"    # and the app
 ```
 
-Pin a release with `alpha-gpx==0.7.0`; the code between releases
+Pin a release with `alpha-gpx==0.8.0`; the code between releases
 installs from GitHub:
 `pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"`.
 

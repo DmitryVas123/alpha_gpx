@@ -24,7 +24,7 @@ which is all the library needs:
 pip install alpha-gpx
 ```
 
-Pin a release with `alpha-gpx==0.7.0` (https://pypi.org/project/alpha-gpx/).
+Pin a release with `alpha-gpx==0.8.0` (https://pypi.org/project/alpha-gpx/).
 The
 `[app]` extra adds the `alpha` command, the local page, storage, terrain
 models, the offline map, and OpenStreetMap paths (ADR-051); the library

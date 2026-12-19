@@ -4,13 +4,24 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
-## Unreleased
+## 0.8.0 --- 2026-12-18
+
+Phase 23: named stretches. A stretch of a plan or an activity saved under
+a name, and every walk over it compared by date, on the command line and
+on the page. Algorithm `0.3.0` (unchanged: the golden outputs differ only
+in `format_version`), report format `51` (from `50`: named stretches and
+every walk over one; see DATA_MODEL.md), database schema `10` (from `9`:
+two new tables; a 0.7.0 database is upgraded on first use, after a
+backup, and was rehearsed). `alpha.library` names and parameters
+unchanged.
+**Upgrading:** `pip install --upgrade "alpha-gpx[app]"`; the first command
+upgrades the database and keeps a copy in `backups/`.
 
 -   **Walks over a named stretch (Phase 23.1, ADR-053):** the domain finds
     every pass of a walk over a saved stretch's line: the start, then the
     end within 100 m, and the piece between following the line by 90 %
     both ways in the saved direction; a lap counts twice. "Beyond chance"
-    is a DIN factor outside 0.92-1.08 of the stretch's median. Measured on
+    is a speed factor outside 0.92-1.08 of the stretch's median. Measured on
     generated walks with `scripts/eval_named_stretch.py`: no false pass
     and no missed pass over five seeds. Nothing is stored or shown yet
     (23.2 to 23.4).

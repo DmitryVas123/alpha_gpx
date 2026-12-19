@@ -1236,3 +1236,62 @@ and `llms-full.txt` are on the built site.
 Not in this phase: the upload to PyPI (the owner's step); an MCP server
 (Phase 24); renaming the package or the `alpha` command; new library
 functions.
+
+### Phase 23 --- Named stretches (done, 2026-12-18)
+
+Goal: a stretch of a track, saved under a name ("the climb to the hut"),
+and every walk over it compared: time, speed, ascent per hour, and the
+pace against DIN 33466, by date, with the range that chance alone gives.
+The owner's choices (2026-12-18): saving and viewing on the page and in
+the CLI; a stretch cut from a plan or an activity; walks in the same
+direction only; a saved stretch keeps its own line, so it outlives the
+track it was cut from.
+
+What exists: a stretch of one track (20.2, ADR-048) measures any range;
+`first_passes` (15.10) finds where a walk passes given places in order;
+the same-line rule (ADR-032: 50 m reach, 80 % both ways) and its noise
+floors (ADR-034, ADR-040). What is new: finding the part of a walk that
+covers a saved line. ADR-040 matches whole climb sections only and names
+that as its limitation.
+
+-   **23.1 Finding a walk over a stretch: done** (ADR-053).
+    `alpha.domain.named_stretch` (`stretch_line`, `passes_over`,
+    `NAMED_STRETCH_CHANCE` = (0.92, 1.08)); ends within 100 m, 90 % both
+    ways: no false pass and no miss over five seeds of 20 places
+    (`scripts/eval_named_stretch.py`).
+-   **23.2 Storing named stretches: done** (schema 10). `named_stretches`
+    and `named_stretch_points`; use cases in
+    `alpha.application.named_stretches` (save from a plan or an activity,
+    list, get, rename, delete; names unique without regard to case);
+    deleting the source track keeps the stretch. Upgrade rehearsed on a
+    0.7.0 database.
+-   **23.3 Every walk over a stretch: done** (report format 51).
+    `walks_over` and `measure_pass` (a pass's ends snapped to bin edges);
+    `alpha stretch … --save NAME`, `alpha stretches list|show|rename|delete`
+    (DATA_MODEL §7.22).
+-   **23.4 On the page: done.** Routes under `/stretches` (list, create,
+    show, rename, delete; Strict schemas; in the privacy test); "Save as
+    named stretch" in a track's stretch panel; "Stretches" in the top bar
+    with the walks table and a chart of the speed factor by walk, the
+    chance range shaded (the speed factor rather than the moving time,
+    as parts differ a little in length); English and German texts.
+-   **23.5 Documentation and release 0.8.0: done (2026-12-18).** The
+    docs above; version 0.8.0 (CHANGELOG); the wheel and sdist pass
+    `twine check`, carry the new modules and no personal data; a clean
+    core install runs the library and a clean `[app]` install upgrades a
+    0.7.0 database (backup `before-schema-10`) and runs the new commands;
+    the tests from the sdist pass against the installed wheel. Tag after
+    the owner's merge; the upload is the owner's step.
+
+Exit criteria: the four checks, the docs build, and the explanation
+evaluation pass; goldens unchanged (the algorithm version stays
+`0.3.0`; met: only `format_version` changed, 50 to 51); ADR-053 shows no false pass on the synthetic cases at the
+chosen threshold; the upgrade to schema 10 is rehearsed on a 0.7.0
+database with its backup; no coordinates in the new reports, CLI
+output, or logs, and the privacy test covers the new routes.
+
+Not in this phase: drawing a named stretch on the map (a new route that
+returns coordinates would need its own decision, ADR-022, ADR-049);
+walks in the other direction (save a second stretch); parts of a stretch;
+suggesting stretches automatically; an estimated time for a stretch of a
+plan (the scenario timeline already gives times along the way).
