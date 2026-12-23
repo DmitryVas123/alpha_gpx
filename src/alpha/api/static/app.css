@@ -165,6 +165,7 @@ button.primary { background: var(--accent); color: var(--panel); border-color: v
 .metric .label { color: var(--muted); font-size: 12px; }
 .metric .value { font-size: 17px; font-variant-numeric: tabular-nums; }
 svg { width: 100%; height: auto; display: block; }
+figure { margin: 12px 0; } /* a chart uses the panel's width (the default 40 px sides shrink it on a phone) */
 svg text { fill: var(--muted); font-size: 11px; }
 .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }

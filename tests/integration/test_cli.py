@@ -167,6 +167,17 @@ def test_import_reports_unreadable_files(tmp_path: Path) -> None:
     assert "route_only.gpx: imported" in text
 
 
+def test_import_warns_about_a_track_without_points(tmp_path: Path) -> None:
+    empty = tmp_path / "empty.gpx"
+    empty.write_bytes(b"<gpx><trk><trkseg></trkseg></trk></gpx>")
+    code, text = run_in(tmp_path / "data", "import", str(empty))
+    assert code == EXIT_OK
+    assert "warning: #1 has fewer than 2 points" in text
+    # The list's DEM column keeps its header apart from NAME.
+    _, text = run_in(tmp_path / "data", "list")
+    assert "DEM  NAME" in text and "DEMNAME" not in text
+
+
 def test_edit_and_link(tmp_path: Path) -> None:
     run_in(
         tmp_path,
@@ -306,4 +317,4 @@ def test_help_of_every_command() -> None:
 def test_the_report_format_version_is_pinned() -> None:
     # The one place the value is written in the tests: change it on purpose,
     # with the format history in DATA_MODEL.md §6.1 and the goldens.
-    assert REPORT_FORMAT_VERSION == "50"
+    assert REPORT_FORMAT_VERSION == "51"

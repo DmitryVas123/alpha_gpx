@@ -8,7 +8,7 @@
 // sideways swipe) chooses a stretch (Phase 20.2); the returned function's
 // showStretch(from, to) shades one, showStretch(null) clears it.
 
-import { el, km, metres, svgEl, num } from "./dom.js";
+import { chartWidth, el, km, metres, svgEl, num } from "./dom.js";
 import { t } from "./i18n.js";
 
 export const BANDS = [
@@ -24,7 +24,7 @@ export function renderProfile(box, legend, analysis, onHover, { compact = false,
     legend?.replaceChildren();
     return () => {};
   }
-  const W = 1000, H = compact ? 120 : 260, L = 50, R = 10, T = compact ? 22 : 24;
+  const W = compact ? 1000 : chartWidth(), H = compact ? 120 : 260, L = 50, R = 10, T = compact ? 22 : 24;
   const strip = compact ? 6 : 14, B = (compact ? 22 : 34) + strip;
   const total = bins[bins.length - 1].end_distance_m;
   const eles = bins.flatMap((b) => [b.ele_start_m, b.ele_end_m]);
@@ -59,7 +59,9 @@ export function renderProfile(box, legend, analysis, onHover, { compact = false,
     const label = svgEl("text", { x: L - 6, y: y(e) + 4, "text-anchor": "end" });
     label.textContent = Math.round(e) + " m"; svg.append(label);
   }
-  const step = total > 20000 ? 5000 : total > 5000 ? 1000 : 500;
+  // km labels at least 60 units apart (about 60 px: W follows the screen).
+  const step = [500, 1000, 2000, 5000, 10000, 20000, 50000]
+    .find((s) => (s / total) * (W - L - R) >= 60) || 100000;
   for (let d = 0; d <= total; d += step * (compact ? 2 : 1)) {
     const label = svgEl("text", { x: x(d), y: H - 5, "text-anchor": "middle" });
     label.textContent = num(d / 1000, 1, 0) + " km"; svg.append(label);

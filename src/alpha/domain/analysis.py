@@ -31,7 +31,7 @@ from alpha.domain.track import ElevationSource, Track
 #        (ADR-007 rev. 2), both calibrated against Strava on two activities.
 # 0.3.0: elevation series is an explicit parameter (ADR-012); results with
 #        recorded elevation are numerically unchanged.
-ALGORITHM_VERSION = "0.3.0"
+ALGORITHM_VERSION = "0.3.1"
 
 ELEVATION_RECORDED = "recorded"
 DEM_PREFIX = "dem:"
@@ -168,21 +168,29 @@ def analyse(track: Track, params: AnalysisParams | None = None) -> Analysis:
     increments = filtered_step_distances_m(track, p.distance_min_step_m)
     distance = float(increments.sum())
 
+    # One point has no length, so no elevation change and no time either:
+    # unknown, never zero (the INSUFFICIENT_POINTS warning says why).
+    enough = len(track.lat_deg) >= 2
     distance_3d = None
-    if track.has_elevation:
+    if track.has_elevation and enough:
         src, dst = displacement_pairs(track, p.distance_min_step_m)
         rise = track.ele_raw_m[dst] - track.ele_raw_m[src]
         distance_3d = float(np.sqrt(increments[dst - 1] ** 2 + rise**2).sum())
 
     elevation = elevation_metrics(track, p.ascent_threshold_m)
-    timing = time_metrics(
-        track,
-        increments,
-        p.quality.gap_threshold_s,
-        p.moving_window_s,
-        p.moving_min_speed_m_s,
-        p.stop_min_duration_s,
+    timing = (
+        time_metrics(
+            track,
+            increments,
+            p.quality.gap_threshold_s,
+            p.moving_window_s,
+            p.moving_min_speed_m_s,
+            p.stop_min_duration_s,
+        )
+        if enough
+        else None
     )
+    changes = elevation if enough else None
 
     profile = build_profile(track, p.profile_bin_m, p.distance_min_step_m)
     climbs = find_climb_sections(
@@ -196,8 +204,8 @@ def analyse(track: Track, params: AnalysisParams | None = None) -> Analysis:
         distance_m=distance,
         distance_raw_m=raw_distance,
         distance_3d_m=distance_3d,
-        ascent_m=elevation.ascent_m if elevation else None,
-        descent_m=elevation.descent_m if elevation else None,
+        ascent_m=changes.ascent_m if changes else None,
+        descent_m=changes.descent_m if changes else None,
         min_elevation_m=elevation.min_elevation_m if elevation else None,
         max_elevation_m=elevation.max_elevation_m if elevation else None,
         elapsed_time_s=timing.elapsed_time_s if timing else None,

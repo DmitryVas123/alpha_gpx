@@ -32,6 +32,8 @@ def data_check_report(c: DataCheck) -> dict[str, Any]:
             for i in c.items
         ],
         "unnoted_activity_ids": list(c.unnoted_activity_ids),
+        "without_effort_ids": list(c.without_effort_ids),
+        "without_notes_ids": list(c.without_notes_ids),
     }
 
 

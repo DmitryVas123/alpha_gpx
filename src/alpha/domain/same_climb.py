@@ -20,11 +20,9 @@ only track IDs, climb indices and shares leave this module.
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-import numpy as np
-
 from alpha.domain.climbs import ClimbSection, Direction
 from alpha.domain.overlap import overlap, same_direction
-from alpha.domain.profile import cumulative_distance_m
+from alpha.domain.profile import points_between
 from alpha.domain.route_groups import RouteGroupParams, complete_linkage, pair_scores
 from alpha.domain.track import Track
 
@@ -46,24 +44,8 @@ def climb_line(track: Track, climb: ClimbSection, min_step_m: float) -> Track:
     or before its start to the first point at or after its end, along the
     jitter-filtered distance (``min_step_m``, as the profile). Source
     segments are kept, so nothing is joined across a gap."""
-    distance = cumulative_distance_m(track, min_step_m)
-    if distance.size == 0:
-        return track
-    first = int(np.searchsorted(distance, climb.start_distance_m, side="right")) - 1
-    last = int(np.searchsorted(distance, climb.end_distance_m, side="left"))
-    keep = slice(max(first, 0), min(last, distance.size - 1) + 1)
-    return Track(
-        track.name,
-        track.kind,
-        track.kind_inferred_by,
-        track.elevation_source,
-        track.elevation_source_inferred_by,
-        track.activity_type,
-        track.lat_deg[keep],
-        track.lon_deg[keep],
-        track.ele_raw_m[keep],
-        track.time_utc_s[keep],
-        track.source_segment[keep],
+    return points_between(
+        track, climb.start_distance_m, climb.end_distance_m, min_step_m
     )
 
 

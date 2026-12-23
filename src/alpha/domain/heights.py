@@ -18,6 +18,9 @@ from alpha.domain.profile import ProfileBin
 
 @dataclass(frozen=True)
 class HeightParams:
+    """Settings of the height bands and climbing stretches in an estimate
+    (``run_scenarios(..., height_params=...)``)."""
+
     band_m: float = 500.0  # band width; edges at whole multiples (500, 1000, ...)
     # A stretch climbs "without a real descent" until the elevation falls
     # more than this below its highest point so far.

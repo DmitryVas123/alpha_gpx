@@ -4,6 +4,7 @@ import argparse
 from typing import TextIO
 
 from alpha.application.climbs import climbs_of
+from alpha.application.named_stretches import save_named_stretch
 from alpha.application.pacing import pacing_of
 from alpha.application.plans import suggest_activities, suggest_plans
 from alpha.application.same_line import same_line_of
@@ -18,6 +19,7 @@ from alpha.domain.pacing import PacingParams
 from alpha.report import (
     activity_suggestions_report,
     climbs_report,
+    named_stretch_item,
     pacing_report,
     plan_suggestions_report,
     same_line_report,
@@ -60,10 +62,29 @@ def _stretch(args: argparse.Namespace, out: TextIO) -> int:
         except StretchError as exc:
             print(f"error: {exc}", file=out)
             return EXIT_BAD_PARAMS
+        saved = None
+        if args.save is not None:
+            try:
+                saved = save_named_stretch(
+                    ws,
+                    args.track_id,
+                    args.from_km * 1000,
+                    args.to_km * 1000,
+                    args.save,
+                    params,
+                )
+            except StretchError as exc:
+                print(f"error: {exc}", file=out)
+                return EXIT_BAD_PARAMS
         if args.json:
-            out.write(to_json(stretch_report(view)))
+            report = stretch_report(view)
+            if saved is not None:
+                report["saved_as"] = named_stretch_item(saved)
+            out.write(to_json(report))
         else:
             render.stretch(view, out)
+            if saved is not None:
+                print(f"Saved as {render.named_stretch_line(saved)}", file=out)
         return EXIT_OK
 
     return _with_workspace(args, out, action)

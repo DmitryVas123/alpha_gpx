@@ -51,21 +51,30 @@ export function helpPanel(report, check) {
     }
     if (parts.length) items.push(`${noteLabel(f.note)}: ${parts.join("; ")}.`);
   }
-  if (check?.unnoted_activity_ids.length) {
-    items.push(el("span", {}, t("{acts} without an effort or notes: mark them all at once in the list's Edit mode "
-      + "(filter “not noted yet”).", { acts: activities(check.unnoted_activity_ids.length) })));
+  // Say what is missing: an activity with an effort but no notes needs only notes.
+  const missing = [
+    check?.without_effort_ids.length
+      && t("{acts} without an effort", { acts: activities(check.without_effort_ids.length) }),
+    check?.without_notes_ids.length
+      && t("{acts} without a condition or equipment", { acts: activities(check.without_notes_ids.length) }),
+  ].filter(Boolean);
+  if (missing.length) {
+    items.push(el("span", {}, t("Not noted yet: {what}. Mark them all at once in the list's Edit mode "
+      + "(filter “not noted yet”).", { what: missing.join("; ") })));
   }
-  // A likely duplicate is fitted like any activity until one copy is deleted.
+  // A likely duplicate counts like any activity until one copy is deleted
+  // (here only if both pass the selection: not, e.g., one marked hard).
   for (const item of check?.items || []) {
     for (const x of item.issues.filter((i) => i.code === "LIKELY_DUPLICATE")) {
-      items.push(el("span", {}, t("#{id} looks like a duplicate of #{of} and is counted twice here and in Progress; "
-        + "if it is the same hike, delete one: ", { id: item.track_id, of: x.related_track_id }),
+      items.push(el("span", {}, t("#{id} looks like a duplicate of #{of}: where both are used (here, in Progress) "
+        + "the hike counts twice. If it is the same hike, delete one: ", { id: item.track_id, of: x.related_track_id }),
       el("a", { href: `#/track/${item.track_id}/overview` }, t("open #{id}", { id: item.track_id }))));
     }
   }
   const toFix = (check?.items || []).filter((i) => i.issues.some((x) => x.to_fix));
   if (toFix.length) {
-    items.push(el("span", {}, t("{n} tracks have something to check: ", { n: toFix.length }),
+    items.push(el("span", {}, toFix.length === 1 ? t("1 track has something to check: ")
+      : t("{n} tracks have something to check: ", { n: toFix.length }),
       el("a", { href: "#/check" }, t("Check data"))));
   }
   if (!items.length) return [];
@@ -94,11 +103,18 @@ export async function renderCheck(view) {
   ];
   if (c.unnoted_activity_ids.length) {
     const byId = new Map(state.tracks.map((i) => [i.record.id, i.record]));
+    const links = (ids) => ids.flatMap((id, n) => [n ? ", " : "",
+      el("a", { href: `#/track/${id}/overview` }, `#${id} ${byId.get(id)?.name || ""}`.trim())]);
     parts.push(el("h3", {}, t("Not noted yet")),
-      el("p", { class: "muted" }, t("Activities without an effort, or without any condition or equipment. In the "
-        + "track list, choose “not noted yet” and Edit to mark several at once.")),
-      el("p", {}, ...c.unnoted_activity_ids.flatMap((id, n) => [n ? ", " : "",
-        el("a", { href: `#/track/${id}/overview` }, `#${id} ${byId.get(id)?.name || ""}`.trim())])));
+      el("p", { class: "muted" }, t("In the track list, choose “not noted yet” and Edit to mark several at once; "
+        + "only what you set changes.")));
+    if (c.without_effort_ids.length) {
+      parts.push(el("p", {}, el("strong", {}, t("Without an effort:")), " ", ...links(c.without_effort_ids)));
+    }
+    if (c.without_notes_ids.length) {
+      parts.push(el("p", {}, el("strong", {}, t("Without a condition or equipment:")), " ",
+        ...links(c.without_notes_ids)));
+    }
   }
   if (notes.length) {
     parts.push(el("details", {}, el("summary", {}, t("Recording notes ({n} tracks): usual for GPS, the analysis "

@@ -104,6 +104,7 @@ alpha_gpx/
 │   │   │                          #   plan points on an activity (15.10)
 │   │   ├── route_groups.py        # activities on the same line (ADR-032)
 │   │   ├── same_climb.py          # the same climb on any activity (ADR-040)
+│   │   ├── named_stretch.py       # walks over a named stretch (ADR-053)
 │   │   ├── climb_performance.py   # times and rate of one walk up a climb (16.3)
 │   │   ├── pacing.py              # pace by gradient band and part (ADR-033)
 │   │   ├── line_comparison.py     # walks of one line, aligned bin by bin (ADR-034)
@@ -158,6 +159,7 @@ alpha_gpx/
 │   │   ├── export.py              # export_plan: a plan as GPX with times (ADR-031)
 │   │   ├── data_export.py         # export_data: every track's values, no coordinates
 │   │   ├── trips.py               # trips of several days: days, estimates, totals (ADR-042)
+│   │   ├── named_stretches.py     # named stretches; walks_over: every walk over one (ADR-053)
 │   │   ├── daylight.py            # daylight_at_start: local times, no coordinates out
 │   │   └── backup.py              # create_backup, list_backups, restore_backup
 │   ├── report/                    # every JSON report (shared by CLI and API), one
@@ -199,7 +201,8 @@ alpha_gpx/
 │           │                      #   German), plans (side by side), sheet
 │           │                      #   (printable plan sheet), climbs (every walk
 │           │                      #   up a climb), allmap (all hikes on one map),
-│           │                      #   lines (what of them to draw), icons
+│           │                      #   lines (what of them to draw), stretches
+│           │                      #   (named stretches, every walk over one), icons
 │           └── vendor/            # pinned MapLibre, PMTiles, basemap style, fonts
 ├── tests/
 │   ├── fixtures/                  # small synthetic GPX
@@ -216,6 +219,7 @@ alpha_gpx/
 │   ├── simulate_context.py        # simulation study of context factors (ADR-030)
 │   ├── eval_route_groups.py       # same-line groups on invented loops (ADR-032)
 │   ├── eval_same_climb.py         # the same climb on invented hills (ADR-040)
+│   ├── eval_named_stretch.py      # walks over a named stretch, invented places (ADR-053)
 │   ├── eval_pacing.py             # pacing ratio against a known slowdown (ADR-033)
 │   ├── eval_line_comparison.py    # same-line alignment and noise floor (ADR-034)
 │   ├── vendor_map_assets.py       # recreates api/static/vendor from pinned sources (ADR-022)

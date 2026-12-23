@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `47`, schema `9`.
+Current versions: algorithm `0.3.1`, report format `51`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -317,6 +317,24 @@ direction.
         twice;
     -   nothing is stored. A climb is identified by track ID and its index
         in the analysis' `climbs`.
+-   **A walk over a named stretch** (calculated, Phase 23.1, ADR-053):
+    -   the stretch's line is cut as the same climb's: the points of the
+        stretch widened to whole profile bins (§7.21), source segments
+        kept; at least 200 m long;
+    -   a walk passes it when it passes the line's start within 100 m, then
+        the line's end within 100 m after covering half the line's length,
+        and the piece between follows the line, and the line the piece, by
+        at least 90 % both ways (the overlap of §7.9) and
+        `same_direction` is not `False`;
+    -   the search goes on after each pass, so a lap counts twice; a walk
+        the other way is not a pass;
+    -   each pass is a range of the walk's profile (`from_m`, `to_m`),
+        measured as a stretch of the walk (§7.21) with its ends snapped to
+        the nearest bin edges (`measure_pass`), not widened;
+    -   "beyond chance": the pass's speed factor (DIN 33466 time / moving
+        time) divided by the median over the stretch's passes, outside
+        `NAMED_STRETCH_CHANCE` = (0.92, 1.08), with at least three passes
+        (`MIN_PASSES_FOR_CHANCE`).
 
 ### 5.6 Gradient distribution
 
@@ -450,7 +468,7 @@ Implemented in `alpha.domain.analysis`; `analyse(track, params) ->
 Analysis` is a pure function.
 
 ``` python
-ALGORITHM_VERSION = "0.3.0"   # 0.3.0 added `elevation`
+ALGORITHM_VERSION = "0.3.1"   # 0.3.1: one point gives unknown, not 0
 
 @dataclass(frozen=True)
 class AnalysisParams:                 # validated in __post_init__
@@ -530,7 +548,7 @@ not.
 
 Every JSON output is built in `alpha.report` and is identical from the
 CLI (`--json`) and the API. Each report carries `format_version`
-(currently `"50"`).
+(currently `"51"`).
 
 | Report | CLI | API | Contents |
 |---|---|---|---|
@@ -666,6 +684,9 @@ Format history:
 -   49 (Phase 21.1): the lines of all tracks (§6.2, ADR-049).
 -   50 (Phase 21.5): the offline basemap's plan and download (§6.2,
     ADR-050).
+-   51 (Phase 23.3): named stretches and every walk over one (§7.22,
+    ADR-053); the stretch report gains `saved_as` with `--save`; the data
+    check gains `without_effort_ids` and `without_notes_ids` (§7.13).
 
 The report itself contains:
 
@@ -1497,9 +1518,12 @@ def overlap(a: Track, b: Track, params) -> Overlap  # a_on_b, b_on_a, score = mi
     recording notes (`to_fix` false): usual for GPS and handled by the
     analysis.
 -   `unnoted_activity_ids`: activities without an effort, or without any
-    condition or equipment.
+    condition or equipment; `without_effort_ids` and `without_notes_ids`
+    say which is missing, so a hint adds only that (the CLI's example sets
+    an effort only where there is none).
 -   JSON: `format_version`, `tracks_checked`, `items[]` (`track_id`,
-    `name`, `kind`, `issues[]`), `unnoted_activity_ids`. Nothing is changed.
+    `name`, `kind`, `issues[]`), `unnoted_activity_ids`,
+    `without_effort_ids`, `without_notes_ids`. Nothing is changed.
 
 ### 7.14 Plan export with estimated times (Phase 14.5, ADR-031)
 
@@ -1798,6 +1822,61 @@ def stretch(track, analysis, from_m, to_m) -> Stretch   # alpha.domain.stretch
 -   Page: dragging across the profile on the Map & profile tab (mouse,
     pen, or a sideways swipe), or typing from and to in km; the stretch is
     shaded on the profile and drawn on the map.
+-   `alpha stretch … --save NAME` stores the stretch as a named stretch
+    (§7.22); the JSON report then has `saved_as` (as a list item there).
+
+### 7.22 Named stretches and every walk over one (Phase 23.3, ADR-053)
+
+``` python
+def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application.named_stretches
+```
+
+-   The stored activities are searched for passes over the stretch's line
+    (§5.5, "A walk over a named stretch"). Plans are not walks. An activity
+    that passes but has no timestamps, or lacks the chosen DEM series, is
+    listed in `left_out` with the reason.
+-   Each pass is measured as a stretch of that walk (§7.21), its ends
+    snapped to the nearest bin edges, on the chosen elevation series.
+-   Per walk: `moving_s`, `elapsed_s`, `speed_m_s`, `ascent_m_h`,
+    `din_moving_s` (DIN 33466 standard for the part as walked),
+    `speed_factor` = `din_moving_s / moving_s` (above 1: faster than the
+    standard), `ratio_to_median` = the speed factor divided by the median
+    of the known ones (null with fewer than three), `beyond_chance`
+    (outside `NAMED_STRETCH_CHANCE`), the annotated effort and conditions,
+    and the analysis warnings inside the part.
+-   Walks by date (undated last), then along the walk; a lap gives two rows.
+-   JSON:
+    -   list (`alpha stretches list --json`): `format_version`,
+        `stretches[]` with `id`, `name`, `source_track_id` (null when the
+        track was deleted), `source_kind`, `start_distance_m`,
+        `end_distance_m`, `distance_m`, `ascent_m`, `descent_m`,
+        `elevation_series` (as saved), `point_count`, `created_at_utc`;
+    -   walks (`alpha stretches show N --json`): `format_version`,
+        `stretch` (a list item), `provenance` (`calculated`),
+        `elevation_series` (of the walks), `params` (`min_share`,
+        `max_distance_m`, `end_distance_m`), `chance_range`,
+        `min_walks_for_chance`, `activities_compared`, `walks[]`
+        (`track_id`, `name`, `started_at_utc`, `effort`, `conditions`,
+        `from_m`, `to_m`, `distance_m`, `ascent_m`, `descent_m`,
+        `share_walk_on_stretch`, `share_stretch_on_walk`, and the values
+        above), `left_out[]`, `notes`.
+-   No coordinates. Exit codes: unknown stretch 4, a name taken or empty 5,
+    a range refused or a stretch under 200 m 3.
+-   API (Phase 23.4): `GET /stretches` (the list), `POST /stretches`
+    (`track_id`, `from_m`, `to_m`, `name`; 201 with a list item; 409
+    `INVALID_EDIT` for a name in use, 422 `INVALID_PARAMS` for a range
+    refused or a stretch under 200 m), `GET /stretches/{id}` (the walks
+    report, `?elevation=`), `PATCH /stretches/{id}` (`name`), `DELETE
+    /stretches/{id}` (`{stretch_id, deleted}`); 404 `STRETCH_NOT_FOUND`.
+    The line's coordinates are never sent (the privacy test of ADR-049
+    requests every route).
+-   Page: "Save as named stretch" under a stretch shown on a track's
+    profile; "Stretches" in the top bar (`#/stretches`, `#/stretches/ID`):
+    the list, and per stretch the walks table and a chart of each walk's
+    speed factor in walking order, the chance range around the median
+    shaded. The chart shows the speed factor rather than the moving time,
+    as the walks' parts differ a little in length and climb.
+-   It shows where time differed, never why.
 
 ## 8. Data quality
 
@@ -1877,7 +1956,7 @@ Used consistently in code, API, and UI (matching PROJECT_VISION.md):
 
 ## 10. Persistence (SQLite, MVP; ADR-002)
 
-Implemented in `alpha.persistence.schema` (schema version 7; additive
+Implemented in `alpha.persistence.schema` (schema version 10; additive
 upgrades from older versions run automatically). The data
 directory of a profile (default `data/local/`, git-ignored; §7.8) holds
 `alpha.db` and `files/<sha256>.gpx`, an unmodified copy of every imported
@@ -1898,12 +1977,15 @@ source_files 1 ── * tracks 1 ── * track_points
                     tracks (planned) 1 ── 0..1 plan_returns ── 0..1 tracks (planned)
                     tracks (activity) * ── 0..1 tracks (planned)   via planned_track_id
                     trips 1 ── * trip_days ── 0..1 tracks (planned), 0..1 tracks (activity)
+named_stretches 1 ── * named_stretch_points   (its own line)
+named_stretches * ── 0..1 tracks              via source_track_id
 ```
 
 Schema history: 1 (Phase 3); 2 added `dem_profiles`; 3 added
 `terrain_slopes`; 4 added `track_annotations`; 5 added `track_tags`; 6
 added `track_weather`; 7 added `plan_returns`; 8 added `trips` and
-`trip_days`; 9 added `track_loads`. Each upgrade only adds
+`trip_days`; 9 added `track_loads`; 10 added `named_stretches` and
+`named_stretch_points`. Each upgrade only adds
 tables and runs automatically on first use (ADR-002), after a copy of the
 database in `backups/alpha-<UTC time>-before-schema-<n>.db` beside it.
 
@@ -2029,6 +2111,24 @@ user edits the track's kind or elevation source.
     NULL` when the track is deleted: the day stays), `start_s` (seconds
     after local midnight, nullable).
 -   Written only by `alpha trip …` and the `/trips` endpoints.
+
+### `named_stretches`, `named_stretch_points` (schema 10; ADR-053)
+
+-   `named_stretches`: `id`, `name` (unique; the use cases also refuse a
+    name that differs only in case), `source_track_id` (nullable, `SET
+    NULL` when the track is deleted: the stretch stays), `source_kind`
+    (`planned` | `activity`), `start_distance_m` and `end_distance_m` (on
+    the source track's profile, widened to whole bins), `ascent_m` and
+    `descent_m` (nullable), `elevation_series` (as
+    `AnalysisParams.elevation`), `created_at_utc`.
+-   `named_stretch_points`: primary key (`stretch_id` (cascade), `idx`);
+    `source_segment`, `lat_deg`, `lon_deg`, `ele_raw_m` (nullable): the
+    source track's points in the stretch, from the last point at or before
+    its start to the first at or after its end. No timestamps.
+-   At least 200 m long. Written only by the named-stretch use cases
+    (`alpha.application.named_stretches`). The coordinates never leave the
+    backend (ADR-022); `export-data` does not list stretches. Backups hold
+    them, as they hold the whole database.
 
 DEM tiles themselves are cached as files in `<data dir>/dem/<dataset>/`
 with a JSON sidecar (bounds, retrieval time). Local tiles (`BY_DGM1`) are

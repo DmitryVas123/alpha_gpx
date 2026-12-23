@@ -12,6 +12,9 @@ IntArray = npt.NDArray[np.int32]
 
 
 class TrackKind(StrEnum):
+    """A recorded activity, a planned route, or not known; a plain string
+    compares equal (``track.kind == "planned"``)."""
+
     PLANNED = "planned"
     ACTIVITY = "activity"
     UNKNOWN = "unknown"
@@ -113,6 +116,25 @@ class Track:
     @property
     def has_timestamps(self) -> bool:
         return self.point_count > 0 and self.time_coverage == 1.0
+
+
+def take_points(track: Track, first: int, last: int) -> Track:
+    """The points ``first`` to ``last`` (both included) as a track of their
+    own, with the same name, kind, and source segments."""
+    keep = slice(max(first, 0), min(last, track.point_count - 1) + 1)
+    return Track(
+        track.name,
+        track.kind,
+        track.kind_inferred_by,
+        track.elevation_source,
+        track.elevation_source_inferred_by,
+        track.activity_type,
+        track.lat_deg[keep],
+        track.lon_deg[keep],
+        track.ele_raw_m[keep],
+        track.time_utc_s[keep],
+        track.source_segment[keep],
+    )
 
 
 class ReturnWay(StrEnum):

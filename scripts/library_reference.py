@@ -99,6 +99,11 @@ def _function(name: str, obj: Any) -> list[str]:
     return [f"### `{name}`", "", "``` python", _signature(name, obj), "```", ""]
 
 
+def _paragraph(doc: str) -> str:
+    """The first paragraph of a docstring on one line."""
+    return " ".join(doc.split("\n\n")[0].split())
+
+
 def _members(cls: type) -> list[str]:
     lines = []
     for attr, value in vars(cls).items():
@@ -106,11 +111,11 @@ def _members(cls: type) -> list[str]:
             continue
         if isinstance(value, property):
             doc = inspect.getdoc(value)
-            first = f": {doc.splitlines()[0]}" if doc else ""
+            first = f": {_paragraph(doc)}" if doc else ""
             lines.append(f"-   `{attr}` (property){first}")
         elif inspect.isfunction(value):
             doc = inspect.getdoc(value)
-            first = f": {doc.splitlines()[0]}" if doc else ""
+            first = f": {_paragraph(doc)}" if doc else ""
             lines.append(f"-   `{_short(attr + str(inspect.signature(value)))}`{first}")
     return lines
 
@@ -122,8 +127,12 @@ def _class(name: str, cls: type) -> list[str]:
         lines += [f"-   `{m.name}` = `{m.value!r}`" for m in cls]
         return [*lines, ""]
     if issubclass(cls, BaseException):
-        signature = _signature(name, cls).removesuffix(" -> None")
-        lines += ["``` python", signature, "```", ""]
+        if "__init__" in vars(cls):  # its own parameters
+            signature = _signature(name, cls).removesuffix(" -> None")
+            lines += ["``` python", signature, "```", ""]
+        else:
+            base = cls.__mro__[1].__name__
+            lines += [f"A subclass of `{base}`.", ""]
         lines += _doc_block(cls)
         return lines
     lines += _doc_block(cls)

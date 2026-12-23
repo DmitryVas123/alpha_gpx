@@ -18,7 +18,7 @@ has one place: the detailed record of finished phases is in
 -   A phase is planned here in full while it is open. When it is done, its
     record moves to PHASE_HISTORY.md and its row below stays.
 
-## Current state (2026-12-17)
+## Current state (2026-12-18)
 
 | Phase | Status | Delivered | ADRs |
 | 0 Foundation | ✅ | Package, tooling, `.gitignore`, architecture tests | 001, 008 |
@@ -44,11 +44,12 @@ has one place: the detailed record of finished phases is in
 | 20 Dataset findings, profile stretch, release 0.6.0 | ✅ | Activities with elevation spikes left out of the fits; Tobler refuses bins steeper than 100 %; a stretch of the profile (drag or type, `alpha stretch`); faster line comparison; one module per topic in `report` and the CLI; release 0.6.0 | 047, 048 |
 | 21 All hikes on one map | ✅ | The Map view: every hike as lines or a heat map, filtered by kind, year, season, and effort, with "Hide start and end"; a UX session with three reviewers; the offline basemap downloaded from the page | 049, 050 |
 | 22 ALPHA for other developers and language models, release 0.7.0 | ✅ | MIT licence; a core install for the library and an `[app]` extra; a library guide whose code runs in the tests and a generated reference; `llms.txt`, `llms-full.txt`, and Markdown pages on the site; release 0.7.0, published on PyPI | 051, 052 |
+| 23 Named stretches, release 0.8.0 | ✅ | A stretch of a plan or an activity saved under a name with its own line (schema 10); every walk over it by date with the speed factor against the median and the chance range (`alpha stretch --save`, `alpha stretches`, the Stretches view); release 0.8.0 | 053 |
 
-Release `0.7.0` (CHANGELOG.md) has Phases 0 to 22; it is on PyPI as
-`alpha-gpx`.
-Versions: algorithm `0.3.0`, report format `50`, database schema `9`.
-The test suite has about 2,370 tests, including architecture rules,
+Release `0.8.0` (CHANGELOG.md) has Phases 0 to 23; `0.7.0` is on PyPI
+as `alpha-gpx`, and 0.8.0 is ready for the owner's upload.
+Versions: algorithm `0.3.1`, report format `51`, database schema `10`.
+The test suite has about 2,450 tests, including architecture rules,
 golden outputs, the adversarial explanation set, and the library guide's
 examples.
 
@@ -57,88 +58,12 @@ Reference data: two planned routes and seven recorded activities, all in
 hard; COP30 for all of them and DGM1 for the Bavarian ones
 (DATA_MODEL.md §3).
 
-## Next phase: Phase 23 --- Named stretches
+## Next phase
 
-Goal: a stretch of a track, saved under a name ("the climb to the hut"),
-and every walk over it compared: time, speed, ascent per hour, and the
-pace against DIN 33466, by date, with the range that chance alone gives.
-The owner's choices (2026-12-18): saving and viewing on the page and in
-the CLI; a stretch cut from a plan or an activity; walks in the same
-direction only; a saved stretch keeps its own line, so it outlives the
-track it was cut from.
+Not chosen yet. Phase 24 below waits for the owner's decision; the
+unscheduled ideas are in [Project_Backlog.md](Project_Backlog.md).
 
-What exists: a stretch of one track (20.2, ADR-048) measures any range;
-`first_passes` (15.10) finds where a walk passes given places in order;
-the same-line rule (ADR-032: 50 m reach, 80 % both ways) and its noise
-floors (ADR-034, ADR-040). What is new: finding the part of a walk that
-covers a saved line. ADR-040 matches whole climb sections only and names
-that as its limitation.
-
--   **23.1 Finding a walk over a stretch (ADR-053).** In the domain,
-    `alpha.domain.named_stretch`:
-    -   `stretch_line(track, analysis, from_m, to_m)`: the points of the
-        range widened to whole profile bins (as ADR-048), source segments
-        kept (as `climb_line`, ADR-040);
-    -   `passes_over(line, activity, params)`: the walk passes the line's
-        start and then its end within 50 m (`first_passes`); the piece
-        between follows the line and the line the piece by at least 80 %
-        both ways (`OverlapParams` of ADR-032); a piece walked the other
-        way is refused. The search goes on after each pass, so a lap
-        counts twice. Only point indices and distances along the walk
-        leave the module.
-    -   `scripts/eval_named_stretch.py` on synthetic hikes only (ADR-021):
-        the stretch walked as saved, reversed, half of it, a parallel path
-        120 m away, a shortcut, a detour inside it, twice on one walk, a
-        recording gap inside it. Recall and precision for the share
-        threshold; the noise floor of the moving time over a stretch,
-        which becomes its "beyond chance" range (compare `CLIMB_CHANCE`);
-        the time for 20 stretches over 150 walks.
--   **23.2 Storing named stretches (schema 10).** Two tables: the stretch
-    (name, unique in the profile; the source track, emptied when that
-    track is deleted; the range on it; distance, ascent, descent, and the
-    elevation series it was measured with) and its own line (the points
-    of `stretch_line`). The upgrade from 9 runs after a backup, as before,
-    and is rehearsed on a 0.7.0 database. Use cases: save (a track and a
-    range in km; plans and activities), list, show, rename, delete.
-    Deleting the source track keeps the stretch. Backups include it (the
-    whole database); `export-data` stays without coordinates and does not
-    list stretches in this phase.
--   **23.3 Every walk over a stretch: report and CLI.** A report (format
-    51): the stretch, then one row per pass, by date: the activity, moving
-    and elapsed time, speed, ascent per hour, the speed factor against
-    DIN 33466 for the stretch as walked (as ADR-034), the ratio to the
-    median, "beyond chance" from 23.1, the annotated effort, and the
-    analysis warnings inside the pass. Each pass is measured like a 20.2
-    stretch of that walk, on the chosen elevation series. Notes: it shows
-    where time differed, never why; same direction only. CLI: `alpha
-    stretch ID --from-km A --to-km B --save NAME`, and `alpha stretches`
-    (`list`, `show N`, `rename N NAME`, `delete N`).
--   **23.4 On the page.** "Save as named stretch…" in the stretch panel of
-    a track (drag on the profile or type the km, then a name); a list of
-    the named stretches; for each, the table of walks and a chart of
-    moving time by date with the chance range shaded. Routes under
-    `/stretches` (list, create, show, rename, delete) with Strict schemas;
-    the privacy test of ADR-049 requests them; texts in English and
-    German.
--   **23.5 Documentation and release 0.8.0.** DATA_MODEL.md (tables,
-    report format 51, the matching), ADR-053 with the measurements,
-    README, CHANGELOG; release 0.8.0 to PyPI if the owner wants it at the
-    end of the phase.
-
-Exit criteria: the four checks, the docs build, and the explanation
-evaluation pass; goldens unchanged (the algorithm version stays
-`0.3.0`); ADR-053 shows no false pass on the synthetic cases at the
-chosen threshold; the upgrade to schema 10 is rehearsed on a 0.7.0
-database with its backup; no coordinates in the new reports, CLI
-output, or logs, and the privacy test covers the new routes.
-
-Not in this phase: drawing a named stretch on the map (a new route that
-returns coordinates would need its own decision, ADR-022, ADR-049);
-walks in the other direction (save a second stretch); parts of a stretch;
-suggesting stretches automatically; an estimated time for a stretch of a
-plan (the scenario timeline already gives times along the way).
-
-## Planned after Phase 23
+## Planned later
 
 Each is planned here in full when it becomes the next phase.
 
@@ -158,6 +83,13 @@ Each is planned here in full when it becomes the next phase.
 
 ### Needs data or the owner's input
 
+-   **Upload 0.8.0 to PyPI (the owner's step).** After the merge and the
+    `v0.8.0` tag: build, `twine check`, upload as in README "Releasing".
+    The 0.7.0 tokens are best replaced by one scoped to `alpha-gpx`.
+-   **Named stretches on real walks.** The 90 % share and the 0.92–1.08
+    range (ADR-053) come from generated walks; a stretch saved on a route
+    walked several times will show whether junctions and GPS noise behave
+    the same.
 -   **Pushing from an SSH session (from 20.3):** works from a desktop
     session (2026-12-16). Over SSH, Git Credential Manager cannot store a
     login ("Unable to persist credentials with the

@@ -27,18 +27,22 @@ from alpha.domain.analysis import (
     TrackSummary,
     analyse,
 )
+from alpha.domain.heights import HeightParams
+from alpha.domain.quality import QualityParams, WarningCode
 from alpha.domain.route_groups import RouteGroup, RouteGroupParams, route_groups
 from alpha.domain.scenarios import (
     SCENARIO_METHODS,
     DinAssumptions,
+    ScenarioInputError,
     ScenarioInputs,
+    ScenarioMethod,
     ScenarioResult,
     din_assumptions,
     method_inputs,
     run_scenarios,
 )
 from alpha.domain.text import msg
-from alpha.domain.track import Effort, Track
+from alpha.domain.track import Effort, Track, TrackKind
 from alpha.fit import reader as fit_reader
 from alpha.gpx.reader import (
     GpxDocument,
@@ -50,6 +54,7 @@ from alpha.gpx.reader import (
 from alpha.modelling import (
     ActivitySample,
     BaselineParams,
+    FitStatus,
     MethodComparison,
     MethodSample,
     MultiplierFit,
@@ -70,19 +75,27 @@ __all__ = [
     "BaselineParams",
     "DinAssumptions",
     "Effort",
+    "FitStatus",
     "GpxDocument",
     "GpxReadError",
+    "HeightParams",
     "MethodComparison",
     "MethodSample",
     "MultiplierFit",
+    "QualityParams",
+    "ReadErrorCode",
     "RouteGroup",
     "RouteGroupParams",
+    "ScenarioInputError",
     "ScenarioInputs",
+    "ScenarioMethod",
     "ScenarioResult",
     "SourceTrack",
     "SplitFit",
     "Track",
+    "TrackKind",
     "TrackSummary",
+    "WarningCode",
     "__version__",
     "analyse",
     "compare_methods",

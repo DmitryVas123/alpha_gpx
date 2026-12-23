@@ -233,6 +233,8 @@ def route_groups(
 
     ``tracks`` are (track ID, track) pairs; within a group the members keep
     this order (e.g. by date) and the first is the reference for direction.
+    An activity with no other activity on its line is in no group: give it a
+    route of its own.
     """
     p = params or RouteGroupParams()
     if len({i for i, _ in tracks}) != len(tracks):

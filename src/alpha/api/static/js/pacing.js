@@ -31,7 +31,8 @@ const rate = (v) => (v == null ? "–" : num(Math.round(v), 0) + " m/h");
 const factor = (v) => (v == null ? "–" : "×" + num(v, 2));
 
 function bands(r) {
-  const rows = r.bands.filter((b) => b.distance_m > 0).map((b) => el("tr", {},
+  // A band shown as 0.00 km is left out: its speed would be noise.
+  const rows = r.bands.filter((b) => b.distance_m >= 5).map((b) => el("tr", {},
     el("td", {}, b.band === "unknown" ? t("unknown") : BAND_LABEL[b.band] || b.band),
     el("td", { class: "num" }, km(b.distance_m)),
     el("td", { class: "num" }, hm(b.moving_s)),

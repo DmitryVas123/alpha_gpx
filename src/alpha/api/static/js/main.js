@@ -8,6 +8,7 @@
 //   #/sheet/ID                printable sheet: a plan (Phase 14.4) or an activity (17.5)
 //   #/trips[/ID]              trips of several days (Phase 17.4)
 //   #/trip-sheet/ID           printable trip sheet
+//   #/stretches[/ID]          named stretches and every walk over one (Phase 23.4)
 
 import { api, loadDemInfo, loadPreviews, loadTracks, state } from "./api.js";
 import { $, el } from "./dom.js";
@@ -22,9 +23,10 @@ import { renderCheck } from "./check.js";
 import { renderPlans } from "./plans.js";
 import { renderSheet } from "./sheet.js";
 import { renderTripSheet, renderTrips } from "./trips.js";
+import { renderStretches } from "./stretches.js";
 import { forgetMapLines, renderAllMap } from "./allmap.js";
 
-const VIEWS = ["tracks", "map", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet"];
+const VIEWS = ["tracks", "map", "compare", "progress", "speeds", "check", "plans", "sheet", "trips", "tripsheet", "stretches"];
 
 function parse() {
   const [head, ...rest] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -34,6 +36,7 @@ function parse() {
   if (head === "sheet") return { view: "sheet", id: num(rest[0]) };
   if (head === "trips") return { view: "trips", id: num(rest[0]) };
   if (head === "trip-sheet") return { view: "tripsheet", id: num(rest[0]) };
+  if (head === "stretches") return { view: "stretches", id: num(rest[0]) };
   if (head === "plans") return { view: "plans", ids: (rest[0] || "").split(",").map(num).filter((x) => x != null) };
   return { view: VIEWS.includes(head) ? head : "tracks", id: null, tab: "overview" };
 }
@@ -84,6 +87,8 @@ async function render() {
     renderTrips($("view-trips"), route.id);
   } else if (route.view === "tripsheet") {
     renderTripSheet($("view-tripsheet"), route.id);
+  } else if (route.view === "stretches") {
+    renderStretches($("view-stretches"), route.id);
   } else if (route.view === "plans") {
     renderPlans($("view-plans"), route.ids);
   } else {
@@ -176,7 +181,7 @@ async function importFiles(files) {
     return;
   }
   let imported = 0, known = 0, firstNew = null;
-  const failed = [], added = [], duplicates = [];
+  const failed = [], added = [], duplicates = [], fewPoints = [];
   for (const [n, file] of gpx.entries()) {
     status(t("Importing {n} of {all}: {name}", { n: n + 1, all: gpx.length, name: file.name }));
     try {
@@ -187,6 +192,7 @@ async function importFiles(files) {
       if (r.created) imported += 1; else known += 1;
       if (r.created) added.push(...r.tracks);
       duplicates.push(...(r.likely_duplicates || []));
+      fewPoints.push(...(r.too_few_points || []));
       if (r.created && firstNew == null && r.tracks.length) firstNew = r.tracks[0].id;
     } catch (e) { failed.push(`${file.name} (${e.message})`); }
   }
@@ -203,10 +209,13 @@ async function importFiles(files) {
     parts.push(" ", link(d.track_id, `#${d.track_id}`), " " + t("looks like a duplicate of #{of} (same start and length): "
       + "keep both, or delete one (Delete… in its header).", { of: d.of_track_id }));
   }
+  for (const id of fewPoints) {
+    parts.push(" ", link(id, `#${id}`), " " + t("has fewer than 2 points: distance, ascent, and times cannot be measured."));
+  }
   if (skipped) parts.push(" " + t("{n} files were not GPX or FIT.", { n: skipped }));
   if (archiveNote) parts.push(archiveNote);
   if (failed.length) parts.push(" " + failed.join(" · "));
-  status(parts, failed.length > 0 || openDuplicates.length > 0, true);
+  status(parts, failed.length > 0 || openDuplicates.length > 0 || fewPoints.length > 0, true);
   await loadTracks();
   if (firstNew != null) location.hash = `#/track/${firstNew}/overview`; else render();
   refreshPreviews();

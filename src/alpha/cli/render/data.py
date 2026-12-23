@@ -159,18 +159,17 @@ def data_check(c: DataCheck, out: TextIO) -> None:
             ),
             file=out,
         )
-    if c.unnoted_activity_ids:
-        ids = " ".join(str(i) for i in c.unnoted_activity_ids)
-        print(
-            f"Not noted yet (no effort, or no condition or equipment): "
-            f"{_plural(len(c.unnoted_activity_ids), 'activity', 'activities')}: "
-            f"{ids}",
-            file=out,
-        )
-        print(
-            f"  e.g. alpha edit {ids} --effort normal --add-conditions dry",
-            file=out,
-        )
+    # Each example adds only what is missing: a stated effort is never reset.
+    if c.without_effort_ids:
+        ids = " ".join(str(i) for i in c.without_effort_ids)
+        n = _plural(len(c.without_effort_ids), "activity", "activities")
+        print(f"No effort noted yet: {n}: {ids}", file=out)
+        print(f"  e.g. alpha edit {ids} --effort normal", file=out)
+    if c.without_notes_ids:
+        ids = " ".join(str(i) for i in c.without_notes_ids)
+        n = _plural(len(c.without_notes_ids), "activity", "activities")
+        print(f"No condition or equipment noted yet: {n}: {ids}", file=out)
+        print(f"  e.g. alpha edit {ids} --add-conditions dry", file=out)
 
 
 def model_status(s: OllamaStatus, out: TextIO) -> None:

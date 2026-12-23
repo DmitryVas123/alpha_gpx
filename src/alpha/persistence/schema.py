@@ -19,7 +19,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 # Bump when tables change. Purely additive changes (new tables only) are
 # migrated automatically; anything else is rejected with an explanation
 # (ADR-002). 2: dem_profiles (ADR-012).
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 # Upgrades that only add tables: version -> tables new in version + 1.
 ADDITIVE_UPGRADES: dict[int, tuple[str, ...]] = {
     1: ("dem_profiles",),
@@ -30,6 +30,7 @@ ADDITIVE_UPGRADES: dict[int, tuple[str, ...]] = {
     6: ("plan_returns",),
     7: ("trips", "trip_days"),
     8: ("track_loads",),
+    9: ("named_stretches", "named_stretch_points"),
 }
 
 
@@ -321,3 +322,45 @@ class TripDayRow(Base):
         ForeignKey("tracks.id", ondelete="SET NULL"), nullable=True, index=True
     )
     start_s: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class NamedStretchRow(Base):
+    """A stretch saved under a name (Phase 23.2, ADR-053): the range of the
+    track it was cut from, widened to whole profile bins, and its values on
+    the elevation series it was measured with. Its line is in
+    ``named_stretch_points``, so it outlives the track: a deleted track
+    leaves ``source_track_id`` empty."""
+
+    __tablename__ = "named_stretches"
+    # A deleted stretch's number is never given again: a link or a note
+    # "stretch 2" must not open another stretch later.
+    __table_args__ = {"sqlite_autoincrement": True}  # noqa: RUF012 (SQLAlchemy API)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String, unique=True)
+    source_track_id: Mapped[int | None] = mapped_column(
+        ForeignKey("tracks.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    source_kind: Mapped[str] = mapped_column(String)  # "planned" | "activity"
+    start_distance_m: Mapped[float] = mapped_column(Float)  # on the source track
+    end_distance_m: Mapped[float] = mapped_column(Float)
+    ascent_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    descent_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    elevation_series: Mapped[str] = mapped_column(String)  # AnalysisParams.elevation
+    created_at_utc: Mapped[datetime] = mapped_column(DateTime)
+
+
+class NamedStretchPointRow(Base):
+    """The line of a named stretch: the source track's points in it."""
+
+    __tablename__ = "named_stretch_points"
+    __table_args__ = {"sqlite_with_rowid": False}  # noqa: RUF012 (SQLAlchemy API)
+
+    stretch_id: Mapped[int] = mapped_column(
+        ForeignKey("named_stretches.id", ondelete="CASCADE"), primary_key=True
+    )
+    idx: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_segment: Mapped[int] = mapped_column(Integer)
+    lat_deg: Mapped[float] = mapped_column(Float)
+    lon_deg: Mapped[float] = mapped_column(Float)
+    ele_raw_m: Mapped[float | None] = mapped_column(Float, nullable=True)

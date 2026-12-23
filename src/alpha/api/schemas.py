@@ -276,6 +276,9 @@ class ImportResult(Strict):
         description="new tracks starting within 2 min of a stored one, with a "
         "length within 3 % (only flagged)"
     )
+    too_few_points: list[int] = Field(
+        description="new tracks with fewer than 2 points: nothing can be measured"
+    )
 
 
 class TrackEdit(Strict):
@@ -1576,6 +1579,10 @@ class DataCheck(Strict):
         description="activities without an effort, or without any condition "
         "or equipment"
     )
+    without_effort_ids: list[int] = Field(description="activities without an effort")
+    without_notes_ids: list[int] = Field(
+        description="activities without any condition or equipment"
+    )
 
 
 # --- local model status (Phase 13.6) ----------------------------------------------
@@ -1776,3 +1783,90 @@ class TripDayEdit(Strict):
 class TripDeletion(Strict):
     trip_id: int
     deleted: bool
+
+
+# --- named stretches (Phase 23.4, ADR-053) ------------------------------------------
+
+
+class NamedStretchItem(Strict):
+    id: int
+    name: str
+    source_track_id: int | None = Field(description="null: that track was deleted")
+    source_kind: Literal["planned", "activity"]
+    start_distance_m: float = Field(description="on the source track, whole bins")
+    end_distance_m: float
+    distance_m: float
+    ascent_m: float | None
+    descent_m: float | None
+    elevation_series: str = Field(description="the series it was measured with")
+    point_count: int
+    created_at_utc: str
+
+
+class NamedStretchList(Strict):
+    format_version: str
+    stretches: list[NamedStretchItem]
+
+
+class NamedStretchCreate(Strict):
+    track_id: int
+    from_m: float
+    to_m: float
+    name: str = Field(min_length=1, max_length=200)
+
+
+class NamedStretchRename(Strict):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class NamedStretchDeletion(Strict):
+    stretch_id: int
+    deleted: bool
+
+
+class NamedStretchParams(Strict):
+    min_share: float
+    max_distance_m: float
+    end_distance_m: float
+
+
+class StretchWalk(Strict):
+    """One walk over a named stretch, measured over its own part of it."""
+
+    track_id: int
+    name: str | None
+    started_at_utc: str | None
+    effort: str | None
+    conditions: list[str]
+    from_m: float = Field(description="on the walk's profile, whole bins")
+    to_m: float
+    distance_m: float
+    ascent_m: float | None
+    descent_m: float | None
+    share_walk_on_stretch: float
+    share_stretch_on_walk: float
+    moving_s: float | None
+    elapsed_s: float | None
+    speed_m_s: float | None
+    ascent_m_h: float | None
+    din_moving_s: float | None
+    speed_factor: float | None = Field(description="DIN 33466 time / moving time")
+    ratio_to_median: float | None = Field(description="null with fewer than 3 walks")
+    beyond_chance: bool | None
+    warnings: list[StretchWarning]
+
+
+class StretchWalks(Strict):
+    """A named stretch and every walk over it, by date; descriptive."""
+
+    format_version: str
+    stretch: NamedStretchItem
+    provenance: Literal["calculated"]
+    elevation_series: ElevationSeries
+    params: NamedStretchParams
+    chance_range: list[float]
+    min_walks_for_chance: int
+    activities_compared: int
+    walks: list[StretchWalk]
+    left_out: list[ProgressLeftOut]
+    notes: list[str]

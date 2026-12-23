@@ -21,7 +21,8 @@ export const issueLabel = (code) => t(ISSUE_LABELS[code] || code);
 // key; a text with values was made from a template (alpha.domain.text.msg) that
 // is a key with {placeholders}. The longest literal template that matches wins,
 // as in tests/server_texts.py. Numbers are shown in the page's format, other
-// values translated when they are keys themselves. No match: English stays.
+// values translated when they are keys themselves, except a {name}: a name
+// someone chose ("Ridge ascent") stays as typed. No match: English stays.
 const literalLength = (key) => key.replace(/\{\w+\}/g, "").length;
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 let compiled = null;
@@ -46,7 +47,7 @@ function patterns() {
 }
 
 function value(name, v) {
-  if (/(^|_)id$/.test(name)) return v;
+  if (/(^|_)id$/.test(name) || /^name\d*$/.test(name)) return v;
   if (/^-?\d+(\.\d+)?$/.test(v)) return decimal(v);
   return serverText(v);
 }

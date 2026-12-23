@@ -104,8 +104,10 @@ def test_version_8_database_gains_the_table_after_a_backup(tmp_path: Path) -> No
     version = connection.execute("select value from meta").fetchone()[0]
     tables = {r[0] for r in connection.execute("select name from sqlite_master")}
     connection.close()
-    assert version == str(SCHEMA_VERSION) == "9" and "track_loads" in tables
-    backups = list((tmp_path / "backups").glob("alpha-*-before-schema-9.db"))
+    assert version == str(SCHEMA_VERSION) and "track_loads" in tables
+    backups = list(
+        (tmp_path / "backups").glob(f"alpha-*-before-schema-{SCHEMA_VERSION}.db")
+    )
     assert len(backups) == 1
 
 

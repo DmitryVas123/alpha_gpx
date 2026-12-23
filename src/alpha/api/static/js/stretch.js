@@ -6,6 +6,7 @@ import { api, state } from "./api.js";
 import { el, hm, km, metres, num, showError, table } from "./dom.js";
 import { t } from "./i18n.js";
 import { issueLabel, noteText } from "./notes.js";
+import { saveStretchForm } from "./stretches.js";
 
 // onShown(from, to) gets the widened stretch (null when cleared), to shade
 // it on the profile and the map.
@@ -25,12 +26,14 @@ export function stretchBlock(id, totalM, onShown) {
     from.value = num(a / 1000, 2, 2); to.value = num(b / 1000, 2, 2);
     load(a, b);
   };
-  const load = (a, b) => {
+  // note: a line above the report, e.g. that the range was shortened.
+  const load = (a, b, note = null) => {
     result.replaceChildren(el("p", { class: "muted" }, t("Loading…")));
     const q = new URLSearchParams({ elevation: state.elevation, from_m: String(a), to_m: String(b) });
     api(`/tracks/${id}/stretch?${q}`).then((r) => {
       from.value = num(r.start_distance_m / 1000, 2, 2); to.value = num(r.end_distance_m / 1000, 2, 2);
-      result.replaceChildren(report(r));
+      result.replaceChildren(...(note ? [el("p", { class: "muted" }, note)] : []), report(r),
+        saveStretchForm(id, { from_m: r.start_distance_m, to_m: r.end_distance_m }));
       onShown(r.start_distance_m, r.end_distance_m);
     }).catch((e) => showError(result, e));
   };
@@ -41,7 +44,8 @@ export function stretchBlock(id, totalM, onShown) {
       showError(result, t("Type both ends in km, for example 1.5 and 3."));
       return;
     }
-    load(a, Math.min(b, totalM));
+    // Past the end: shortened to the track's end, and said so.
+    load(a, Math.min(b, totalM), b > totalM ? t("Shortened to the end of the track ({km}).", { km: km(totalM) }) : null);
   });
   clear.addEventListener("click", () => {
     from.value = ""; to.value = ""; result.replaceChildren(); onShown(null, null);

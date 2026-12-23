@@ -16,7 +16,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from alpha.domain.geodesy import filtered_step_distances_m
-from alpha.domain.track import FloatArray, Track
+from alpha.domain.track import FloatArray, Track, take_points
 
 # A bin shorter than this share of the nominal length (only the last bin can
 # be) gets no gradient: a few metres of noise would dominate it.
@@ -62,6 +62,21 @@ def cumulative_distance_m(track: Track, min_step_m: float = 0.0) -> FloatArray:
         return np.zeros(0, dtype=np.float64)
     steps = filtered_step_distances_m(track, min_step_m)
     return np.concatenate(([0.0], np.cumsum(steps)))
+
+
+def points_between(
+    track: Track, start_m: float, end_m: float, min_step_m: float
+) -> Track:
+    """The points of ``track`` from the last one at or before ``start_m`` to
+    the first one at or after ``end_m``, along the jitter-filtered distance
+    (``min_step_m``, as the profile). Source segments are kept, so nothing is
+    joined across a gap."""
+    distance = cumulative_distance_m(track, min_step_m)
+    if distance.size == 0:
+        return track
+    first = int(np.searchsorted(distance, start_m, side="right")) - 1
+    last = int(np.searchsorted(distance, end_m, side="left"))
+    return take_points(track, first, last)
 
 
 def build_profile(

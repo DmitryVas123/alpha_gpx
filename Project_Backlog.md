@@ -7,6 +7,34 @@ is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Ideas
 
+- **Named stretches easier to read (UX session, 2026-12-19)**
+  - **Why:** the hiker read "0.84 (beyond chance)" on the fastest walk as
+    "slow that day"; the table shows no ascent per walk, so a walk that
+    climbed less is not visible as such, and walks left out (the other
+    direction) are mentioned only in a note.
+  - **Needs:** each walk's ascent over the stretch; plain words ("faster
+    or slower than usual here") with the factor as a detail; the median
+    line and the band labelled in the chart; "Not listed: #16 (other
+    direction)". On real walks first (the open item on real walks).
+- **Named stretches in the library (UX session, 2026-12-19)**
+  - **Why:** the developer wanted "my times up to the hut over the years"
+    from Python; the passes and their measure are pure domain functions.
+  - **Needs:** a decision on the names to pin (`passes_over`,
+    `measure_pass`, `stretch` of ADR-048) and a guide section, as ADR-045.
+- **Wording and space (UX session, 2026-12-19)**
+  - **Why:** developer words on the command line ("params", "DEM",
+    "bins"), error texts in mixed case and math notation ("0 <= from < to
+    <= 9.015 km"), banners that take a phone screen, and "#N" for both a
+    track and a stretch.
+  - **Needs:** one pass over the CLI and page texts with their German
+    entries; `llms-full.txt` without the repository's own instructions.
+- **Library extras (UX session, 2026-12-19)**
+  - **Why:** asked for: the fitted range as scenarios (`speed_multipliers`
+    from `single_interval`), a filter example for activity types and
+    synthetic data, the JSON report builder, a value without flagged GPS
+    jumps, and `Track` checking its enum fields.
+  - **Needs:** each its own small decision; none blocks using the library.
+
 - **FIT courses as plans**
   - **Why:** routes planned in Garmin Connect arrive as FIT course files,
     not GPX.

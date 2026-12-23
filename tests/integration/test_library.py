@@ -55,6 +55,15 @@ NAMES = {
     "route_groups",
     "run_scenarios",
     "sample_from_summary",
+    # 0.8.0: types the signatures and results use (UX session, Phase 23.5)
+    "FitStatus",
+    "HeightParams",
+    "QualityParams",
+    "ReadErrorCode",
+    "ScenarioInputError",
+    "ScenarioMethod",
+    "TrackKind",
+    "WarningCode",
 }
 
 PARAMETERS = {

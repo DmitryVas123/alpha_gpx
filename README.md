@@ -27,7 +27,7 @@ paths, archived weather).
 service, a mountain guide, or a safety service. It never says a route is
 safe or that you should go (see [Safety boundary](#safety-boundary)).
 
-**Status:** release `0.7.0` (Phases 0 to 22). What each phase
+**Status:** release `0.8.0` (Phases 0 to 23). What each phase
 delivered: [MVP_ROADMAP.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/MVP_ROADMAP.md) and
 [CHANGELOG.md](https://github.com/DmitryVas123/alpha_gpx/blob/master/CHANGELOG.md).
 
@@ -118,6 +118,9 @@ alpha pacing 3 [--parts 4]    # where the time went: pace by gradient, first par
 alpha stretch 3 --from-km 2 --to-km 4.5  # one stretch: distance, ascent, gradient, its time
 alpha same-line 3 [--stretches 5]  # the walks of this activity's line, stretch by stretch
 alpha climbs 3                # each climb and every walk up it, on any activity
+alpha stretch 3 --from-km 2 --to-km 4.5 --save "To the hut"  # keep it as a named stretch
+alpha stretches list          # the named stretches; rename N NAME, delete N --yes
+alpha stretches show 1        # every walk over it, by date: times, x DIN 33466, beyond chance
 alpha delete 2                # shows what would be deleted; add --yes to delete
 ```
 
@@ -243,6 +246,14 @@ every day with the same speeds and on its own (tiredness from earlier
 days is not in it), adds up the days, gives each day its date and
 daylight, and shows each day's plan beside what you walked. On the
 page: "Trips" in the top bar, with a printable trip sheet.
+
+A **named stretch** is a part of a route you want to follow over time,
+such as the climb to a hut. Save it from the stretch panel of a track
+(Map & profile: drag across the profile, then "Save as named stretch"),
+or with `alpha stretch ID --from-km A --to-km B --save NAME`. "Stretches"
+in the top bar lists them; each shows every activity that walked it in
+the saved direction, with its times and the speed factor against the
+median. It shows where time differed, not why.
 
 ``` bash
 alpha trip create "Hut tour" --first-date 2027-07-10
@@ -483,7 +494,7 @@ pip install alpha-gpx           # the library
 pip install "alpha-gpx[app]"    # and the app
 ```
 
-Pin a release with `alpha-gpx==0.7.0`; the code between releases
+Pin a release with `alpha-gpx==0.8.0`; the code between releases
 installs from GitHub:
 `pip install "alpha-gpx @ git+https://github.com/DmitryVas123/alpha_gpx.git"`.
 

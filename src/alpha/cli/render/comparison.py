@@ -55,7 +55,8 @@ def comparison(c: TrackComparison, out: TextIO) -> None:
     print(f"  {'Metric':<15}{'A':>11}{'B':>11}{'B - A':>12}{'B / A':>8}", file=out)
     for d in r.metrics:
         print(_metric_row(d), file=out)
-    print("  * large difference (a display hint, not a verdict)", file=out)
+    if any(d.material for d in r.metrics):  # the legend only with a mark
+        print("  * large difference (a display hint, not a verdict)", file=out)
 
     print(file=out)
     print(f"  {'Gradient band':<15}{'A':>11}{'B':>11}{'B - A':>12}", file=out)

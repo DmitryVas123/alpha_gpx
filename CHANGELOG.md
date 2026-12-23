@@ -4,8 +4,90 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
-## Unreleased
+## 0.8.0 --- 2026-12-18
 
+Phase 23: named stretches. A stretch of a plan or an activity saved under
+a name, and every walk over it compared by date, on the command line and
+on the page, and the fixes from a UX session with a hiker and a developer.
+Algorithm `0.3.1` (from `0.3.0`: a track of one point has unknown ascent,
+descent, 3D distance, and times instead of zero; the golden outputs differ
+only in `algorithm_version` and `format_version`), report format `51`
+(from `50`: named stretches and every walk over one; see DATA_MODEL.md),
+database schema `10` (from `9`: two new tables; a 0.7.0 database is
+upgraded on first use, after a backup, and was rehearsed).
+`alpha.library` gains eight names (below); the others are unchanged.
+**Upgrading:** `pip install --upgrade "alpha-gpx[app]"`; the first command
+upgrades the database and keeps a copy in `backups/`.
+
+-   **Walks over a named stretch (Phase 23.1, ADR-053):** the domain finds
+    every pass of a walk over a saved stretch's line: the start, then the
+    end within 100 m, and the piece between following the line by 90 %
+    both ways in the saved direction; a lap counts twice. "Beyond chance"
+    is a speed factor outside 0.92-1.08 of the stretch's median. Measured on
+    generated walks with `scripts/eval_named_stretch.py`: no false pass
+    and no missed pass over five seeds. Nothing is stored or shown yet
+    (23.2 to 23.4).
+-   **Named stretches stored (Phase 23.2, schema 10):** a stretch of a plan
+    or an activity is saved under a name with a line of its own (two new
+    tables), so it outlives the track it was cut from. The upgrade from
+    schema 9 only adds the tables and runs after a backup. Rehearsed on a
+    0.7.0 database of invented hikes with a plan and its way back, efforts,
+    conditions, a carried weight, a plan link, and a trip: twelve commands
+    print the same in 0.7.0 and after the upgrade, and `export-data` writes
+    the same files. Not yet on the command line or the page (23.3, 23.4).
+-   **Every walk over a named stretch (Phase 23.3, report format 51):**
+    `alpha stretch ID --from-km A --to-km B --save NAME` keeps a stretch;
+    `alpha stretches list`, `show N` (every walk over it by date: moving and
+    elapsed time, speed, ascent per hour, the speed factor against DIN
+    33466, its ratio to the median, and "beyond chance"), `rename N NAME`,
+    and `delete N --yes`. Each walk is measured over its own part, its ends
+    snapped to whole 50 m bins. The golden outputs changed only in
+    `format_version` (`50` to `51`).
+-   **Named stretches on the page (Phase 23.4):** "Save as named stretch"
+    under a stretch on a track's profile, and "Stretches" in the top bar:
+    the list, and for each stretch every walk over it in a table and a
+    chart of the speed factor with the day-to-day range shaded. API:
+    `GET`/`POST /stretches`, `GET`/`PATCH`/`DELETE /stretches/{id}`.
+-   **UX session (Phase 23.5):** a hiker (command line and page, English
+    and German, phone width) and a developer (the library from a clean
+    `pip install`, its guide and `llms.txt` only) tested 0.8.0 on invented
+    walks: 48 findings, none blocking. Fixed:
+    -   *Library guide:* the personal-speeds example failed with a
+        `KeyError` when a walk had no other walk on its line
+        (`route_groups` leaves it in no group, now said in its docstring);
+        the guide now gives it a route of its own, and its test has such a
+        walk. The examples say they run in order, check `None` before
+        dividing, and pass `mypy --strict`. New: what the breakdown means
+        per method, that the methods other than DIN 33466 do not use the
+        speeds in their `assumptions`, string enums, and which features
+        are only in the app (also in `llms.txt`).
+    -   *`alpha.library`:* exports `FitStatus`, `HeightParams`,
+        `QualityParams`, `ReadErrorCode`, `ScenarioInputError`,
+        `ScenarioMethod`, `TrackKind`, and `WarningCode`, which signatures
+        and results use; the reference keeps whole first paragraphs.
+    -   *Analysis:* a one-point track no longer gives ascent and descent of
+        0 m (and so a 0 h estimate); they are unknown. A method refused for
+        missing elevation names itself, not DIN 33466.
+    -   *Named stretches:* a walk's pass ended up to 100 m early when GPS
+        noise put a point just outside the 100 m reach of the end (the
+        source walk of a stretch saved at 1.00-3.60 km was listed at
+        1.00-3.50 km); each end is now the nearest point while the walk is
+        close (ADR-053, the evaluation unchanged). A deleted stretch's
+        number is not given again. On a phone the chart and the profile
+        keep readable labels and the table shows the speed factor first;
+        the German page no longer translates a word inside a stretch's
+        name.
+    -   *Check:* `alpha check` and the page say what is missing (no effort,
+        or no condition or equipment); the example command no longer sets
+        `--effort normal` on activities that have an effort (it would have
+        reset walks marked hard). New report fields `without_effort_ids`
+        and `without_notes_ids`.
+    -   *Smaller:* an import says when a track has fewer than 2 points; the
+        page says when it shortens a km range to the track's end; the
+        duplicate hint under Personal speeds no longer claims the walk is
+        fitted twice; "DEM" and "NAME" are apart in `alpha list`; `compare`
+        prints its `*` legend only with a mark; "0 m" instead of "-0 m";
+        pacing leaves out gradient bands under 5 m.
 -   **On PyPI:** `alpha-gpx` 0.7.0 is published
     (https://pypi.org/project/alpha-gpx/; uploaded by the owner on
     2026-12-17, rehearsed on TestPyPI). The README, the library guide, and

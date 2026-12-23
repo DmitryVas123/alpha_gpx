@@ -5,6 +5,11 @@ GPX and FIT files, analyse them, estimate durations with published hiking
 time methods, and fit personal speeds validated by route. It needs no
 database, no profile, and no network, and it never writes files.
 
+What the library does not have: named stretches, the comparison of walks
+on the same line or the same climb, trips, the map, weather, terrain
+models, and the GPX export of a plan are features of the `alpha` command
+and the local page (the `[app]` extra), with no library function.
+
 This page shows the library in use. The [library
 reference](LIBRARY_REFERENCE.md) lists every public name with its signature
 and docstring; [DATA_MODEL.md](DATA_MODEL.md) defines every metric. The
@@ -24,13 +29,16 @@ which is all the library needs:
 pip install alpha-gpx
 ```
 
-Pin a release with `alpha-gpx==0.7.0` (https://pypi.org/project/alpha-gpx/).
+Pin a release with `alpha-gpx==0.8.0` (https://pypi.org/project/alpha-gpx/).
 The
 `[app]` extra adds the `alpha` command, the local page, storage, terrain
 models, the offline map, and OpenStreetMap paths (ADR-051); the library
 does not use them.
 
 ## A first analysis
+
+The examples on this page run in order, as one script: later ones use
+names from earlier ones (`document`, `analysis`, `samples`, `tracks`).
 
 ``` python
 from pathlib import Path
@@ -42,8 +50,11 @@ document = alpha.read_file(data, "hike.gpx")
 analysis = alpha.analyse(document.tracks[0].track)
 
 summary = analysis.summary
-print(f"{summary.distance_m / 1000:.1f} km, {summary.ascent_m:.0f} m up")
-print(f"moving {summary.moving_time_s / 3600:.1f} h")
+print(f"{summary.distance_m / 1000:.1f} km")
+if summary.ascent_m is not None:  # None without elevation
+    print(f"{summary.ascent_m:.0f} m up")
+if summary.moving_time_s is not None:  # None for a plan: no times
+    print(f"moving {summary.moving_time_s / 3600:.1f} h")
 ```
 
 Files are read as bytes: ALPHA finds the encoding itself. Every value is
@@ -77,7 +88,11 @@ for source in document.tracks:
     across a `source_segment` change.
 -   `track.kind` is `activity` (recorded), `planned`, or `unknown`; when
     the file does not say, ALPHA guesses from the data, and the analysis
-    says so in a `KIND_INFERRED` warning.
+    says so in a `KIND_INFERRED` warning. To state the kind yourself:
+    `dataclasses.replace(track, kind=alpha.TrackKind.ACTIVITY,
+    kind_inferred_by="user")`.
+-   The codes and statuses (`TrackKind`, `WarningCode`, `FitStatus`,
+    `ReadErrorCode`) are string enums: `track.kind == "planned"` works.
 -   What the reader leaves out (points with invalid coordinates, for
     example) is in `read_warnings`, with counts; nothing is dropped
     silently.
@@ -99,7 +114,8 @@ for warning in analysis.warnings:
 ```
 
 -   **Unknown is `None`, never zero.** A planned route has no time
-    metrics, a track without elevation has no ascent.
+    metrics, a track without elevation has no ascent, and a track of one
+    point has neither (only its distance, 0 m).
 -   **`summary`** has the totals: distance (horizontal, raw, and 3D),
     ascent and descent, lowest and highest point, elapsed, moving, and
     stopped time, recording gaps, and stops.
@@ -118,6 +134,7 @@ for warning in analysis.warnings:
     explained in DATA_MODEL.md and the decision records.
 
 ``` python
+track = document.tracks[0].track
 coarse = alpha.analyse(track, alpha.AnalysisParams(profile_bin_m=100.0))
 assert coarse.params_hash != analysis.params_hash
 ```
@@ -155,13 +172,23 @@ mine = alpha.din_assumptions(
 )
 assert mine.source.value == "user"
 
-for method in alpha.SCENARIO_METHODS:  # din33466, naismith_langmuir, tobler, swiss
-    estimate = alpha.run_scenarios(analysis, alpha.din_assumptions(), method=method)
-    print(method, round(estimate.scenarios[1].estimated_duration_s / 3600, 1), "h")
+for name, spec in alpha.SCENARIO_METHODS.items():  # din33466, naismith_langmuir, ...
+    estimate = alpha.run_scenarios(analysis, alpha.din_assumptions(), method=name)
+    baseline = estimate.scenarios[1]  # the middle of the default (1.2, 1.0, 0.8)
+    print(name, round(baseline.estimated_duration_s / 3600, 1), "h")
+    print("  ", spec.description)  # the formula
 ```
 
-Only DIN 33466 uses the assumptions' speeds; the other methods have
-published speeds of their own (DATA_MODEL.md has each formula).
+-   Only DIN 33466 uses the assumptions' speeds (`spec.uses_din_speeds`).
+    The other methods have published speeds of their own, so on their
+    results only the break, delay, and label of `assumptions` apply: leave
+    the speeds out when you store such a result. Giving them your own
+    speeds is refused (`ScenarioInputError`).
+-   **How the breakdown adds up:** DIN 33466 combines the horizontal and
+    vertical times as `max(h, v) + min(h, v) / 2`; the others add them.
+    Tobler's time comes from its speed on each 50 m bin, so its
+    `vertical_s` is the time the gradients add to the flat time (less than
+    zero where gentle descents are faster than the flat).
 
 ## Personal speeds from recorded activities
 
@@ -178,12 +205,15 @@ tracks = [
 ]
 
 # Activities that follow the same line, in either direction, form a group.
+# An activity walked only once is in no group: it is a route of its own.
 groups = alpha.route_groups(tracks)
 route_of = {
     member.track_id: route
     for route, group in enumerate(groups, start=1)
     for member in group.members
 }
+for track_id, _ in tracks:
+    route_of.setdefault(track_id, len(groups) + track_id)
 
 samples = []
 for track_id, track in tracks:
@@ -252,8 +282,8 @@ method_samples = [
     if track_id in samples_by_id
 ]
 comparison = alpha.compare_methods(method_samples)
-for method in comparison.methods:
-    print(method.method, method.published_median_error, method.validation)
+for error in comparison.methods:
+    print(error.method, error.published_median_error, error.validation)
 print("lowest validated error:", comparison.lowest)
 ```
 

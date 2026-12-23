@@ -60,12 +60,16 @@ class DataCheck:
     tracks_checked: int
     items: tuple[TrackCheck, ...]  # tracks with at least one issue
     unnoted_activity_ids: tuple[int, ...]  # no effort, or no condition/equipment
+    without_effort_ids: tuple[int, ...] = ()  # activities with no effort
+    without_notes_ids: tuple[int, ...] = ()  # ... with no condition or equipment
 
 
 def check_data(ws: Workspace, params: AnalysisParams | None = None) -> DataCheck:
     p = params or AnalysisParams()
     items: list[TrackCheck] = []
     unnoted: list[int] = []
+    no_effort: list[int] = []
+    no_notes: list[int] = []
     with ws.db.transaction() as repo:
         records = repo.list_tracks()
         # Analyses first: an edited kind drops the cached ones, and the
@@ -125,8 +129,13 @@ def check_data(ws: Workspace, params: AnalysisParams | None = None) -> DataCheck
                 # Things to fix first, then the recording notes.
                 issues.sort(key=lambda x: not x.to_fix)
                 items.append(TrackCheck(r.id, r.name, r.kind, tuple(issues)))
-            if r.kind is TrackKind.ACTIVITY and (
-                r.effort is None or not (r.conditions or r.equipment)
-            ):
-                unnoted.append(r.id)
-    return DataCheck(len(records), tuple(items), tuple(unnoted))
+            if r.kind is TrackKind.ACTIVITY:
+                if r.effort is None:
+                    no_effort.append(r.id)
+                if not (r.conditions or r.equipment):
+                    no_notes.append(r.id)
+                if r.effort is None or not (r.conditions or r.equipment):
+                    unnoted.append(r.id)
+    return DataCheck(
+        len(records), tuple(items), tuple(unnoted), tuple(no_effort), tuple(no_notes)
+    )

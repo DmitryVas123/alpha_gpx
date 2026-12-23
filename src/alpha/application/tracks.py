@@ -149,6 +149,8 @@ class ImportOutcome:
     created: bool  # False: identical bytes were already imported
     tracks: tuple[TrackRecord, ...]
     likely_duplicates: tuple[LikelyDuplicate, ...] = ()
+    # New tracks with fewer than 2 points: stored, but nothing can be measured.
+    too_few_points: tuple[int, ...] = ()
 
 
 def likely_duplicates(
@@ -260,7 +262,12 @@ def import_file(
         if written:
             ws.files.delete(stored_path)
         raise
-    return ImportOutcome(source, True, tracks, duplicates)
+    few = tuple(
+        track_id
+        for track_id, source_track in zip(source.track_ids, doc.tracks, strict=True)
+        if source_track.track.point_count < 2
+    )
+    return ImportOutcome(source, True, tracks, duplicates, few)
 
 
 def _records(repo: Repository, track_ids: tuple[int, ...]) -> tuple[TrackRecord, ...]:
