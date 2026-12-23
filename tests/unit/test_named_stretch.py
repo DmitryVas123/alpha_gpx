@@ -52,6 +52,18 @@ def test_a_walk_along_the_stretch_passes_once() -> None:
     assert only.line_on_walk == pytest.approx(1.0)
 
 
+def test_noise_at_the_edge_of_the_reach_does_not_cut_the_pass() -> None:
+    # One point 20 m before the start and one 80 m before the end lie just
+    # outside the 100 m reach (GPS noise): the pass still runs from the
+    # point at the start to the point at the end, not from the edge.
+    y = np.arange(-500.0, 1500.0 + 1e-9, 10.0)
+    x = np.zeros_like(y)
+    x[y == -20.0] = 100.0  # hypot(100, 20) = 102 m from the start
+    x[y == 920.0] = 70.0  # hypot(70, 80) = 106 m from the end
+    (only,) = passes_over(LINE, xy_track(x, y), 0.0)
+    assert (only.first_point, only.last_point) == (50, 150)
+
+
 def test_a_walk_that_joins_from_the_side_passes() -> None:
     # Comes in from the west, turns north at the start.
     assert len(passes_over(LINE, path((-800, 0), (0, 0), (0, 1400)), 0.0)) == 1

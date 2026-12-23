@@ -332,6 +332,9 @@ class NamedStretchRow(Base):
     leaves ``source_track_id`` empty."""
 
     __tablename__ = "named_stretches"
+    # A deleted stretch's number is never given again: a link or a note
+    # "stretch 2" must not open another stretch later.
+    __table_args__ = {"sqlite_autoincrement": True}  # noqa: RUF012 (SQLAlchemy API)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String, unique=True)

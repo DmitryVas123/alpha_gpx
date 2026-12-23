@@ -181,7 +181,11 @@ def llms_txt(out: Path, base: str) -> str:
         "",
         "Install the library from PyPI: `pip install alpha-gpx`; the command "
         'line and page: `pip install "alpha-gpx[app]"`. '
-        "Use it as `from alpha import library as alpha`.",
+        "Use it as `from alpha import library as alpha`. The library reads, "
+        "analyses, estimates durations, and fits personal speeds; named "
+        "stretches, same-line and same-climb comparisons, trips, the map, "
+        "weather, terrain models, and plan export exist only in the `alpha` "
+        "command and the page, with no library function.",
         "",
         "## Docs",
         "",

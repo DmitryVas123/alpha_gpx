@@ -48,7 +48,7 @@ def build(base: Path) -> dict[str, int]:
     }
     edit_track(ws, ids["dup"], kind=TrackKind.ACTIVITY, effort=Effort.NORMAL)
     edit_track(ws, ids["dup"], conditions=[Condition.DRY])
-    edit_track(ws, ids["gap"], kind=TrackKind.ACTIVITY)
+    edit_track(ws, ids["gap"], kind=TrackKind.ACTIVITY, effort=Effort.HARD)
     edit_track(ws, ids["plan"], kind=TrackKind.PLANNED)
     ws.close()
     return ids
@@ -68,6 +68,8 @@ def test_what_to_fix_and_what_is_only_noted(tmp_path: Path) -> None:
     assert ids["plan"] not in by  # a confirmed plan without problems
     # Not noted: no effort, or no condition/equipment (activities only).
     assert c.unnoted_activity_ids == (ids["a"], ids["gap"])
+    assert c.without_effort_ids == (ids["a"],)  # "gap" was marked hard
+    assert c.without_notes_ids == (ids["a"], ids["gap"])
 
 
 def test_cli_and_api(tmp_path: Path) -> None:
@@ -81,12 +83,18 @@ def test_cli_and_api(tmp_path: Path) -> None:
         f"Recording notes (usual for GPS; the analysis handles them): #{ids['gap']}"
         in text
     )
-    assert f"alpha edit {ids['a']} {ids['gap']} --effort normal" in text
+    # The examples add only what is missing: "gap"'s effort is not reset.
+    assert f"No effort noted yet: 1 activity: {ids['a']}" in text
+    assert f"alpha edit {ids['a']} --effort normal" in text
+    assert f"alpha edit {ids['a']} {ids['gap']} --add-conditions dry" in text
+    assert f"{ids['gap']} --effort" not in text
 
     with TestClient(create_app(tmp_path)) as client:
         r = client.get("/data-check")
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["unnoted_activity_ids"] == [ids["a"], ids["gap"]]
+        assert body["without_effort_ids"] == [ids["a"]]
+        assert body["without_notes_ids"] == [ids["a"], ids["gap"]]
         text = json.dumps(body)
         assert '"lat' not in text and '"lon' not in text and "46.0" not in text

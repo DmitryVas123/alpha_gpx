@@ -172,7 +172,12 @@ def passes_over(
         )
         if found[0] is None or found[1] is None:
             break
-        first, last = begin + found[0].index, begin + found[1].index
+        last = _nearest_while_close(
+            walk, begin + found[1].index, end, p.end_distance_m, walk.point_count - 1
+        )
+        first = _nearest_while_close(
+            walk, begin + found[0].index, start, p.end_distance_m, last
+        )
         piece = take_points(walk, first, last)
         shares = overlap(piece, line, p.overlap_params)
         if (
@@ -205,6 +210,30 @@ def passes_over(
             # outside here (projected around the start).
             begin = _leaves_reach(walk, first + 1, start, p.end_distance_m)
     return tuple(out)
+
+
+def _nearest_while_close(
+    walk: Track, index: int, place: tuple[float, float], reach: float, stop: int
+) -> int:
+    """The walk's point nearest ``place`` from ``index`` until the walk is
+    farther than twice ``reach`` from it (at most up to ``stop``).
+
+    ``first_passes`` takes the nearest point of the first unbroken run within
+    ``reach``; GPS noise near the edge of the reach can end that run early, a
+    hundred metres before the place itself.
+    """
+    lat0, lon0 = place
+    seen = slice(index, stop + 1)
+    dx = (
+        EARTH_RADIUS_M
+        * np.cos(np.radians(lat0))
+        * np.radians(walk.lon_deg[seen] - lon0)
+    )
+    dy = EARTH_RADIUS_M * np.radians(walk.lat_deg[seen] - lat0)
+    d = np.hypot(dx, dy)
+    away = np.flatnonzero(d > 2 * reach)
+    close = d[: int(away[0])] if away.size else d
+    return index + int(np.argmin(close)) if close.size else index
 
 
 def _leaves_reach(

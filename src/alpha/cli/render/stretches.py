@@ -3,7 +3,7 @@
 from typing import TextIO
 
 from alpha.application.named_stretches import StretchWalksView
-from alpha.cli.render.common import hm
+from alpha.cli.render.common import hm, up_down
 from alpha.domain.named_stretch import MIN_PASSES_FOR_CHANCE, NAMED_STRETCH_CHANCE
 from alpha.persistence import NamedStretchRecord
 
@@ -11,7 +11,7 @@ from alpha.persistence import NamedStretchRecord
 def named_stretch_line(s: NamedStretchRecord) -> str:
     """'#3 "To the hut"  2.40 km  +310 m / -15 m  from activity #12'."""
     if s.ascent_m is not None and s.descent_m is not None:
-        elevation = f"+{s.ascent_m:.0f} m / -{s.descent_m:.0f} m"
+        elevation = up_down(s.ascent_m, s.descent_m)
     else:
         elevation = "elevation unknown"
     source = (

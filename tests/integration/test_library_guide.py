@@ -37,12 +37,19 @@ def _script(name: str) -> ModuleType:
 @pytest.fixture(scope="module")
 def folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """hike.gpx, plan.gpx, watch.fit, and hikes/ with six invented loops,
-    each walked both ways (12 activities on 6 routes)."""
+    each walked both ways, and one more loop walked once (13 activities on 7
+    routes): an activity in no group must not break the guide."""
     base = tmp_path_factory.mktemp("guide")
     args = ["--invented", "--count", "6", "--variants", "original,reversed"]
     args += ["--interval-s", "5", "--kh", "1.3", "--kv", "1.3", "--hard-share", "0"]
     args += ["--out", str(base / "hikes"), "--data-dir", str(base)]
     assert _script("synthetic_hikes").main(args) == 0
+    once = ["--invented", "--count", "1", "--seed", "99", "--interval-s", "5"]
+    once += ["--kh", "1.3", "--kv", "1.3", "--hard-share", "0"]
+    once += ["--out", str(base / "once"), "--data-dir", str(base)]
+    assert _script("synthetic_hikes").main(once) == 0
+    walked_once = next((base / "once").glob("*.gpx"))
+    shutil.copy(walked_once, base / "hikes" / "zz_walked_once.gpx")
     hikes = sorted((base / "hikes").glob("*.gpx"))
     shutil.copy(hikes[0], base / "hike.gpx")
     shutil.copy(ROOT / "tests" / "fixtures" / "route_only.gpx", base / "plan.gpx")
@@ -66,7 +73,9 @@ def test_the_guide_runs(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # The data is enough for what the guide shows: a fit, a method ranking.
     fit = namespace["fit"]
     assert isinstance(fit, library.MultiplierFit)
-    assert fit.status.value == "fitted" and fit.n_groups == 6
+    assert fit.status.value == "fitted" and fit.n_groups == 7
+    groups = namespace["groups"]
+    assert isinstance(groups, tuple) and len(groups) == 6  # the loop walked once: none
     comparison = namespace["comparison"]
     assert isinstance(comparison, library.MethodComparison)
     assert comparison.lowest

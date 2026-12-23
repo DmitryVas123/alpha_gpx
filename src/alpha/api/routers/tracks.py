@@ -102,6 +102,7 @@ async def upload(
             }
             for d in outcome.likely_duplicates
         ],
+        "too_few_points": list(outcome.too_few_points),
     }
 
 

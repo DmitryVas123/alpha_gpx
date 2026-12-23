@@ -131,6 +131,9 @@ def test_delete_a_stretch_keeps_the_track(ws: Workspace) -> None:
     ).fetchone()
     connection.close()
     assert points == 0
+    # The number of a deleted stretch is not given again.
+    again = save_named_stretch(ws, walk, 0.0, 500.0, "x")
+    assert again.id == saved.id + 1
 
 
 def test_the_stretch_outlives_its_track(ws: Workspace) -> None:
@@ -230,7 +233,7 @@ def test_the_commands(tmp_path: Path) -> None:
     stretch = ("stretch", "1", "--from-km", "0.12", "--to-km", "0.48")
     code, text = run(tmp_path, *stretch, "--save", "The climb")
     assert code == EXIT_OK
-    assert 'Saved as #1 "The climb"  0.40 km  +20 m / -0 m  from activity #1' in text
+    assert 'Saved as #1 "The climb"  0.40 km  +20 m / 0 m  from activity #1' in text
     code, text = run(tmp_path, *stretch, "--save", "the CLIMB")
     assert code == EXIT_INVALID and "exists already" in text
     code, text = run(

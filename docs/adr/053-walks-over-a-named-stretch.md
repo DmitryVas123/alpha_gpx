@@ -39,6 +39,15 @@ where it is.
         the piece, by at least 90 % both ways (the overlap of ADR-032:
         50 m reach, samples every 25 m), and does not go the other way along
         it (`same_direction`, as ADR-032).
+-   **Each end is the nearest point while the walk is close:** within the
+    first visit to the reach, the point nearest the end, looked for until
+    the walk is more than 200 m (twice the reach) away. The first run of
+    points within 100 m alone was not enough: GPS noise can put a point
+    just outside the reach, end that run early, and so end the pass up to
+    100 m before the line's end (UX session, Phase 23.5: the source walk
+    of a stretch saved at 1.00–3.60 km was listed at 1.00–3.50 km). The
+    evaluation gives the same passes on all five seeds; the shortest piece
+    measured grows from 0.891 to 0.930 of the line (seed 4).
 -   **After a pass** the search goes on from its end, so a lap passes twice.
     After a refused candidate it goes on from where the walk leaves the
     start's reach, at least one point later.
@@ -98,7 +107,7 @@ speed factor over the stretch / the place's median, 100 passes per seed:
 | 1 | 1.000 | 0.957–1.063 | 1.059 |
 | 2 | 1.000 | 0.937–1.074 | 1.074 |
 | 3 | 1.000 | 0.960–1.049 | 1.082 |
-| 4 | 1.000 | 0.932–1.049 | 1.061 |
+| 4 | 1.000 | 0.932–1.048 | 1.061 |
 | 5 | 1.000 | 0.923–1.043 | 1.043 |
 
 (0.92, 1.08) spans these, the same as three stretches of ADR-034. As in

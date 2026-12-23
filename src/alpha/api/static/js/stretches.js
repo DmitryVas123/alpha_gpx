@@ -5,7 +5,7 @@
 //   #/stretches/ID     one stretch and every walk over it
 
 import { api, elevationQuery } from "./api.js";
-import { button, el, hm, km, metres, num, seriesNote, showError, svgEl, table } from "./dom.js";
+import { button, chartWidth, el, hm, km, metres, num, seriesNote, showError, svgEl, table } from "./dom.js";
 import { t } from "./i18n.js";
 import { issueLabel, noteText } from "./notes.js";
 
@@ -14,7 +14,10 @@ const send = (path, method, body) => api(path, {
 });
 const date = (w) => (w.started_at_utc ? w.started_at_utc.slice(0, 10) : t("undated"));
 const factor = (v) => (v == null ? "–" : "×" + num(v, 2));
-const elevation = (s) => (s.ascent_m == null ? t("elevation unknown") : `+${metres(s.ascent_m)} / −${metres(s.descent_m)}`);
+// A value that rounds to 0 m has no sign: "0 m", not "−0 m".
+const sign = (mark, v) => (Math.round(v) === 0 ? metres(0) : `${mark}${metres(v)}`);
+const elevation = (s) => (s.ascent_m == null ? t("elevation unknown")
+  : `${sign("+", s.ascent_m)} / ${sign("−", s.descent_m)}`);
 
 function source(s) {
   const plan = s.source_kind === "planned";
@@ -89,20 +92,22 @@ function walkTable(r) {
     el("tr", {},
       el("td", {}, el("a", { href: `#/track/${w.track_id}/map` }, `#${w.track_id} ${w.name || t("(unnamed)")}`)),
       el("td", {}, date(w)),
-      el("td", { class: "num" }, `${num(w.from_m / 1000, 2)}–${num(w.to_m / 1000, 2)}`),
       el("td", { class: "num" }, hm(w.moving_s)),
+      el("td", { class: "num" }, factor(w.speed_factor)),
+      el("td", { class: "num" }, versusMedian(w)),
       el("td", { class: "num" }, w.elapsed_s == null ? "–" : hm(w.elapsed_s)),
       el("td", { class: "num" }, w.speed_m_s == null ? "–" : num(w.speed_m_s * 3.6, 1)),
       el("td", { class: "num" }, w.ascent_m_h == null ? "–" : num(w.ascent_m_h, 0)),
-      el("td", { class: "num" }, factor(w.speed_factor)),
-      el("td", { class: "num" }, versusMedian(w)),
+      el("td", { class: "num" }, `${num(w.from_m / 1000, 2)}–${num(w.to_m / 1000, 2)}`),
       el("td", {}, w.effort ? t(w.effort) : "–")),
     ...w.warnings.map((x) => el("tr", { class: "muted" }, el("td", { colspan: "10" },
       t("{issue} in this stretch: {n}", { issue: issueLabel(x.code), n: String(x.count) })))),
   ]);
   return el("div", { class: "scroll" }, table(
-    [[t("Activity")], [t("Date")], [t("km on the walk"), true], [t("Moving time"), true], [t("Elapsed"), true],
-      [t("km/h"), true], [t("m/h"), true], [t("Speed factor"), true], [t("Against the median"), true], [t("Effort")]],
+    // The point of the view first: moving time, speed factor, against the median
+    // (on a phone the later columns scroll).
+    [[t("Activity")], [t("Date")], [t("Moving time"), true], [t("Speed factor"), true], [t("Against the median"), true],
+      [t("Elapsed"), true], [t("km/h"), true], [t("m/h"), true], [t("km on the walk"), true], [t("Effort")]],
     rows));
 }
 
@@ -112,7 +117,7 @@ function walkTable(r) {
 function chart(r) {
   const known = r.walks.filter((w) => w.speed_factor != null);
   if (!known.length) return el("p", { class: "muted" }, t("No walk has a speed factor (no elevation)."));
-  const W = 1000, H = 220, L = 70, R = 20, T = 14, B = 40, PAD = 50;
+  const W = chartWidth(), H = 220, L = 70, R = 20, T = 14, B = 40, PAD = W < 600 ? 24 : 50;
   const median = known.find((w) => w.ratio_to_median != null);
   const centre = median ? median.speed_factor / median.ratio_to_median : null;
   const [low, high] = r.chance_range;

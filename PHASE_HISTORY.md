@@ -1282,10 +1282,20 @@ that as its limitation.
     0.7.0 database (backup `before-schema-10`) and runs the new commands;
     the tests from the sdist pass against the installed wheel. Tag after
     the owner's merge; the upload is the owner's step.
+-   **UX session before the release (2026-12-19):** two testers on
+    invented walks, a hiker (command line and page) and a developer (the
+    library from a clean core install, its guide and `llms.txt` only):
+    48 findings, none blocking. The bugs and the guide problems are fixed
+    (CHANGELOG 0.8.0, "UX session"); among them the guide's crash on a walk
+    with no other walk on its line, a pass's end up to 100 m early (ADR-053),
+    and a check hint whose example would have reset efforts. Algorithm
+    `0.3.1` for the one-point track; the goldens changed only in
+    `algorithm_version`. The suggestions left are in Project_Backlog.md.
 
 Exit criteria: the four checks, the docs build, and the explanation
 evaluation pass; goldens unchanged (the algorithm version stays
-`0.3.0`; met: only `format_version` changed, 50 to 51); ADR-053 shows no false pass on the synthetic cases at the
+`0.3.0`; met: only `format_version` changed, 50 to 51; after the UX
+session algorithm `0.3.1`, only `algorithm_version` changed); ADR-053 shows no false pass on the synthetic cases at the
 chosen threshold; the upgrade to schema 10 is rehearsed on a 0.7.0
 database with its backup; no coordinates in the new reports, CLI
 output, or logs, and the privacy test covers the new routes.

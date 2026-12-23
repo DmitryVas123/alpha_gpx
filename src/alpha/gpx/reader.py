@@ -34,6 +34,8 @@ _XML_ENCODING = re.compile(
 
 
 class ReadErrorCode(StrEnum):
+    """Why a file cannot be read at all (``GpxReadError.code``)."""
+
     EMPTY_FILE = "EMPTY_FILE"
     FILE_TOO_LARGE = "FILE_TOO_LARGE"
     UNSUPPORTED_ENCODING = "UNSUPPORTED_ENCODING"

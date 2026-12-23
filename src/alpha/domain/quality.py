@@ -16,6 +16,8 @@ from alpha.domain.track import Inference, Track
 
 
 class WarningCode(StrEnum):
+    """The code of a ``QualityWarning``; DATA_MODEL.md lists when each is raised."""
+
     NO_TRACKS = "NO_TRACKS"
     INSUFFICIENT_POINTS = "INSUFFICIENT_POINTS"
     INVALID_COORDINATE = "INVALID_COORDINATE"

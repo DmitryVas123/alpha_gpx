@@ -137,6 +137,8 @@ class BaselineParams:
 
 
 class FitStatus(StrEnum):
+    """Outcome of a fit; a plain string compares equal (``"fitted"``)."""
+
     FITTED = "fitted"
     NOT_ENOUGH_DATA = "not enough data"
     NOT_IDENTIFIABLE = "not identifiable"  # the data cannot separate the parameters

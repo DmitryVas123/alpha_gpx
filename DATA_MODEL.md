@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.0`, report format `51`, schema `10`.
+Current versions: algorithm `0.3.1`, report format `51`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -468,7 +468,7 @@ Implemented in `alpha.domain.analysis`; `analyse(track, params) ->
 Analysis` is a pure function.
 
 ``` python
-ALGORITHM_VERSION = "0.3.0"   # 0.3.0 added `elevation`
+ALGORITHM_VERSION = "0.3.1"   # 0.3.1: one point gives unknown, not 0
 
 @dataclass(frozen=True)
 class AnalysisParams:                 # validated in __post_init__
@@ -685,7 +685,8 @@ Format history:
 -   50 (Phase 21.5): the offline basemap's plan and download (§6.2,
     ADR-050).
 -   51 (Phase 23.3): named stretches and every walk over one (§7.22,
-    ADR-053); the stretch report gains `saved_as` with `--save`.
+    ADR-053); the stretch report gains `saved_as` with `--save`; the data
+    check gains `without_effort_ids` and `without_notes_ids` (§7.13).
 
 The report itself contains:
 
@@ -1517,9 +1518,12 @@ def overlap(a: Track, b: Track, params) -> Overlap  # a_on_b, b_on_a, score = mi
     recording notes (`to_fix` false): usual for GPS and handled by the
     analysis.
 -   `unnoted_activity_ids`: activities without an effort, or without any
-    condition or equipment.
+    condition or equipment; `without_effort_ids` and `without_notes_ids`
+    say which is missing, so a hint adds only that (the CLI's example sets
+    an effort only where there is none).
 -   JSON: `format_version`, `tracks_checked`, `items[]` (`track_id`,
-    `name`, `kind`, `issues[]`), `unnoted_activity_ids`. Nothing is changed.
+    `name`, `kind`, `issues[]`), `unnoted_activity_ids`,
+    `without_effort_ids`, `without_notes_ids`. Nothing is changed.
 
 ### 7.14 Plan export with estimated times (Phase 14.5, ADR-031)
 

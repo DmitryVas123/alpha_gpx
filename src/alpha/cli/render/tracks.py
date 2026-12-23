@@ -226,7 +226,7 @@ def track_list(items: Sequence[TrackListItem], out: TextIO) -> None:
     if not items:
         print("No tracks imported yet. Use: alpha import FILE.gpx", file=out)
         return
-    dem_w = max(len(_dem_label(i)) for i in items) + 2
+    dem_w = max(len("DEM"), *(len(_dem_label(i)) for i in items)) + 2
     print(
         f"{'ID':>4}  {'KIND':<10}{'DATE (UTC)':<12}{'DISTANCE':>10}{'ASCENT':>9}"
         f"{'MOVING':>9}  {'DEM':<{dem_w}}NAME",

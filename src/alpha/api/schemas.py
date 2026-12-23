@@ -276,6 +276,9 @@ class ImportResult(Strict):
         description="new tracks starting within 2 min of a stored one, with a "
         "length within 3 % (only flagged)"
     )
+    too_few_points: list[int] = Field(
+        description="new tracks with fewer than 2 points: nothing can be measured"
+    )
 
 
 class TrackEdit(Strict):
@@ -1575,6 +1578,10 @@ class DataCheck(Strict):
     unnoted_activity_ids: list[int] = Field(
         description="activities without an effort, or without any condition "
         "or equipment"
+    )
+    without_effort_ids: list[int] = Field(description="activities without an effort")
+    without_notes_ids: list[int] = Field(
+        description="activities without any condition or equipment"
     )
 
 

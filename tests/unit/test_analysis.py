@@ -96,6 +96,19 @@ def test_planned_route_time_metrics_are_unknown() -> None:
         assert getattr(s, name) is None, name
 
 
+def test_one_point_has_no_changes_or_times() -> None:
+    # One point: its height is known, but ascent, descent, 3D distance and
+    # time metrics need two points, so they are unknown, not zero.
+    a = analyse(make_track([LAT0], ele=[640.0], time=[1.9e9]))
+    s = a.summary
+    assert s.distance_m == 0.0
+    assert s.min_elevation_m == s.max_elevation_m == 640.0
+    for name in ("distance_3d_m", "ascent_m", "descent_m", "elapsed_time_s"):
+        assert getattr(s, name) is None, name
+    assert s.moving_time_s is None
+    assert WarningCode.INSUFFICIENT_POINTS in {w.code for w in a.warnings}
+
+
 def test_track_without_elevation() -> None:
     s = analyse(line_track(10.0, 500.0)).summary
     assert s.distance_m == pytest.approx(500.0, rel=0.01)

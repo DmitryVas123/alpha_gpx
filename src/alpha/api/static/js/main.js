@@ -181,7 +181,7 @@ async function importFiles(files) {
     return;
   }
   let imported = 0, known = 0, firstNew = null;
-  const failed = [], added = [], duplicates = [];
+  const failed = [], added = [], duplicates = [], fewPoints = [];
   for (const [n, file] of gpx.entries()) {
     status(t("Importing {n} of {all}: {name}", { n: n + 1, all: gpx.length, name: file.name }));
     try {
@@ -192,6 +192,7 @@ async function importFiles(files) {
       if (r.created) imported += 1; else known += 1;
       if (r.created) added.push(...r.tracks);
       duplicates.push(...(r.likely_duplicates || []));
+      fewPoints.push(...(r.too_few_points || []));
       if (r.created && firstNew == null && r.tracks.length) firstNew = r.tracks[0].id;
     } catch (e) { failed.push(`${file.name} (${e.message})`); }
   }
@@ -208,10 +209,13 @@ async function importFiles(files) {
     parts.push(" ", link(d.track_id, `#${d.track_id}`), " " + t("looks like a duplicate of #{of} (same start and length): "
       + "keep both, or delete one (Delete… in its header).", { of: d.of_track_id }));
   }
+  for (const id of fewPoints) {
+    parts.push(" ", link(id, `#${id}`), " " + t("has fewer than 2 points: distance, ascent, and times cannot be measured."));
+  }
   if (skipped) parts.push(" " + t("{n} files were not GPX or FIT.", { n: skipped }));
   if (archiveNote) parts.push(archiveNote);
   if (failed.length) parts.push(" " + failed.join(" · "));
-  status(parts, failed.length > 0 || openDuplicates.length > 0, true);
+  status(parts, failed.length > 0 || openDuplicates.length > 0 || fewPoints.length > 0, true);
   await loadTracks();
   if (firstNew != null) location.hash = `#/track/${firstNew}/overview`; else render();
   refreshPreviews();

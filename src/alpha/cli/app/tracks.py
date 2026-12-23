@@ -131,6 +131,12 @@ def _import(args: argparse.Namespace, out: TextIO) -> int:
             print(f"{path.name}: {verb}", file=out)
             for record in outcome.tracks:
                 print(f"  {render.record_line(record)}", file=out)
+                if record.id in outcome.too_few_points:
+                    print(
+                        f"  warning: #{record.id} has fewer than 2 points: distance, "
+                        "ascent, and times cannot be measured",
+                        file=out,
+                    )
             duplicates += outcome.likely_duplicates
         if files:
             render.import_summary(len(files), new, known, failed, duplicates, out)

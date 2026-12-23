@@ -82,6 +82,13 @@ export function clock(s) {
   const text = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
   return days ? `${text} ${t("+{n} d", { n: days })}` : text;
 }
+// The width of a chart's coordinate system: about the width it is drawn at, so
+// that its 11 px labels stay 11 px on a phone (a fixed 1000 shrinks them to 4).
+export const chartWidth = () => {
+  const room = document.querySelector("main")?.clientWidth || window.innerWidth;
+  return Math.round(Math.min(1000, Math.max(360, room - 32)));
+};
+
 export const signed = (v, fmt) => (v == null ? "–" : (v >= 0 ? "+" : "−") + fmt(Math.abs(v)));
 export const pct = (m, total) => (total > 0 ? `${Math.round((100 * m) / total)} %` : "–");
 export const trackName = (r) => `#${r.id} ${r.name || t("(unnamed)")}`;

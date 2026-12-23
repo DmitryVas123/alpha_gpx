@@ -12,6 +12,9 @@ IntArray = npt.NDArray[np.int32]
 
 
 class TrackKind(StrEnum):
+    """A recorded activity, a planned route, or not known; a plain string
+    compares equal (``track.kind == "planned"``)."""
+
     PLANNED = "planned"
     ACTIVITY = "activity"
     UNKNOWN = "unknown"

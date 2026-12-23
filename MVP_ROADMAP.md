@@ -48,7 +48,7 @@ has one place: the detailed record of finished phases is in
 
 Release `0.8.0` (CHANGELOG.md) has Phases 0 to 23; `0.7.0` is on PyPI
 as `alpha-gpx`, and 0.8.0 is ready for the owner's upload.
-Versions: algorithm `0.3.0`, report format `51`, database schema `10`.
+Versions: algorithm `0.3.1`, report format `51`, database schema `10`.
 The test suite has about 2,450 tests, including architecture rules,
 golden outputs, the adversarial explanation set, and the library guide's
 examples.

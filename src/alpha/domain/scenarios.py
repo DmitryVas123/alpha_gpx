@@ -122,7 +122,12 @@ class TimelinePoint:
 class ScenarioResult:
     """Estimated durations of one method on one analysis: a scenario per
     speed multiplier with its breakdown, the assumptions with their source,
-    the inputs used, and notes on what the estimate leaves out."""
+    the inputs used, and notes on what the estimate leaves out.
+
+    For a method other than DIN 33466 the speeds in ``assumptions`` were not
+    used (``SCENARIO_METHODS[method].uses_din_speeds`` is False): leave them
+    out when storing the result, as ALPHA's own reports do.
+    """
 
     method: str
     method_version: str
@@ -287,6 +292,14 @@ def swiss_breakdown(
 
 @dataclass(frozen=True)
 class ScenarioMethod:
+    """A registered duration method (``SCENARIO_METHODS[name]``).
+
+    ``description`` has its formula; ``uses_din_speeds`` is True only for
+    DIN 33466. The other methods use published speeds of their own: on their
+    results only the break, delay, source, and label of ``assumptions``
+    apply, and the speeds there are not what the method used.
+    """
+
     name: str
     version: str
     description: str
@@ -346,8 +359,10 @@ SCENARIO_METHODS: dict[str, ScenarioMethod] = {
 def scenario_inputs(summary: TrackSummary) -> ScenarioInputs:
     if summary.ascent_m is None or summary.descent_m is None:
         raise ScenarioInputError(
-            "ascent and descent are unknown (incomplete elevation); "
-            "DIN 33466 needs both"
+            msg(
+                "ascent and descent are unknown (incomplete elevation); "
+                "every duration method needs both"
+            )
         )
     return ScenarioInputs(summary.distance_m, summary.ascent_m, summary.descent_m)
 
@@ -402,7 +417,16 @@ def run_scenarios(
                 )
             )
         assumptions = replace(assumptions, label=spec.label)
-    inputs = method_inputs(analysis)
+    try:
+        inputs = method_inputs(analysis)
+    except ScenarioInputError:
+        raise ScenarioInputError(
+            msg(
+                "ascent and descent are unknown (incomplete elevation); "
+                "{method} needs both",
+                method=spec.label,
+            )
+        ) from None
     scenarios = tuple(
         DurationScenario(
             label=_label(k, speed_multipliers),

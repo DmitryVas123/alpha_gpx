@@ -5,7 +5,7 @@ from typing import TextIO
 from alpha.application.pacing import PacingView
 from alpha.application.same_line import SameLineView
 from alpha.application.stretch import StretchView
-from alpha.cli.render.common import hm
+from alpha.cli.render.common import hm, up_down
 from alpha.cli.render.tracks import record_line
 
 
@@ -21,7 +21,7 @@ def stretch(v: StretchView, out: TextIO) -> None:
     )
     print(f"  Distance        {s.distance_m / 1000:.2f} km", file=out)
     if s.ascent_m is not None and s.descent_m is not None:
-        print(f"  Ascent/descent  +{s.ascent_m:.0f} m / -{s.descent_m:.0f} m", file=out)
+        print(f"  Ascent/descent  {up_down(s.ascent_m, s.descent_m)}", file=out)
         print(
             f"  Elevation       {s.ele_start_m:.0f} m -> {s.ele_end_m:.0f} m"
             f" (lowest {s.min_elevation_m:.0f} m, highest {s.max_elevation_m:.0f} m)",
@@ -51,7 +51,7 @@ def stretch(v: StretchView, out: TextIO) -> None:
         )
         if s.ascent_m_h is not None and s.descent_m_h is not None:
             print(
-                f"  Per moving hour +{s.ascent_m_h:.0f} m / -{s.descent_m_h:.0f} m",
+                f"  Per moving hour {up_down(s.ascent_m_h, s.descent_m_h)}",
                 file=out,
             )
     for w in s.warnings:
@@ -75,7 +75,7 @@ def pacing(v: PacingView, out: TextIO) -> None:
         file=out,
     )
     for b in p.bands:
-        if b.distance_m <= 0:
+        if b.distance_m < 5:  # shown as 0.00 km: its speed would be noise
             continue
         speed = "-" if b.speed_m_s is None else f"{b.speed_m_s * 3.6:.1f} km/h"
         vertical = "-" if b.vertical_m_h is None else f"{b.vertical_m_h:.0f} m/h"
@@ -89,7 +89,7 @@ def pacing(v: PacingView, out: TextIO) -> None:
         updown = (
             "-"
             if x.ascent_m is None or x.descent_m is None
-            else f"+{x.ascent_m:.0f} m / -{x.descent_m:.0f} m"
+            else up_down(x.ascent_m, x.descent_m)
         )
         factor = "-" if x.speed_factor is None else f"x{x.speed_factor:.2f}"
         print(
