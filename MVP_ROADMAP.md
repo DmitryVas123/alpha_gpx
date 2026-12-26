@@ -60,14 +60,100 @@ hard; COP30 for all of them and DGM1 for the Bavarian ones
 
 ## Next phase
 
-Not chosen yet. Phase 24 below waits for the owner's decision; the
-unscheduled ideas are in [Project_Backlog.md](Project_Backlog.md).
+### Phase 24 --- Seeing the walk
+
+Goal: pictures that answer "where did I gain or lose time, and how do the
+methods differ along the way", on the page, from values ALPHA already
+calculates. The owner's choices (2026-12-26): a profile coloured by pace,
+time against distance, the methods along one hike on the map, a replay of
+a walk, racing earlier walks over a named stretch, and a time slider on
+the map of all hikes; a 3D terrain flyover stays in the backlog.
+
+What exists: profile bins with their moving time (ADR-009); the scenario
+timeline, which applies each method to the route up to a point (Phase
+14.1); the four methods (ADR-046); the same-line stretches (ADR-034) and
+the walks over a named stretch (ADR-053); the local map with a track's
+line (ADR-022) and all lines (ADR-049). There is no animation yet.
+
+Rules for every step (ADR-054, written in 24.1 before the first picture):
+
+-   **A static twin:** every animation has a static chart or a table with
+    the same values; no number is only in motion.
+-   **Motion on request:** nothing moves until the user presses Play; with
+    the system's "reduce motion" setting the page steps instead of
+    animating.
+-   **Labels:** replayed times are *recorded*, method times *estimated*;
+    a picture never says which method is "right" or that a route is
+    safe, and differences are shown as differences, not verdicts.
+-   **Coordinates as today:** only through `GET /tracks/{id}/geometry`
+    and `GET /map/tracks`; the new reports carry distances and times only,
+    and the privacy test requests every new route.
+-   **No new library and no download:** plain SVG and the vendored
+    MapLibre; every text through `t()` with its German entry.
+
+Steps:
+
+-   **24.1 The rules and a profile coloured by pace.** ADR-054 (the rules
+    above). Each 50 m bin's speed factor (DIN 33466 time of the bin over
+    its moving time), smoothed over a window in metres (a parameter: a
+    single bin is about a minute of walking and too noisy). The window is
+    chosen on generated walks with a known pace and recorded in the ADR,
+    like ADR-034's noise floors. The profile's line is coloured by it,
+    with a legend and the table of the pacing bands as its twin. Plans
+    and walks without moving time get no colour. Report format 52.
+-   **24.2 Time against distance.** Distance across, moving time down; a
+    steeper line is a slower part. For the walks over a named stretch and
+    over the same line (each walk's time at the stretch's 50 m bins, from
+    its own profile, scaled to the stretch's length), and for an activity
+    linked to a plan: the plan's estimate (faster, baseline, slower) as a
+    band and the recorded walk as a line. Twin: the table of times at the
+    stretch's kilometres.
+-   **24.3 The methods along one hike, on the map.** A new report, no
+    coordinates: each method's baseline moving time from the start at
+    every 50 m bin (the timeline rule applied at every bin) and, for an
+    activity, the recorded moving time. On the map: each method's hour
+    marks along the line, and the line coloured by how far the methods
+    are apart in each kilometre; under it, a chart of each method's time
+    minus DIN 33466 against distance. Plans and activities; the
+    difference is labelled estimated, the recorded line recorded.
+-   **24.4 Replay of a walk.** A dot moves along the line on the map and
+    the profile's cursor with it, by recorded time: Play, Pause, speed
+    (×60, ×300, ×900), a scrubber, and the clock. Stops show as the clock
+    running while the dot stays. Positions come from the profile bins'
+    times and the distances the map already has: no new coordinate route.
+    Twin: the profile with its cursor and the times table.
+-   **24.5 Racing earlier walks, and named stretches easier to read.** Two
+    to five walks over a named stretch start together on its profile (24.2's
+    data, no map); the gap to the fastest at the end. With it the UX
+    session's asks (2026-12-19): each walk's ascent over the stretch,
+    plain words ("faster or slower than usual here") with the factor as a
+    detail, the median line and the band labelled in the chart, and the
+    walks left out listed with the reason ("Not listed: #16, the other
+    direction").
+-   **24.6 A time slider on the map of all hikes.** A range of dates to
+    show, Play by month, colour by year or season; the counts per year as
+    its twin. `GET /map/tracks` already has each line's date.
+-   **24.7 UX session and release 0.9.0.** A hiker and an accessibility
+    tester (keyboard, screen reader, reduce motion, phone width, German)
+    on invented walks; fixes; docs; release 0.9.0 (upload by the owner).
+
+Exit criteria: the four checks, the docs build, and the explanation
+evaluation pass; goldens unchanged except `format_version`; ADR-054 holds
+the smoothing window with its measurements; no coordinates in the new
+reports, CLI output, or logs, and the privacy test covers the new routes;
+every animated view has its static twin and does not move before Play or
+with "reduce motion" (checked in a headless browser).
+
+Not in this phase: a 3D terrain flyover (terrain tiles from the terrain
+models would need a new route and an ADR; in the backlog); exporting an
+animation as a video or GIF; replaying several walks on the map at once
+(24.5 races them on the profile).
 
 ## Planned later
 
 Each is planned here in full when it becomes the next phase.
 
--   **Phase 24 --- ALPHA as an MCP server: a decision first.** Later, by the
+-   **Phase 25 --- ALPHA as an MCP server: a decision first.** Later, by the
     owner's choice (2026-12-16). A
     read-only, local (stdio) server would let an AI client ask about the
     stored hikes. Before any code, an ADR decides whether ALPHA offers
@@ -83,8 +169,8 @@ Each is planned here in full when it becomes the next phase.
 
 ### Needs data or the owner's input
 
--   **Upload 0.8.0 to PyPI (the owner's step).** After the merge and the
-    `v0.8.0` tag: build, `twine check`, upload as in README "Releasing".
+-   **Upload 0.8.0 to PyPI (the owner's step).** Tagged `v0.8.0`
+    (2026-12-26); build, `twine check`, upload as in README "Releasing".
     The 0.7.0 tokens are best replaced by one scoped to `alpha-gpx`.
 -   **Named stretches on real walks.** The 90 % share and the 0.92–1.08
     range (ADR-053) come from generated walks; a stretch saved on a route

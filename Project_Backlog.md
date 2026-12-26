@@ -1,21 +1,18 @@
 # Project Backlog
 
-Updated 2026-12-16 (Phases 21 to 23 scheduled in the roadmap). Ideas that are not scheduled yet, each with why and
+Updated 2026-12-26 (Phase 24 scheduled in the roadmap). Ideas that are not scheduled yet, each with why and
 what it needs. When an idea is scheduled, it moves to the next phase in
 [MVP_ROADMAP.md](MVP_ROADMAP.md) and leaves this list; what was delivered
 is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Ideas
 
-- **Named stretches easier to read (UX session, 2026-12-19)**
-  - **Why:** the hiker read "0.84 (beyond chance)" on the fastest walk as
-    "slow that day"; the table shows no ascent per walk, so a walk that
-    climbed less is not visible as such, and walks left out (the other
-    direction) are mentioned only in a note.
-  - **Needs:** each walk's ascent over the stretch; plain words ("faster
-    or slower than usual here") with the factor as a detail; the median
-    line and the band labelled in the chart; "Not listed: #16 (other
-    direction)". On real walks first (the open item on real walks).
+- **A 3D terrain flyover**
+  - **Why:** the track draped over the terrain in MapLibre's 3D view, a
+    picture of the whole route at once.
+  - **Needs:** terrain tiles from the terrain models ALPHA stores
+    (`alpha.dem`), served by a new route, and an ADR; only after Phase 24
+    shows which pictures are used.
 - **Named stretches in the library (UX session, 2026-12-19)**
   - **Why:** the developer wanted "my times up to the hut over the years"
     from Python; the passes and their measure are pure domain functions.
