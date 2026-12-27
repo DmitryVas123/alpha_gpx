@@ -255,6 +255,8 @@ class PlanPointTime:
     recorded_moving_s: float | None  # None: not passed, or no times
     recorded_elapsed_s: float | None
     offset_m: float | None  # straight line from the plan point to the pass
+    # Faster and slower scenario per estimate (Phase 24.2), as estimated_s.
+    estimated_range_s: tuple[tuple[float, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -367,9 +369,16 @@ def _points_on_activity(
                 None if j is None else float(moving[j] - moving[start]),
                 None if j is None else _elapsed(times, start, j),
                 None if passed is None else passed.offset_m,
+                tuple(_range_at(r, i) for r in results),
             )
         )
     return tuple(out), passes[0] is not None
+
+
+def _range_at(result: ScenarioResult, i: int) -> tuple[float, float]:
+    labels = [x.label for x in result.scenarios]
+    times = result.timeline[i].moving_s
+    return times[labels.index("faster")], times[labels.index("slower")]
 
 
 def _elapsed(times: FloatArray, start: int, j: int) -> float | None:

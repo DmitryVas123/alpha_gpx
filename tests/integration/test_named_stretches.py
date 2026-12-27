@@ -194,6 +194,13 @@ def test_every_walk_over_the_stretch_by_date(ws: Workspace) -> None:
     ratios = [w.ratio_to_median for w in view.walks]
     assert ratios == pytest.approx([1.0, 1.2, 0.8], rel=0.03)
     assert [w.beyond_chance for w in view.walks] == [False, True, True]
+    # Time against distance (24.2): every 50 m of the stretch's 400 m, from
+    # 0 to the walk's moving time over it (400 m at 1.0, 1.2, 0.8 m/s).
+    for w, seconds in zip(view.walks, (400, 333, 500), strict=True):
+        assert w.moving_along is not None and len(w.moving_along) == 9
+        assert w.moving_along[0] == 0
+        assert w.moving_along[-1] == pytest.approx(seconds, rel=0.03)
+        assert w.moving_along[4] == pytest.approx(seconds / 2, rel=0.05)
 
 
 def test_two_walks_give_no_ratio(ws: Workspace) -> None:
@@ -257,7 +264,7 @@ def test_the_commands(tmp_path: Path) -> None:
     assert "Walked 3 times" in text and text.count("beyond chance") == 2
     code, text = run(tmp_path, "stretches", "show", "1", "--json")
     report = json.loads(text)
-    assert report["format_version"] == REPORT_FORMAT_VERSION == "52"
+    assert report["format_version"] == REPORT_FORMAT_VERSION == "53"
     assert report["stretch"]["name"] == "The climb"
     assert [w["track_id"] for w in report["walks"]] == [1, 2, 3]
     assert [w["beyond_chance"] for w in report["walks"]] == [False, True, True]

@@ -131,6 +131,11 @@ class Walk:
     # begun elsewhere starts away from 0. None: never near the line.
     start_distance_m: float | None = None
     end_distance_m: float | None = None
+    # Time against distance (Phase 24.2): moving seconds on the line up to
+    # each of LineComparison.along_distances_m, in the reference's order;
+    # None at an edge whose bin the walk was not near, and None as a whole
+    # for a walk the other way round.
+    moving_along: tuple[float | None, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +143,8 @@ class LineComparison:
     stretches: tuple[Stretch, ...]
     walks: tuple[Walk, ...]  # the reference first
     params: LineComparisonParams
+    # The reference's profile bin edges: its start, then every bin's end.
+    along_distances_m: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -388,6 +395,16 @@ def compare_line(
                     beyond,
                 )
             )
+        along: tuple[float | None, ...] | None = None
+        if not reversed_:
+            per_bin = np.bincount(
+                path[on], weights=line.moving[on], minlength=len(ref.bins)
+            )
+            clock = np.concatenate([[0.0], np.cumsum(per_bin)])
+            known = np.concatenate([[bool(covered[0])], covered])
+            along = tuple(
+                float(v) if k else None for v, k in zip(clock, known, strict=True)
+            )
         matched = np.flatnonzero(on)
         ends = [
             None
@@ -410,6 +427,8 @@ def compare_line(
                 tuple(parts),
                 ends[0],
                 ends[1],
+                along,
             )
         )
-    return LineComparison(stretches, tuple(walks), p)
+    edges = (ref.bins[0].start_distance_m, *(b.end_distance_m for b in ref.bins))
+    return LineComparison(stretches, tuple(walks), p, tuple(float(e) for e in edges))

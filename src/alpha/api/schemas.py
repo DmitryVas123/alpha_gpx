@@ -385,6 +385,9 @@ class PlanPoint(Strict):
     kind: str
     distance_m: int
     estimated_s: list[int]  # baseline, aligned with estimates
+    estimated_range_s: list[list[int]] = Field(
+        description="faster and slower scenario, aligned with estimates"
+    )
     recorded: PlanRecorded
     offset_m: float | None
 
@@ -1516,6 +1519,10 @@ class SameLineWalk(Strict):
         description="where on this line the walk began (16.1); null: not near it"
     )
     end_distance_m: float | None
+    moving_s_along: list[float | None] | None = Field(
+        description="moving seconds on the line up to along_distances_m; "
+        "null for a walk the other way round"
+    )
     stretches: list[SameLineWalkStretch]
 
 
@@ -1531,6 +1538,7 @@ class SameLine(Strict):
     chance_range: list[float] | None
     unknown_reason: str | None
     activities_compared: int
+    along_distances_m: list[float]
     stretches: list[SameLineStretch]
     walks: list[SameLineWalk]
     left_out: list[ProgressLeftOut]
@@ -1882,6 +1890,9 @@ class StretchWalk(Strict):
     speed_factor: float | None = Field(description="DIN 33466 time / moving time")
     ratio_to_median: float | None = Field(description="null with fewer than 3 walks")
     beyond_chance: bool | None
+    moving_s_along: list[float] | None = Field(
+        description="moving seconds from the start at along_distances_m"
+    )
     warnings: list[StretchWarning]
 
 
@@ -1896,6 +1907,7 @@ class StretchWalks(Strict):
     chance_range: list[float]
     min_walks_for_chance: int
     activities_compared: int
+    along_distances_m: list[float]
     walks: list[StretchWalk]
     left_out: list[ProgressLeftOut]
     notes: list[str]

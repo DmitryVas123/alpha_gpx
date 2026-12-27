@@ -12,6 +12,8 @@ terrain) and the last third 0.8 / 0.9236 = 0.866 (slower). Only the bins
 within half a window of the 6 km mark mix both.
 """
 
+import itertools
+
 import pytest
 
 from alpha.domain.analysis import AnalysisParams, analyse
@@ -20,6 +22,8 @@ from alpha.domain.pacing import (
     PACE_WINDOW_M,
     PaceAlong,
     PacingParams,
+    along_positions,
+    moving_along,
     pace_along,
     pacing,
 )
@@ -95,3 +99,36 @@ def test_the_window_is_checked() -> None:
     for bad in (99.0, 5001.0):
         with pytest.raises(ValueError, match="window_m"):
             PacingParams(window_m=bad)
+
+
+# --- time against distance (Phase 24.2) -------------------------------------------
+
+
+def test_positions_end_at_the_length() -> None:
+    assert along_positions(120) == (0, 50, 100, 120)
+    assert along_positions(100) == (0, 50, 100)
+    with pytest.raises(ValueError):
+        along_positions(0)
+
+
+def test_moving_time_along_a_stretch_scaled_to_its_length() -> None:
+    # The first third climbs at 3.3 s per 2 m: 4950 s for 3 km, 2475 s at
+    # half. Measured as a stretch of 1500 m, the walk's 3 km are scaled to
+    # it: 4950 s at 1500 m, 2475 s at 750 m.
+    t = hike()
+    analysis = analyse(t, AnalysisParams())
+    times = moving_along(t, analysis, 0.0, 3000.0, 1500.0)
+    assert times is not None and len(times) == len(along_positions(1500))
+    assert times[0] == 0
+    assert times[15] == pytest.approx(2475, rel=REL)
+    assert times[-1] == pytest.approx(4950, rel=REL)
+    assert all(b >= a for a, b in itertools.pairwise(times))
+    # From 3 km, the flat third: 2700 s.
+    flat = moving_along(t, analysis, 3000.0, 6000.0, 3000.0)
+    assert flat is not None and flat[-1] == pytest.approx(2700, rel=REL)
+    assert (
+        moving_along(
+            hike(with_time=False), analyse(hike(with_time=False)), 0, 3000, 3000
+        )
+        is None
+    )

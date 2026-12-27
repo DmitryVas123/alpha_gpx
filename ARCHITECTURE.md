@@ -106,7 +106,7 @@ alpha_gpx/
 │   │   ├── same_climb.py          # the same climb on any activity (ADR-040)
 │   │   ├── named_stretch.py       # walks over a named stretch (ADR-053)
 │   │   ├── climb_performance.py   # times and rate of one walk up a climb (16.3)
-│   │   ├── pacing.py              # pace by gradient band, part, and along the way (ADR-033, 054)
+│   │   ├── pacing.py              # pace by gradient band, part, and along the way; time against distance (ADR-033, 054)
 │   │   ├── line_comparison.py     # walks of one line, aligned bin by bin (ADR-034)
 │   │   ├── route.py               # a plan with its way back (ADR-035)
 │   │   ├── daylight.py            # sunrise, sunset, civil twilight (ADR-037)
@@ -195,7 +195,8 @@ alpha_gpx/
 │           │                      #   main (router), api (state), dom, i18n, i18n-de,
 │           │                      #   tracks (list, Edit mode), detail (tabs), profile,
 │           │                      #   paths, dem, scenarios (timeline), compare, explain,
-│           │                      #   progress (charts), infographics, views (speeds),
+│           │                      #   progress (charts), infographics, time_chart (time
+│           │                      #   against distance), views (speeds),
 │           │                      #   context (notes, season), weather, check (data
 │           │                      #   check, what would help), notes (server texts in
 │           │                      #   German), plans (side by side), sheet

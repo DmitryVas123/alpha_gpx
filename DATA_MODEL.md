@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.1`, report format `52`, schema `10`.
+Current versions: algorithm `0.3.1`, report format `53`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -689,6 +689,10 @@ Format history:
     check gains `without_effort_ids` and `without_notes_ids` (§7.13).
 -   52 (Phase 24.1): the pacing report gains `along`, pace along the way
     (§7.15, ADR-054).
+-   53 (Phase 24.2): time against distance. The named-stretch walks
+    report gains `along_distances_m` and each walk's `moving_s_along`
+    (§7.22); the same-line report the same (§7.16); the plan's points in
+    `plan_against_activity` gain `estimated_range_s` (§7.2).
 
 The report itself contains:
 
@@ -989,7 +993,10 @@ pass; null: not passed). The points are found in order within
 `OverlapParams.point_distance_m` (100 m), each at least
 `min_along_share` (0.5) of the plan's distance from the previous one along
 the activity, less 100 m. `start_passed` false: recorded times count from
-the activity's start. Empty without timestamps.
+the activity's start. Empty without timestamps. `estimated_range_s[]`
+(Phase 24.2): per estimate, the faster and slower scenario's moving time
+to the point, `[faster, slower]`; the page shades it around the baseline in
+its time-against-distance chart.
 
 **Alternatives side by side** (Phase 14.3, `application.alternatives`): two
 to four tracks in the order given, each with distance, ascent, descent,
@@ -1660,7 +1667,13 @@ def compare_line(reference, others, params) -> LineComparison | None
     `reversed`, `share`, `moving_time_s`, outside times,
     `start_distance_m` and `end_distance_m`: the middle of the reference
     bin matched by the walk's first and last bin near the line, along the
-    reference, null when never near it (16.1), `stretches[]`),
+    reference, null when never near it (16.1), `moving_s_along` (Phase
+    24.2: moving seconds on the line up to each of `along_distances_m`,
+    the reference's start and every bin end, summed in the reference's
+    order over the walk's bins matched within `max_distance_m`; null at
+    an edge of a reference bin the walk was not near, and null as a whole
+    for a walk the other way round), `stretches[]`),
+    `along_distances_m`,
     `left_out[]` (followers without timestamps or without the DEM series),
     `notes`. Distances along the reference and times only; no coordinates.
 
@@ -1877,8 +1890,14 @@ def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application
         `min_walks_for_chance`, `activities_compared`, `walks[]`
         (`track_id`, `name`, `started_at_utc`, `effort`, `conditions`,
         `from_m`, `to_m`, `distance_m`, `ascent_m`, `descent_m`,
-        `share_walk_on_stretch`, `share_stretch_on_walk`, and the values
-        above), `left_out[]`, `notes`.
+        `share_walk_on_stretch`, `share_stretch_on_walk`, the values
+        above, and `moving_s_along`), `along_distances_m`, `left_out[]`,
+        `notes`. Time against distance (Phase 24.2,
+        `pacing.moving_along`): `along_distances_m` = 0, 50, 100, … m and
+        the stretch's own length; each walk's `moving_s_along` = its
+        moving seconds from `from_m`, at the same fractions of its own
+        `from_m`–`to_m` (so walks over slightly different ranges line up),
+        interpolated within a bin; null without moving time.
 -   No coordinates. Exit codes: unknown stretch 4, a name taken or empty 5,
     a range refused or a stretch under 200 m 3.
 -   API (Phase 23.4): `GET /stretches` (the list), `POST /stretches`

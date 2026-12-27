@@ -48,6 +48,9 @@ def _plan_report(p: PlanAgainstActivity | None) -> dict[str, Any] | None:
                 "kind": x.kind,
                 "distance_m": round(x.distance_m),
                 "estimated_s": [round(v) for v in x.estimated_s],
+                "estimated_range_s": [
+                    [round(lo), round(hi)] for lo, hi in x.estimated_range_s
+                ],
                 "recorded": {
                     "provenance": "observed",
                     "moving_time_s": _round(x.recorded_moving_s, 0),

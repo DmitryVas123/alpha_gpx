@@ -8,6 +8,7 @@ import { api, elevationQuery } from "./api.js";
 import { button, chartWidth, el, hm, km, metres, num, seriesNote, showError, svgEl, table } from "./dom.js";
 import { t } from "./i18n.js";
 import { issueLabel, noteText } from "./notes.js";
+import { timeAt, timeChart, timeLegend } from "./time_chart.js";
 
 const send = (path, method, body) => api(path, {
   method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
@@ -75,7 +76,8 @@ async function renderStretch(container, id) {
     error,
     el("p", {}, walks.length === 1 ? t("Walked once (checked {n} activities).", { n: r.activities_compared })
       : t("Walked {count} times (checked {n} activities).", { count: walks.length, n: r.activities_compared })),
-    ...(walks.length ? [chart(r), walkTable(r)] : [el("p", { class: "empty" }, t("No activity went over this stretch yet."))]),
+    ...(walks.length ? [chart(r), walkTable(r), ...timeSection(r)]
+      : [el("p", { class: "empty" }, t("No activity went over this stretch yet."))]),
     ...leftOut(r),
     seriesNote(r.elevation_series),
     el("ul", { class: "notes" }, ...r.notes.map((n) => el("li", {}, noteText(n)))));
@@ -152,6 +154,34 @@ function chart(r) {
       + "the day-to-day range on generated walks. Highlighted: beyond it.", { low: num(low, 2), high: num(high, 2) })
     : t("Speed factor (DIN 33466 time / moving time) of each walk; with {n} or more walks the day-to-day range is shown.",
       { n: r.min_walks_for_chance })));
+}
+
+// Time against distance (Phase 24.2): every walk's moving time from the
+// stretch's start, its own part scaled to the stretch's length; the latest
+// walk highlighted. Twin: the table of times at a quarter, half, three
+// quarters, and the end.
+function timeSection(r) {
+  const walks = r.walks.filter((w) => w.moving_s_along);
+  if (!walks.length) return [];
+  const latest = walks[walks.length - 1];
+  const name = (w) => `${date(w)} #${w.track_id}`;
+  const chart = timeChart({
+    label: t("Moving time against distance over the stretch, one line per walk"),
+    series: walks.map((w) => ({ label: name(w), distances: r.along_distances_m, values: w.moving_s_along,
+      style: w === latest ? "main" : "other" })),
+  });
+  const length = r.along_distances_m.at(-1);
+  const at = [0.25, 0.5, 0.75, 1].map((f) => f * length);
+  const rows = walks.map((w) => el("tr", {}, el("td", {}, w === latest ? el("strong", {}, name(w)) : name(w)),
+    ...timeAt(r.along_distances_m, w.moving_s_along, at).map((v) => el("td", { class: "num" }, hm(v)))));
+  return [
+    el("h3", {}, t("Time against distance") + " ", el("span", { class: "tag observed" }, t("observed"))),
+    chart,
+    timeLegend([["main", t("the latest walk")], ...(walks.length > 1 ? [["other", t("earlier walks")]] : [])]),
+    el("p", { class: "muted" }, t("Distance across, moving time down: a steeper line is a slower part. Each walk's "
+      + "part is scaled to the stretch's length; stops are left out.")),
+    el("div", { class: "scroll" }, table([[t("Walk")], ...at.map((d) => [km(d), true])], rows)),
+  ].filter(Boolean);
 }
 
 function leftOut(r) {

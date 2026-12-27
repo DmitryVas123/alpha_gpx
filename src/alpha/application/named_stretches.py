@@ -35,6 +35,7 @@ from alpha.domain.named_stretch import (
     passes_over,
     ratios_to_median,
 )
+from alpha.domain.pacing import moving_along
 from alpha.domain.profile import points_between
 from alpha.domain.stretch import Stretch, stretch
 from alpha.domain.text import msg
@@ -180,6 +181,9 @@ class StretchWalk:
     din_moving_s: float | None  # DIN 33466 for the stretch as walked
     ratio_to_median: float | None  # speed factor / the median of the passes
     beyond_chance: bool | None
+    # Moving seconds from the stretch's start at along_positions of the
+    # stretch's length (Phase 24.2); None without moving time.
+    moving_along: tuple[float, ...] | None = None
 
     @property
     def speed_factor(self) -> float | None:
@@ -219,7 +223,7 @@ def walks_over(
     """Every pass of a stored activity over the named stretch, by date."""
     p = params or AnalysisParams()
     pp = pass_params or PassParams()
-    found: list[tuple[TrackRecord, StretchPass, Stretch]] = []
+    found: list[tuple[TrackRecord, StretchPass, Stretch, tuple[float, ...] | None]] = []
     left_out: list[LeftOut] = []
     dem: DemProfileRecord | None = None
     with ws.db.transaction() as repo:
@@ -251,22 +255,26 @@ def walks_over(
                 )
                 continue
             for passed in passes:
-                found.append(
-                    (
-                        other,
-                        passed,
-                        measure_pass(track, analysis, passed),
-                    )
+                measured = measure_pass(track, analysis, passed)
+                along = moving_along(
+                    track,
+                    analysis,
+                    measured.start_distance_m,
+                    measured.end_distance_m,
+                    record.distance_m,
                 )
-    dins = [din_moving_s(m) for _, _, m in found]
+                found.append((other, passed, measured, along))
+    dins = [din_moving_s(m) for _, _, m, _ in found]
     factors = tuple(
         None if d is None or not m.moving_s else d / m.moving_s
-        for d, (_, _, m) in zip(dins, found, strict=True)
+        for d, (_, _, m, _) in zip(dins, found, strict=True)
     )
     ratios = ratios_to_median(factors)
     walks = [
-        StretchWalk(rec, passed, measured, din, ratio, beyond_chance(ratio))
-        for (rec, passed, measured), din, ratio in zip(found, dins, ratios, strict=True)
+        StretchWalk(rec, passed, measured, din, ratio, beyond_chance(ratio), along)
+        for (rec, passed, measured, along), din, ratio in zip(
+            found, dins, ratios, strict=True
+        )
     ]
     return StretchWalksView(
         record,

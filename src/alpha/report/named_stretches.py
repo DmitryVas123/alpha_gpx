@@ -5,6 +5,7 @@ from typing import Any
 
 from alpha.application.named_stretches import StretchWalk, StretchWalksView
 from alpha.domain.named_stretch import MIN_PASSES_FOR_CHANCE, NAMED_STRETCH_CHANCE
+from alpha.domain.pacing import along_positions
 from alpha.persistence import NamedStretchRecord
 from alpha.report.common import (
     REPORT_FORMAT_VERSION,
@@ -78,6 +79,9 @@ def _walk(w: StretchWalk) -> dict[str, Any]:
         "speed_factor": _round(w.speed_factor, 3),
         "ratio_to_median": _round(w.ratio_to_median, 3),
         "beyond_chance": w.beyond_chance,
+        "moving_s_along": None
+        if w.moving_along is None
+        else [round(v, 0) for v in w.moving_along],
         "warnings": [{"code": str(x.code), "count": x.count} for x in m.warnings],
     }
 
@@ -101,6 +105,9 @@ def named_stretch_walks_report(view: StretchWalksView) -> dict[str, Any]:
         "chance_range": [low, high],
         "min_walks_for_chance": MIN_PASSES_FOR_CHANCE,
         "activities_compared": view.activities_compared,
+        "along_distances_m": [
+            round(d, 1) for d in along_positions(view.stretch.distance_m)
+        ],
         "walks": [_walk(w) for w in view.walks],
         "left_out": [
             {"track_id": x.track_id, "name": x.name, "reason": x.reason}

@@ -98,6 +98,10 @@ def test_times_at_the_plans_points(tmp_path: Path) -> None:
     assert last.recorded_elapsed_s == pytest.approx(2000)
     assert last.recorded_moving_s == pytest.approx(result.recorded_moving_s)
     assert last.offset_m == pytest.approx(0, abs=1)
+    # The band for time against distance (24.2): faster <= baseline <= slower.
+    ((faster, slower),) = last.estimated_range_s
+    assert faster < last.estimated_s[0] < slower
+    assert first.estimated_range_s == ((0.0, 0.0),)
 
 
 def test_points_in_report_and_cli(tmp_path: Path) -> None:
@@ -111,3 +115,4 @@ def test_points_in_report_and_cli(tmp_path: Path) -> None:
     end = body["points"][-1]
     assert end["recorded"]["elapsed_time_s"] == 2000
     assert len(end["estimated_s"]) == len(body["estimates"])
+    assert len(end["estimated_range_s"]) == len(body["estimates"])

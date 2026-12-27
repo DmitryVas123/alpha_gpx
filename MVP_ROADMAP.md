@@ -95,13 +95,8 @@ Steps:
 
 -   **24.1 The rules and a profile coloured by pace.** Done: ADR-054
     (the rules, a 250 m window, usual 0.94–1.05); report format 52.
--   **24.2 Time against distance.** Distance across, moving time down; a
-    steeper line is a slower part. For the walks over a named stretch and
-    over the same line (each walk's time at the stretch's 50 m bins, from
-    its own profile, scaled to the stretch's length), and for an activity
-    linked to a plan: the plan's estimate (faster, baseline, slower) as a
-    band and the recorded walk as a line. Twin: the table of times at the
-    stretch's kilometres.
+-   **24.2 Time against distance.** Done: named stretches, same line,
+    plan against activity; report format 53.
 -   **24.3 The methods along one hike, on the map.** A new report, no
     coordinates: each method's baseline moving time from the start at
     every 50 m bin (the timeline rule applied at every bin) and, for an

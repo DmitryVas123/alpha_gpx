@@ -258,6 +258,55 @@ def _pace_along(
     )
 
 
+# Time against distance (Phase 24.2): a walk's moving time from the start of a
+# stretch, every 50 m of it (the profile's bin length).
+ALONG_STEP_M = 50.0
+
+
+def along_positions(length_m: float, step_m: float = ALONG_STEP_M) -> tuple[float, ...]:
+    """0, step, 2 step, ... and ``length_m`` itself (the last step shorter)."""
+    if not length_m > 0 or not step_m > 0:
+        raise ValueError("length and step must be > 0")
+    n = int(np.floor(length_m / step_m + 1e-9))
+    out = [k * step_m for k in range(n + 1)]
+    if length_m - out[-1] > 1e-6:
+        out.append(length_m)
+    return tuple(out)
+
+
+def moving_along(
+    track: Track,
+    analysis: Analysis,
+    from_m: float,
+    to_m: float,
+    length_m: float,
+    step_m: float = ALONG_STEP_M,
+) -> tuple[float, ...] | None:
+    """Recorded moving seconds from ``from_m`` on the walk's profile, at
+    ``along_positions(length_m, step_m)`` of a stretch ``length_m`` long:
+    the walk's own ``from_m`` to ``to_m`` scaled to that length, so walks
+    measured over slightly different ranges line up. Moving time is
+    interpolated linearly within a bin. None without moving time or
+    profile bins."""
+    if not to_m > from_m:
+        raise ValueError("to must be after from")
+    bins = analysis.profile
+    moving = moving_s_per_bin(track, bins, analysis) if bins else None
+    if moving is None:
+        return None
+    # Each bin's start and end with the clock before and after it, so a
+    # bin edge that is not the next bin's start (between source segments)
+    # still interpolates within its own bin.
+    edges = np.ravel([(b.start_distance_m, b.end_distance_m) for b in bins])
+    after = np.cumsum(moving)
+    clock = np.ravel(np.column_stack([after - moving, after]))
+    at = from_m + np.array(along_positions(length_m, step_m)) / length_m * (
+        to_m - from_m
+    )
+    seconds = np.interp(at, edges, clock) - np.interp(from_m, edges, clock)
+    return tuple(float(v) for v in seconds)
+
+
 def moving_s_per_bin(
     track: Track, bins: tuple[ProfileBin, ...], analysis: Analysis
 ) -> FloatArray | None:

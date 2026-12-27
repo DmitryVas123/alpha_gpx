@@ -19,6 +19,14 @@ Phase 24: seeing the walk.
     walks with `scripts/eval_pace_along.py`). The Overview tab and `alpha
     pacing` list the slower and faster stretches. Report format `52`: the
     pacing report gains `along`.
+-   **Time against distance** (24.2): distance across, moving time down,
+    for every walk over a named stretch (the latest highlighted), the walks
+    of the same line the same way round, and a plan's estimate (baseline
+    and faster–slower range) against the activity that followed it. Each
+    chart has a table of the same times beside it, a crosshair with the
+    times at the cursor, and colours checked for colour vision
+    deficiency; charts on a track's page now take the width of the
+    details beside the list. Report format `53`.
 
 ## 0.8.0 --- 2026-12-18
 

@@ -99,6 +99,11 @@ def test_the_reference_against_itself() -> None:
     )
     assert [s.vs_reference_s for s in ref.stretches] == [None, None, None]
     assert ref.outside_moving_s == 0
+    # Time against distance (24.2): one value per bin edge, from 0.
+    assert ref.moving_along is not None
+    assert len(ref.moving_along) == len(c.along_distances_m) == 182  # a 0.2 m tail bin
+    assert c.along_distances_m[0] == 0 and ref.moving_along[0] == 0
+    assert ref.moving_along[-1] == pytest.approx(4950 + 2700 + 3780, rel=REL, abs=4)
 
 
 def test_a_walk_slowed_in_the_last_stretch_shows_there_only() -> None:
@@ -117,6 +122,15 @@ def test_a_walk_slowed_in_the_last_stretch_shows_there_only() -> None:
     # 1.25 times the reference's time: outside 0.92-1.08 for three stretches.
     assert [s.beyond_chance for s in w.stretches] == [False, False, True]
     assert [s.beyond_chance for s in c.walks[0].stretches] == [None] * 3
+    # Time against distance: the same up to 6 km, then 25 % more.
+    ref_at, w_at = c.walks[0].moving_along, w.moving_along
+    assert ref_at is not None and w_at is not None
+    six = 120  # the edge at 6000 m
+    assert c.along_distances_m[six] == 6000
+    assert w_at[six] == pytest.approx(ref_at[six], abs=6)
+    w_end, ref_end = w_at[-1], ref_at[-1]
+    assert w_end is not None and ref_end is not None
+    assert w_end - ref_end == pytest.approx(3780 / 0.8 - 3780, abs=8)
 
 
 def test_a_walk_the_other_way_round_gets_the_terrain_of_its_direction() -> None:
@@ -124,7 +138,7 @@ def test_a_walk_the_other_way_round_gets_the_terrain_of_its_direction() -> None:
     c = compare_line(rec(1, walk(line())), [rec(2, back)], THREE)
     assert c is not None
     _, w = c.walks
-    assert w.reversed
+    assert w.reversed and w.moving_along is None  # no line the other way
     # In the reference's stretches: it descends the first, climbs the last.
     assert [s.moving_s for s in w.stretches] == pytest.approx(
         [3780, 2700, 4950], rel=REL, abs=4
