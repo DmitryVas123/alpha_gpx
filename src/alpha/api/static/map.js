@@ -125,8 +125,9 @@ function bandColor(gradient) {
 
 // One line feature per run of vertices whose bin has the same colour.
 // colorOf(bin) returns a colour; bins are profile bins or path bins (both
-// on the profile axis, ADR-022, ADR-025).
-function coloured(geometry, bins, colorOf) {
+// on the profile axis, ADR-022, ADR-025). widthOf(bin), if given, sets the
+// line's width there (Phase 24.3).
+function coloured(geometry, bins, colorOf, widthOf = null) {
   const features = [];
   const binAt = (d) => {
     let lo = 0, hi = bins.length - 1;
@@ -137,10 +138,12 @@ function coloured(geometry, bins, colorOf) {
     let run = null;
     for (let k = 1; k < part.lat_deg.length; k++) {
       const mid = (part.distance_m[k - 1] + part.distance_m[k]) / 2;
-      const color = bins.length ? colorOf(binAt(mid)) : css("--accent");
+      const bin = bins.length ? binAt(mid) : null;
+      const color = bin ? colorOf(bin) : css("--accent");
+      const width = bin && widthOf ? widthOf(bin) : 4;
       const a = [part.lon_deg[k - 1], part.lat_deg[k - 1]], b = [part.lon_deg[k], part.lat_deg[k]];
-      if (run && run.properties.color === color) run.geometry.coordinates.push(b);
-      else { run = { type: "Feature", properties: { color }, geometry: { type: "LineString", coordinates: [a, b] } }; features.push(run); }
+      if (run && run.properties.color === color && run.properties.width === width) run.geometry.coordinates.push(b);
+      else { run = { type: "Feature", properties: { color, width }, geometry: { type: "LineString", coordinates: [a, b] } }; features.push(run); }
     }
   }
   return { type: "FeatureCollection", features };
@@ -219,7 +222,7 @@ async function createMap(container, note, geometry, camera = null) {
 function addLine(map, id, data, width) {
   map.addSource(id, { type: "geojson", data });
   map.addLayer({ id, type: "line", source: id, layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": ["get", "color"], "line-width": width } });
+    paint: { "line-color": ["get", "color"], "line-width": ["coalesce", ["get", "width"], width] } });
 }
 
 // Start (filled) and end (ring) of each track, so a walk begun elsewhere on
@@ -272,11 +275,12 @@ async function basemapNote() {
 
 // Recolour the current track. bins = null goes back to the gradient of the
 // profile bins; otherwise varOf(bin) names a CSS colour token of the page
-// (e.g. "--p-path"), and text replaces the note. Returns false without a map.
-export async function colourTrack(bins, varOf, text) {
+// (e.g. "--p-path"), and text replaces the note; widthOf(bin) optionally
+// sets the width. Returns false without a map.
+export async function colourTrack(bins, varOf, text, widthOf = null) {
   if (!current) return false;
   const data = bins
-    ? coloured(current.geometry, bins, (b) => css(varOf(b)))
+    ? coloured(current.geometry, bins, (b) => css(varOf(b)), widthOf)
     : coloured(current.geometry, current.bins, (b) => bandColor(b.gradient_percent));
   current.map.getSource("track").setData(data);
   current.note.textContent = (bins ? text : GRADIENT_NOTE()) + (await basemapNote());
@@ -317,6 +321,40 @@ export function showStretch(from, to) {
   map.addSource("stretch", { type: "geojson", data });
   map.addLayer({ id: "stretch", type: "line", source: "stretch", layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": css("--accent"), "line-width": 12, "line-opacity": 0.35 } }, "track");
+}
+
+// Is the current map's background dark? The offline basemap is always the
+// light one; without it the background is the page's own (Phase 24.3).
+export async function mapIsDark() {
+  if ((await mapInfo()).basemap) return false;
+  const hex = css("--bg").replace("#", "");
+  if (hex.length !== 6) return false;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.4;
+}
+
+// Full-hour marks along the current track (Phase 24.3): marks are
+// { distance, text, kind } with kind "estimated" or "recorded"; colours are
+// CSS tokens of the page ("--mark-est", "--mark-rec", or their dark twins).
+// An empty list clears them.
+export async function showHourMarks(marks) {
+  if (!current) return;
+  const dark = await mapIsDark();
+  const colour = (kind) => css((dark ? "--mark-dark-" : "--mark-") + (kind === "recorded" ? "rec" : "est"));
+  const features = marks.map((m) => [m, positionAt(current.geometry, m.distance)]).filter(([, at]) => at)
+    .map(([m, at]) => ({ type: "Feature", properties: { text: m.text, color: colour(m.kind), below: m.kind === "recorded" },
+      geometry: { type: "Point", coordinates: at } }));
+  const data = { type: "FeatureCollection", features };
+  const map = current.map;
+  if (map.getSource("hours")) { map.getSource("hours").setData(data); return; }
+  map.addSource("hours", { type: "geojson", data });
+  map.addLayer({ id: "hours", type: "circle", source: "hours", paint: {
+    "circle-radius": 6, "circle-color": ["get", "color"], "circle-stroke-width": 2, "circle-stroke-color": css("--panel") } });
+  map.addLayer({ id: "hours-text", type: "symbol", source: "hours", layout: {
+    "text-field": ["get", "text"], "text-font": ["Noto Sans Medium"], "text-size": 12,
+    "text-anchor": ["case", ["get", "below"], "top", "bottom"],
+    "text-offset": ["case", ["get", "below"], ["literal", [0, 0.8]], ["literal", [0, -0.8]]] },
+    paint: { "text-color": dark ? "#e8e8e3" : "#1d1d1b", "text-halo-color": dark ? "#16171a" : "#ffffff", "text-halo-width": 1.5 } });
 }
 
 // A comparison: plan (A) and activity (B) together.

@@ -1431,6 +1431,66 @@ class Pacing(Strict):
     notes: list[str]
 
 
+# --- the duration methods along one hike (Phase 24.3, ADR-054) -----------------
+
+
+MethodName = Literal["din33466", "naismith_langmuir", "tobler", "swiss"]
+
+
+class MethodAlongSeries(Strict):
+    method: MethodName
+    label: str
+    provenance: Literal["estimated"]
+    moving_s: list[float]
+    minus_reference_s: list[float] | None
+    hour_marks_m: list[float]
+
+
+class RecordedAlongSeries(Strict):
+    provenance: Literal["recorded"]
+    moving_s: list[float]
+    minus_reference_s: list[float] | None
+    hour_marks_m: list[float]
+
+
+class MethodLeftOut(Strict):
+    method: MethodName
+    reason: str
+
+
+class KilometreSpread(Strict):
+    start_distance_m: float
+    end_distance_m: float
+    ratio: float | None
+    spread: Literal["close", "apart", "far"] | None
+    fastest: MethodName
+    slowest: MethodName
+
+
+class MethodsAlongReport(Strict):
+    distances_m: list[float]
+    reference_method: MethodName | None
+    methods: list[MethodAlongSeries]
+    left_out: list[MethodLeftOut]
+    recorded: RecordedAlongSeries | None
+    spread_classes: list[float]
+    kilometres: list[KilometreSpread]
+
+
+class MethodsAlong(Strict):
+    """Every duration method along one hike (estimated), with an activity's
+    recorded moving time; distances along the profile and times only."""
+
+    format_version: str
+    track: StoredRef
+    provenance: Literal["estimated"]
+    analysis: AnalysisRef
+    elevation_series: ElevationSeries
+    unknown_reason: str | None
+    along: MethodsAlongReport | None
+    notes: list[str]
+
+
 # --- a stretch of the profile (Phase 20.2, ADR-048) ------------------------------
 
 

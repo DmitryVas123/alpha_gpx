@@ -2,7 +2,7 @@
 
 -   Status: Accepted
 -   Date: 2026-12-27
--   Phase: 24.1
+-   Phase: 24.1; the methods along one hike: 24.3
 
 ## Context
 
@@ -113,6 +113,62 @@ with them, single steady walks have up to 50–80 % of their way outside
 the range (median 4–6 %). A report note says so. Changing the moving
 detector is ADR-007's decision, not this one's.
 
+### The duration methods along one hike (24.3)
+
+`alpha.domain.methods_along.methods_along(analysis, track)` and the
+report of DATA_MODEL §7.23. Every registered method's moving time from
+the start at every bin's end, by the timeline's rule, and an activity's
+recorded moving time at the same points. On the map the line is coloured
+by how far the methods are apart in each kilometre, and one method's full
+hours are marked; under the profile, each method's time minus DIN 33466
+against distance.
+
+-   **How far apart:** per kilometre, the slowest method's time over the
+    fastest's, each method applied to **the kilometre on its own**. DIN
+    33466's max(h, v) + min(h, v) / 2 is not additive: on the test hike
+    of `tests/unit/test_methods_along.py` its time from the start grows
+    by only 450 s over the flat kilometre after the climb (h catching up
+    with v), against 900 s for that kilometre on its own. The growth would
+    have marked that kilometre as one where the methods are twice apart.
+-   **Classes:** the ratio is a calculation, not a measurement, so it has
+    no chance range; the classes follow what the methods' rules give for
+    a kilometre at one gradient (published speeds, minutes):
+
+    | Gradient | DIN 33466 | Naismith-Langmuir | Tobler | Swiss | Slowest / fastest |
+    |---|---|---|---|---|---|
+    | −30 % | 43.5 | 22.0 | 24.0 | 37.5 | 1.98 |
+    | −20 % | 31.5 | 5.3 | 16.9 | 30.0 | 5.91 |
+    | −12 % | 22.2 | 8.0 | 12.8 | 24.0 | 3.00 |
+    | −8 % | 19.8 | 12.0 | 11.1 | 21.0 | 1.89 |
+    | −4 % | 17.4 | 12.0 | 10.4 | 18.0 | 1.74 |
+    | 0 % | 15.0 | 12.0 | 11.9 | 15.0 | 1.26 |
+    | +4 % | 19.0 | 16.0 | 13.7 | 21.0 | 1.53 |
+    | +8 % | 23.5 | 20.0 | 15.8 | 27.0 | 1.71 |
+    | +12 % | 31.5 | 24.0 | 18.1 | 33.0 | 1.82 |
+    | +20 % | 47.5 | 32.0 | 24.0 | 45.0 | 1.98 |
+    | +30 % | 67.5 | 42.0 | 34.0 | 60.0 | 1.98 |
+
+    `close` below 1.5 is about flat ground, where only the published flat
+    speeds (4 to 5 km/h) differ; `apart` from 1.5 to 2 is most climbing
+    and gentle descents; `far` from 2 is where Langmuir's descent
+    corrections and Tobler's fast descents part from the rules that add
+    time for every metre down (8–20 % down).
+-   **Colours** (checked with the dataviz skill's validator): the line is
+    one blue ramp, ordinal and wider where the methods are further apart
+    (3, 4.5, 6 px), light on a light map (`#519ced`, `#1b64be`,
+    `#0e3d7e`) and its own steps on a dark one (`#338ced`, `#84b9f3`,
+    `#cce3fd`). The offline basemap is always the light one, so the ramp
+    follows the map's background, not the page's theme. The chart's three
+    method lines take the first three categorical slots, which pass the
+    all-pairs checks in both themes; the recorded line wears the text
+    colour; DIN 33466 is the dashed zero line. Five sets of hour marks
+    would not stay apart in colour, so the map marks one method at a time
+    (estimated, violet) and the recorded hours (green), each labelled
+    "1 h", "2 h".
+-   **Twins:** the table of each method's moving time, difference to
+    DIN 33466 and full hours, and the per-kilometre table; the command
+    line prints the same.
+
 ## Alternatives
 
 -   **Colour by the speed factor against the DIN standard** (×1 = the
@@ -125,10 +181,19 @@ detector is ADR-007's decision, not this one's.
 -   **A window in points or in minutes:** CLAUDE.md §5 asks for metres or
     seconds; metres keep the window the same on the profile, which is
     drawn over distance.
+-   **Methods apart by the growth of their time from the start:** simpler,
+    and the chart's slopes show it, but DIN 33466's non-additive formula
+    makes flat kilometres after a climb look far apart (above).
+-   **Every method's hour marks at once:** five sets of marks in five
+    colours fail the colour checks for marks that can lie anywhere; one
+    method at a time with the recorded hours stays readable, and the table
+    lists all of them.
 
 ## Consequences
 
--   Report format 52: the pacing report gains `along`.
+-   Report format 52: the pacing report gains `along`. Report format 54:
+    the methods along one hike (`GET /tracks/{id}/methods-along`, `alpha
+    methods-along`).
 -   `PacingParams.window_m` (100–5000 m) is a parameter; only the default
     window has classes.
 -   The range is from generated walks only, as ADR-033's and ADR-034's.

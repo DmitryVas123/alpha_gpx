@@ -27,6 +27,15 @@ Phase 24: seeing the walk.
     times at the cursor, and colours checked for colour vision
     deficiency; charts on a track's page now take the width of the
     details beside the list. Report format `53`.
+-   **The duration methods along one hike** (24.3): `alpha methods-along
+    ID` and `GET /tracks/{id}/methods-along` give each published method's
+    moving time from the start at every 50 m, its full hours, and, for an
+    activity, the recorded moving time. On Map & profile, "Colour the
+    track by: how far the duration methods are apart" colours each
+    kilometre by the slowest method's time over the fastest's (close
+    below 1.5, far from 2) and marks one method's full hours and the
+    recorded ones; under the profile, each method's time minus DIN 33466
+    against distance, with tables of the same values. Report format `54`.
 
 ## 0.8.0 --- 2026-12-18
 

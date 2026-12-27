@@ -15,6 +15,7 @@ from alpha.application.profiles import (
 )
 from alpha.cli.app.activity import (
     _climbs,
+    _methods_along,
     _pacing,
     _same_line,
     _stretch,
@@ -720,6 +721,15 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_argument(
         "--parts", type=int, default=3, help="equal stretches of distance (2-10)"
     )
+    _add_analysis_options(sub)
+
+    sub = command(
+        "methods-along",
+        "every duration method along a plan or an activity: where each "
+        "reaches each full hour, and where they are far apart",
+        _methods_along,
+    )
+    sub.add_argument("track_id", type=int)
     _add_analysis_options(sub)
 
     sub = command(

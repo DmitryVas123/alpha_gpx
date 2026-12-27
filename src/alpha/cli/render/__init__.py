@@ -5,6 +5,7 @@ so callers import from ``alpha.cli.render``.
 """
 
 from alpha.cli.render.activity import (
+    methods_along,
     pacing,
     same_line,
     stretch,
@@ -121,6 +122,7 @@ __all__ = [
     "m",
     "map_download",
     "map_plan",
+    "methods_along",
     "model_status",
     "named_stretch_line",
     "named_stretch_list",

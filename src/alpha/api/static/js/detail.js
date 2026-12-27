@@ -8,6 +8,7 @@ import { explainBlock } from "./explain.js";
 import { icon } from "./icons.js";
 import { climbStrip, gradientHistogram, timeSplit } from "./infographics.js";
 import { t } from "./i18n.js";
+import { colourByMethods, loadMethodsAlong, methodsSection } from "./methods_along.js";
 import { pacingBlock } from "./pacing.js";
 import { sameLineBlock } from "./same_line.js";
 import { climbTable, colourMap, loadPaths, renderPaths } from "./paths.js";
@@ -345,7 +346,8 @@ async function mapTab(body, id, data, record) {
   const colour = el("select", {},
     el("option", { value: "gradient" }, t("gradient")),
     el("option", { value: "path" }, t("path type (OpenStreetMap)")),
-    el("option", { value: "surface" }, t("surface (OpenStreetMap)")));
+    el("option", { value: "surface" }, t("surface (OpenStreetMap)")),
+    el("option", { value: "methods" }, t("how far the duration methods are apart")));
   const mapBox = el("div", { class: "map" });
   const note = el("p", { class: "muted" });
   const mapLegend = el("div", { class: "legend" });
@@ -368,6 +370,11 @@ async function mapTab(body, id, data, record) {
   const moveCursor = renderProfile(profileBox, profileLegend, data.analysis,
     (d) => { module?.setMarker(d); }, { onSelect: (a, b) => stretch.select(a, b) });
   if (moveCursor.showStretch) body.append(stretch.box);
+  // The duration methods along the way (Phase 24.3), under the profile.
+  const methodsBox = el("div", {});
+  body.append(methodsBox);
+  const methods = loadMethodsAlong(id);
+  methods.then((r) => methodsBox.replaceChildren(...methodsSection(r))).catch(() => methodsBox.remove());
   // Pace along the way (Phase 24.1): only an activity has recorded times.
   if (record.kind.value === "activity" && record.has_timestamps && moveCursor.showPace) {
     api(`/tracks/${id}/pacing?${new URLSearchParams({ elevation: state.elevation })}`)
@@ -382,16 +389,22 @@ async function mapTab(body, id, data, record) {
     climbs.replaceChildren(climbTable(data.analysis.climb_sections, paths.report, counts),
       ...[climbWalks(report)].filter(Boolean));
   });
-  for (const o of colour.options) o.disabled = o.value !== "gradient" && !paths.report;
-  colour.value = paths.report ? mapColour : "gradient";
+  for (const o of colour.options) o.disabled = (o.value === "path" || o.value === "surface") && !paths.report;
+  colour.value = paths.report || mapColour === "methods" ? mapColour : "gradient";
+  // Path type and surface come from OpenStreetMap; the methods from their own report.
+  const apply = async (mode) => {
+    if (mode === "methods") return colourByMethods(module, await methods.catch(() => null), mapLegend);
+    await module.showHourMarks([]);
+    return colourMap(module, mode, paths.report, mapLegend);
+  };
   colour.addEventListener("change", () => {
     mapColour = colour.value;
-    if (module) colourMap(module, mapColour, paths.report, mapLegend).catch((e) => failed(note, e));
+    if (module) apply(mapColour).catch((e) => failed(note, e));
   });
   try {
     module = await mapModule;
     await module.showTrack(mapBox, note, id, data.analysis.profile, (d) => moveCursor(d));
-    await colourMap(module, colour.value, paths.report, mapLegend);
+    await apply(colour.value);
   } catch (e) { failed(note, e); }
 }
 

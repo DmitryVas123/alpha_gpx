@@ -97,14 +97,10 @@ Steps:
     (the rules, a 250 m window, usual 0.94–1.05); report format 52.
 -   **24.2 Time against distance.** Done: named stretches, same line,
     plan against activity; report format 53.
--   **24.3 The methods along one hike, on the map.** A new report, no
-    coordinates: each method's baseline moving time from the start at
-    every 50 m bin (the timeline rule applied at every bin) and, for an
-    activity, the recorded moving time. On the map: each method's hour
-    marks along the line, and the line coloured by how far the methods
-    are apart in each kilometre; under it, a chart of each method's time
-    minus DIN 33466 against distance. Plans and activities; the
-    difference is labelled estimated, the recorded line recorded.
+-   **24.3 The methods along one hike, on the map.** Done: `alpha
+    methods-along`, the map coloured per kilometre (close below 1.5, far
+    from 2) with one method's hour marks, the chart against DIN 33466;
+    report format 54.
 -   **24.4 Replay of a walk.** A dot moves along the line on the map and
     the profile's cursor with it, by recorded time: Play, Pause, speed
     (×60, ×300, ×900), a scrubber, and the clock. Stops show as the clock

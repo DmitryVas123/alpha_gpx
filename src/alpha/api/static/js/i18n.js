@@ -16,6 +16,11 @@ export const LANGUAGE_NAMES = { en: "English", de: "Deutsch" };
 export const INDIRECT_KEYS = [
   // pace along the way (profile.js PACES, Phase 24.1)
   "slower than usual", "usual", "faster than usual",
+  // how far the duration methods are apart (methods_along.js SPREAD, END, Phase 24.3)
+  "Naismith", "Swiss rule",
+  "methods close (less than {close} times)",
+  "methods apart ({close} to {far} times)",
+  "methods far apart ({far} times or more)",
   // duration methods (scenarios.js METHODS, Phase 19.2)
   "DIN 33466",
   "Naismith–Langmuir",
@@ -63,6 +68,10 @@ export const INDIRECT_KEYS = [
   "On generated hikes without any slowdown, last against first ranged from about 0.82 to 1.07 in three parts: a single hike in that range shows no difference ALPHA can tell apart from chance.",
   "Pace along the way is the speed factor over the 250 m around each 50 m of the way, against the speed factor of the whole hike. On generated hikes at one steady pace, 90 % of the way lay between 0.94 and 1.05 of the hike's own factor; outside that range the hike was slower or faster there for its terrain than it was on average.",
   "Very slow climbing on steep ground can fall below the moving threshold and count as not moving; such a stretch can then show as faster, and the rest of the hike as slower.",
+  "Each method's moving time from the start is the method applied to the way up to every 50 m, with its own published speeds (DIN 33466 with its standard speeds); breaks are not included.",
+  "How far the methods are apart in a kilometre is the slowest method's time for that kilometre on its own over the fastest's. On flat ground their speeds alone (4 to 5 km/h) give about 1.3; their rules differ most on descents.",
+  "The methods are published rules of thumb: where they differ shows where their rules differ, not which one is right for you.",
+  "The recorded line is your moving time, with stops left out as in the methods.",
   "Each walk is matched to this activity's line every 50 m; its moving and not-moving time go to the stretch of the line it was on. Time more than 50 m from the line counts as outside the line.",
   "The speed factor of a stretch is the time a standard hiker (DIN 33466) needs for the stretch in the walk's direction, divided by the walk's moving time there; unknown where the walk covered less than 80 % of the stretch. The minutes compare a walk the same way round with this activity. It shows where a walk took longer, not why.",
   "On generated repeats by the same hiker, a stretch's moving time against this activity's ranged from about 0.90 to 1.12 times in five stretches (0.92 to 1.08 in three, 0.85 to 1.16 in ten): a difference in that range is not distinguishable from chance. Differences outside it are marked.",

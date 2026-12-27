@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.1`, report format `53`, schema `10`.
+Current versions: algorithm `0.3.1`, report format `54`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -693,6 +693,8 @@ Format history:
     report gains `along_distances_m` and each walk's `moving_s_along`
     (§7.22); the same-line report the same (§7.16); the plan's points in
     `plan_against_activity` gain `estimated_range_s` (§7.2).
+-   54 (Phase 24.3): the duration methods along one hike (§7.23,
+    ADR-054).
 
 The report itself contains:
 
@@ -1915,6 +1917,60 @@ def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application
     shaded. The chart shows the speed factor rather than the moving time,
     as the walks' parts differ a little in length and climb.
 -   It shows where time differed, never why.
+
+### 7.23 The duration methods along one hike (Phase 24.3, ADR-054)
+
+``` python
+def methods_along(analysis, track=None) -> MethodsAlong | None
+def moving_at_bin_ends(analysis, assumptions, speed_multiplier, breakdown)
+def bins_inputs(analysis, start, stop) -> ScenarioInputs | None
+```
+
+-   Every registered method (§7.2, ADR-046) with its own published speeds,
+    DIN 33466 with its standard speeds, multiplier 1, no breaks. Moving
+    time from the start at `distances_m`: 0 and every profile bin's end.
+    Each value is the timeline's rule at that bin: the method applied to
+    the route up to there, with the bins scaled to the route's totals
+    (`moving_at_bin_ends`; `heights` uses the same). The last value
+    equals the scenario's baseline moving time.
+-   `minus_reference_s`: the method's time minus DIN 33466's at each
+    point; `hour_marks_m`: where the time first reaches each full hour,
+    linear within a bin.
+-   A method that refuses the profile (Tobler on a bin steeper than 100 %,
+    ADR-047) is in `left_out` with its reason; null `along` without
+    complete elevation (`unknown_reason`).
+-   `recorded`: an activity's moving time at the same points (ADR-007's
+    moving steps per bin, §7.15), with its own `minus_reference_s` and
+    `hour_marks_m`; null for a plan or without timestamps.
+-   `kilometres`: bins by the kilometre their midpoint lies in (a last
+    piece shorter than 500 m joins the one before). Each method is applied
+    to the kilometre on its own (`bins_inputs`): for DIN 33466
+    max(h, v) + min(h, v) / 2 of the kilometre, not the growth of its time
+    from the start, which after a climb is only half the flat time.
+    `ratio` = slowest / fastest method time, with `fastest` and
+    `slowest`; `spread` = `close` below 1.5, `apart` from 1.5 to 2, `far`
+    from 2 (`SPREAD_CLASSES`).
+-   JSON (`alpha methods-along ID --json`, `GET
+    /tracks/{id}/methods-along`): `format_version`, `track`, `provenance`
+    (`estimated`), `analysis`, `elevation_series`, `unknown_reason`,
+    `along` (`distances_m`, `reference_method`, `methods[]` with
+    `method`, `label`, `provenance`, `moving_s`, `minus_reference_s`,
+    `hour_marks_m`; `left_out[]` with `method`, `reason`; `recorded`
+    with `provenance` (`recorded`), `moving_s`, `minus_reference_s`,
+    `hour_marks_m`; `spread_classes`; `kilometres[]` with
+    `start_distance_m`, `end_distance_m`, `ratio`, `spread`, `fastest`,
+    `slowest`), `notes`. Distances along the profile and times only, no
+    coordinates.
+-   Page (Map & profile): "Colour the track by: how far the duration
+    methods are apart" colours the line per kilometre (one blue ramp,
+    wider where they are further apart) and marks the full hours of one
+    method (chosen in the legend) and, for an activity, the recorded
+    ones. Under the profile, "Duration methods along the way": each
+    method's and the recorded time minus DIN 33466 against distance, with
+    the tables of each method's time, difference, and full hours, and of
+    every kilometre.
+-   It shows where the methods' rules give different times, never which
+    one is right.
 
 ## 8. Data quality
 

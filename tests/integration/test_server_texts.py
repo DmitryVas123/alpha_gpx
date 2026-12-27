@@ -139,7 +139,14 @@ def test_every_text_of_the_reports_and_errors_can_be_translated(
     q = {"elevation": "recorded"}
     responses = []
     for track in ids:
-        for part in ("", "/pacing", "/same-line", "/climbs", "/scenarios"):
+        for part in (
+            "",
+            "/pacing",
+            "/same-line",
+            "/climbs",
+            "/scenarios",
+            "/methods-along",
+        ):
             responses.append(client.get(f"/tracks/{track}{part}", params=q))
         responses.append(
             client.get(

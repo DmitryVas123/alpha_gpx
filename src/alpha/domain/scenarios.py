@@ -580,6 +580,44 @@ def heights(
 ) -> HeightProfile | None:
     """Height bands and climbing stretches (Phase 15.11) with the method's
     moving time up to each bin boundary, as in the timeline."""
+    scaled = _scales(analysis)
+    moving = moving_at_bin_ends(analysis, assumptions, speed_multiplier, breakdown)
+    if scaled is None or moving is None:
+        return None
+    _, _, (scale_d, scale_up, scale_down) = scaled
+    return height_profile(
+        analysis.profile, scale_d, (scale_up, scale_down), list(moving), params
+    )
+
+
+def bins_inputs(analysis: Analysis, start: int, stop: int) -> ScenarioInputs | None:
+    """The inputs of profile bins ``start`` to ``stop - 1`` on their own,
+    scaled to the route's totals as the timeline's are. None without
+    complete elevation."""
+    scaled = _scales(analysis)
+    if scaled is None:
+        return None
+    ups, downs, (scale_d, scale_up, scale_down) = scaled
+    steps = _steps(analysis, ups, downs, (scale_d, scale_up, scale_down))
+    return ScenarioInputs(
+        sum(length for length, _ in steps[start:stop]),
+        sum(ups[start:stop]) * scale_up,
+        sum(downs[start:stop]) * scale_down,
+        steps[start:stop],
+    )
+
+
+def moving_at_bin_ends(
+    analysis: Analysis,
+    assumptions: DinAssumptions,
+    speed_multiplier: float = 1.0,
+    breakdown: Callable[..., ScenarioBreakdown] | None = None,
+) -> tuple[float, ...] | None:
+    """The method's moving time from the start to every profile bin's end,
+    0 first: the timeline's rule (the method applied to the route up to the
+    point, with the bins scaled to the route's totals) at every bin. None
+    without complete elevation; ``ScenarioInputError`` if the method refuses
+    the profile."""
     calc = breakdown or din33466_breakdown
     scaled = _scales(analysis)
     if scaled is None:
@@ -598,9 +636,7 @@ def heights(
             steps[: i + 1],
         )
         moving.append(calc(inputs, assumptions, speed_multiplier).moving_s)
-    return height_profile(
-        analysis.profile, scale_d, (scale_up, scale_down), moving, params
-    )
+    return tuple(moving)
 
 
 def implied_speed_multiplier(

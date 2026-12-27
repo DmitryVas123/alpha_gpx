@@ -1,13 +1,17 @@
-"""Plain text for a stretch, pacing, and walks of the same line."""
+"""Plain text for a stretch, pacing, walks of the same line, and the duration
+methods along one hike."""
 
 from typing import TextIO
 
+from alpha.application.methods_along import MethodsAlongView
 from alpha.application.pacing import PacingView
 from alpha.application.same_line import SameLineView
 from alpha.application.stretch import StretchView
 from alpha.cli.render.common import hm, up_down
 from alpha.cli.render.tracks import record_line
+from alpha.domain.methods_along import SPREAD_CLASSES
 from alpha.domain.pacing import PACE_ALONG_CHANCE, PACE_WINDOW_M, PaceAlong
+from alpha.domain.scenarios import SCENARIO_METHODS
 
 
 def stretch(v: StretchView, out: TextIO) -> None:
@@ -241,3 +245,47 @@ def same_line(v: SameLineView, out: TextIO) -> None:
         )
     for lo in v.left_out:
         print(f"  left out: #{lo.track_id} {lo.name or ''}: {lo.reason}", file=out)
+
+
+SPREAD_WORDS = {"close": "Close", "apart": "Apart", "far": "Far apart"}
+
+
+def methods_along(v: MethodsAlongView, out: TextIO) -> None:
+    """The duration methods along one hike (ADR-054): the text twin of the
+    map's hour marks and colours, and of the chart against DIN 33466."""
+    print(record_line(v.record), file=out)
+    a = v.along
+    if a is None:
+        print(f"  Methods along the way unknown: {v.unknown_reason}.", file=out)
+        return
+    series = "recorded" if v.dem is None else f"DEM {v.dem.dataset_id}"
+    print(
+        f"  Duration methods along the way (estimated; elevation: {series}; "
+        "each method's own published speeds, no breaks):",
+        file=out,
+    )
+    rows = [(SCENARIO_METHODS[m.method].label, m) for m in a.methods]
+    if a.recorded is not None:
+        rows.append(("Recorded moving time", a.recorded))
+    width = max(len(label) for label, _ in rows)
+    for label, m in rows:
+        marks = ", ".join(f"{d / 1000:.1f}" for d in m.hour_marks_m)
+        hours = f"  full hours at km {marks}" if marks else ""
+        print(f"    {label:<{width}}  {hm(m.moving_s[-1]):>8}{hours}", file=out)
+    for name, reason in a.left_out:
+        print(f"    {SCENARIO_METHODS[name].label}: left out ({reason}).", file=out)
+    close, far = SPREAD_CLASSES
+    print(
+        "  How far apart, per kilometre (slowest method's time over the "
+        f"fastest's; close below {close:g}, far from {far:g}):",
+        file=out,
+    )
+    runs = a.spread_runs()
+    for spread, word in SPREAD_WORDS.items():
+        kms = [_km_range(s, e) for c, s, e in runs if c == spread]
+        print(f"    {word}: {'km ' + ', '.join(kms) if kms else 'nowhere'}", file=out)
+    print(
+        "  The methods are published rules of thumb: where they differ shows "
+        "where their rules differ, not which one is right for you.",
+        file=out,
+    )

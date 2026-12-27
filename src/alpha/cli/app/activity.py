@@ -1,9 +1,11 @@
-"""Commands for a stretch, pacing, climbs, walks of the same line, and suggestions."""
+"""Commands for a stretch, pacing, the methods along a hike, climbs, walks of the
+same line, and suggestions."""
 
 import argparse
 from typing import TextIO
 
 from alpha.application.climbs import climbs_of
+from alpha.application.methods_along import methods_along_of
 from alpha.application.named_stretches import save_named_stretch
 from alpha.application.pacing import pacing_of
 from alpha.application.plans import suggest_activities, suggest_plans
@@ -19,6 +21,7 @@ from alpha.domain.pacing import PacingParams
 from alpha.report import (
     activity_suggestions_report,
     climbs_report,
+    methods_along_report,
     named_stretch_item,
     pacing_report,
     plan_suggestions_report,
@@ -42,6 +45,24 @@ def _pacing(args: argparse.Namespace, out: TextIO) -> int:
             out.write(to_json(pacing_report(view)))
         else:
             render.pacing(view, out)
+        return EXIT_OK
+
+    return _with_workspace(args, out, action)
+
+
+def _methods_along(args: argparse.Namespace, out: TextIO) -> int:
+    try:
+        params = _params(args)
+    except ValueError as exc:
+        print(f"error: {exc}", file=out)
+        return EXIT_BAD_PARAMS
+
+    def action(ws: Workspace) -> int:
+        view = methods_along_of(ws, args.track_id, params)
+        if args.json:
+            out.write(to_json(methods_along_report(view)))
+        else:
+            render.methods_along(view, out)
         return EXIT_OK
 
     return _with_workspace(args, out, action)

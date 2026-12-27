@@ -12,7 +12,7 @@
 //     "other" (thin, grey), "estimate" (dashed), or "recorded".
 //   band: { distances, low, high } or null: an estimated range, shaded.
 
-import { chartWidth, el, hm, num, svgEl } from "./dom.js";
+import { chartWidth, el, hm, num, signed, svgEl } from "./dom.js";
 import { t } from "./i18n.js";
 
 const STYLE = {
@@ -141,4 +141,71 @@ function runs(s) {
 function lastPoint(s) {
   for (let i = s.values.length - 1; i >= 0; i--) if (s.values[i] != null) return [s.distances[i], s.values[i]];
   return null;
+}
+
+// Differences against a reference method (Phase 24.3): distance across, the
+// difference up (longer than the reference) and down (shorter), the
+// reference as the zero line. series: [{ label, end, distances, values,
+// colour, width }], values in seconds.
+export function differenceChart({ series, label, zeroLabel }) {
+  const W = chartWidth(), H = 240, L = 62, R = W < 600 ? 16 : 120, T = 12, B = 30;
+  const all = series.flatMap((s) => s.values.filter((v) => v != null));
+  const maxD = Math.max(...series.flatMap((s) => s.distances));
+  if (!all.length || !(maxD > 0)) return null;
+  const top = Math.max(300, ...all), bottom = Math.min(-300, ...all);
+  const x = (d) => L + (d / maxD) * (W - L - R);
+  const y = (s) => T + ((top - s) / (top - bottom)) * (H - T - B);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", class: "time-chart", "aria-label": label });
+  const span = top - bottom;
+  const tStep = [300, 600, 900, 1800, 3600, 7200].find((s) => span / s <= 6) || 10800;
+  for (let s = Math.ceil(bottom / tStep) * tStep; s <= top; s += tStep) {
+    svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(s), y2: y(s), stroke: "var(--line)", "stroke-width": "0.5" }));
+    const tick = svgEl("text", { x: L - 6, y: y(s) + 4, "text-anchor": "end" });
+    tick.textContent = s === 0 ? "0" : signed(s, hm); svg.append(tick);
+  }
+  const dStep = [100, 250, 500, 1000, 2000, 5000, 10000].find((s) => (s / maxD) * (W - L - R) >= 60) || 20000;
+  for (let d = 0; d <= maxD + 1e-6; d += dStep) {
+    const tick = svgEl("text", { x: x(d), y: H - 8, "text-anchor": "middle" });
+    tick.textContent = num(d / 1000, dStep < 1000 ? 2 : 0, dStep < 1000 ? 1 : 0) + " km"; svg.append(tick);
+  }
+  svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "var(--muted)", "stroke-width": "1.5",
+    "stroke-dasharray": "6 4" }));
+  const ends = [[y(0), zeroLabel]];
+  for (const s of series) {
+    for (const run of runs(s)) {
+      svg.append(svgEl("polyline", { points: run.map(([d, v]) => `${x(d).toFixed(1)},${y(v).toFixed(1)}`).join(" "),
+        fill: "none", stroke: s.colour, "stroke-width": String(s.width || 2), "stroke-linejoin": "round" }));
+    }
+    const last = lastPoint(s);
+    if (last) ends.push([y(last[1]), s.end || s.label]);
+  }
+  // Direct labels at the right edge, moved apart where lines end close together.
+  if (R > 60) {
+    ends.sort((a, b) => a[0] - b[0]);
+    ends.forEach((e, i) => { if (i && e[0] - ends[i - 1][0] < 14) e[0] = ends[i - 1][0] + 14; });
+    for (const [at, text] of ends) {
+      const label = svgEl("text", { x: W - R + 6, y: at + 4, class: "end-label" });
+      label.textContent = text; svg.append(label);
+    }
+  }
+  const cross = svgEl("line", { y1: T, y2: H - B, stroke: "var(--text)", "stroke-width": "1", visibility: "hidden" });
+  svg.append(cross);
+  const tip = el("div", { class: "chart-tip", hidden: true });
+  const box = el("div", { class: "chart-box" }, svg, tip);
+  svg.addEventListener("mousemove", (e) => {
+    const r = svg.getBoundingClientRect();
+    const d = Math.min(maxD, Math.max(0, ((((e.clientX - r.left) / r.width) * W - L) / (W - L - R)) * maxD));
+    cross.setAttribute("x1", x(d)); cross.setAttribute("x2", x(d)); cross.setAttribute("visibility", "visible");
+    const rows = series.map((s) => [s.label, s.values[nearest(s.distances, d)]]).filter(([, v]) => v != null)
+      .sort((a, b) => b[1] - a[1]);
+    tip.replaceChildren(el("strong", {}, "km " + num(d / 1000, 2)),
+      ...rows.map(([name, v]) => el("div", {}, `${name}: ${v === 0 ? "0" : signed(v, hm)}`)),
+      el("div", { class: "muted" }, t("against {method}", { method: zeroLabel })));
+    tip.hidden = false;
+    const px = (x(d) / W) * r.width;
+    tip.style.left = px > r.width * 0.6 ? "" : `${px + 12}px`;
+    tip.style.right = px > r.width * 0.6 ? `${r.width - px + 12}px` : "";
+  });
+  svg.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); tip.hidden = true; });
+  return box;
 }

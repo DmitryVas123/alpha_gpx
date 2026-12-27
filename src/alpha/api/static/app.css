@@ -17,6 +17,13 @@
   --pace-slower: #b3541e; --pace-usual: #8a8a84; --pace-faster: #1f62a8;
   /* time against distance: a plan's estimate and the recorded walk (24.2) */
   --time-plan: #6b3fa0; --time-walk: #1f7a4d;
+  /* Duration methods along one hike (24.3): line colours in a fixed order,
+     the spread ramp on the map (light map; the dark twins for a dark one),
+     and the hour marks. */
+  --m-1: #257de0; --m-2: #f47230; --m-3: #00b894;
+  --spread-close: #519ced; --spread-apart: #1b64be; --spread-far: #0e3d7e;
+  --spread-dark-close: #338ced; --spread-dark-apart: #84b9f3; --spread-dark-far: #cce3fd;
+  --mark-est: #6b3fa0; --mark-rec: #1f7a4d; --mark-dark-est: #a07ad6; --mark-dark-rec: #3fa872;
 }
 /* Dark: when the system prefers it (unless the page is set to light), or
    when the page is set to dark (the switch in the header, data-theme). */
@@ -37,6 +44,7 @@
     --season-winter: #8ab8f0; --season-spring: #86d27e; --season-summer: #f0c850; --season-autumn: #e39a5c;
     --pace-slower: #d9874a; --pace-usual: #9a9a93; --pace-faster: #5d9fe6;
     --time-plan: #a07ad6; --time-walk: #3fa872;
+    --m-1: #338ced; --m-2: #e76624; --m-3: #00a888;
   }
 }
 :root[data-theme="dark"] {
@@ -52,6 +60,7 @@
     --season-winter: #8ab8f0; --season-spring: #86d27e; --season-summer: #f0c850; --season-autumn: #e39a5c;
     --pace-slower: #d9874a; --pace-usual: #9a9a93; --pace-faster: #5d9fe6;
     --time-plan: #a07ad6; --time-walk: #3fa872;
+    --m-1: #338ced; --m-2: #e76624; --m-3: #00a888;
 }
 
 * { box-sizing: border-box; }
@@ -184,6 +193,7 @@ svg.time-chart text.end-label { fill: var(--text); font-size: 12px; }
 .legend .pace-legend { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
 .swatch.dashed { width: 18px; height: 4px; border-radius: 0; vertical-align: middle; }
+.swatch.dot { border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); }
 .heat-scale { display: inline-flex; align-items: center; gap: 6px; }
 .heat-scale .ramp { display: inline-block; width: 120px; height: 10px; border-radius: 2px;
                     border: 1px solid var(--line); forced-color-adjust: none; }
