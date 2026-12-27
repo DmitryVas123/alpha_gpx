@@ -14,6 +14,8 @@ export const LANGUAGE_NAMES = { en: "English", de: "Deutsch" };
 // Keys passed to t() through variables (tab names, kinds, efforts, categories,
 // labels). Listed so the test can check that every language has them.
 export const INDIRECT_KEYS = [
+  // pace along the way (profile.js PACES, Phase 24.1)
+  "slower than usual", "usual", "faster than usual",
   // duration methods (scenarios.js METHODS, Phase 19.2)
   "DIN 33466",
   "Naismith–Langmuir",
@@ -59,6 +61,8 @@ export const INDIRECT_KEYS = [
   "Pacing is calculated from your recording: moving time for every 50 m of the way, with stops and recording gaps counted apart as not moving.",
   "The speed factor of a part is the time a standard hiker (DIN 33466) needs for its distance, ascent, and descent, divided by your moving time there: above 1 is faster than the standard hiker. Last against first compares the two for their terrain; it does not say why one was slower (tiredness, path surface, weather, or a short stop not recognised as one all look the same).",
   "On generated hikes without any slowdown, last against first ranged from about 0.82 to 1.07 in three parts: a single hike in that range shows no difference ALPHA can tell apart from chance.",
+  "Pace along the way is the speed factor over the 250 m around each 50 m of the way, against the speed factor of the whole hike. On generated hikes at one steady pace, 90 % of the way lay between 0.94 and 1.05 of the hike's own factor; outside that range the hike was slower or faster there for its terrain than it was on average.",
+  "Very slow climbing on steep ground can fall below the moving threshold and count as not moving; such a stretch can then show as faster, and the rest of the hike as slower.",
   "Each walk is matched to this activity's line every 50 m; its moving and not-moving time go to the stretch of the line it was on. Time more than 50 m from the line counts as outside the line.",
   "The speed factor of a stretch is the time a standard hiker (DIN 33466) needs for the stretch in the walk's direction, divided by the walk's moving time there; unknown where the walk covered less than 80 % of the stretch. The minutes compare a walk the same way round with this activity. It shows where a walk took longer, not why.",
   "On generated repeats by the same hiker, a stretch's moving time against this activity's ranged from about 0.90 to 1.12 times in five stretches (0.92 to 1.08 in three, 0.85 to 1.16 in ten): a difference in that range is not distinguishable from chance. Differences outside it are marked.",

@@ -93,14 +93,8 @@ Rules for every step (ADR-054, written in 24.1 before the first picture):
 
 Steps:
 
--   **24.1 The rules and a profile coloured by pace.** ADR-054 (the rules
-    above). Each 50 m bin's speed factor (DIN 33466 time of the bin over
-    its moving time), smoothed over a window in metres (a parameter: a
-    single bin is about a minute of walking and too noisy). The window is
-    chosen on generated walks with a known pace and recorded in the ADR,
-    like ADR-034's noise floors. The profile's line is coloured by it,
-    with a legend and the table of the pacing bands as its twin. Plans
-    and walks without moving time get no colour. Report format 52.
+-   **24.1 The rules and a profile coloured by pace.** Done: ADR-054
+    (the rules, a 250 m window, usual 0.94–1.05); report format 52.
 -   **24.2 Time against distance.** Distance across, moving time down; a
     steeper line is a slower part. For the walks over a named stretch and
     over the same line (each walk's time at the stretch's 50 m bins, from

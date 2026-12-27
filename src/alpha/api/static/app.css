@@ -13,6 +13,8 @@
   --e-easy: #1f7a4d; --e-normal: #2b5c8f; --e-hard: #b3541e; --e-none: #6f6f6a;
   /* meteorological season of the start (Phase 12) */
   --season-winter: #2b6cb0; --season-spring: #3f8f3a; --season-summer: #9a6a00; --season-autumn: #b3541e;
+  /* pace along the way against the hike's own average (ADR-054) */
+  --pace-slower: #b3541e; --pace-usual: #8a8a84; --pace-faster: #2b5c8f;
 }
 /* Dark: when the system prefers it (unless the page is set to light), or
    when the page is set to dark (the switch in the header, data-theme). */
@@ -31,6 +33,7 @@
     --s-paved: #c8c8c0; --s-unpaved: #d2a066; --s-unknown: #5d7a9c;
     --e-easy: #6fcf9a; --e-normal: #7fb0e0; --e-hard: #e39a5c; --e-none: #9a9a93;
     --season-winter: #8ab8f0; --season-spring: #86d27e; --season-summer: #f0c850; --season-autumn: #e39a5c;
+    --pace-slower: #e39a5c; --pace-usual: #9a9a93; --pace-faster: #7fb0e0;
   }
 }
 :root[data-theme="dark"] {
@@ -44,6 +47,7 @@
     --s-paved: #c8c8c0; --s-unpaved: #d2a066; --s-unknown: #5d7a9c;
     --e-easy: #6fcf9a; --e-normal: #7fb0e0; --e-hard: #e39a5c; --e-none: #9a9a93;
     --season-winter: #8ab8f0; --season-spring: #86d27e; --season-summer: #f0c850; --season-autumn: #e39a5c;
+    --pace-slower: #e39a5c; --pace-usual: #9a9a93; --pace-faster: #7fb0e0;
 }
 
 * { box-sizing: border-box; }
@@ -168,6 +172,7 @@ svg { width: 100%; height: auto; display: block; }
 figure { margin: 12px 0; } /* a chart uses the panel's width (the default 40 px sides shrink it on a phone) */
 svg text { fill: var(--muted); font-size: 11px; }
 .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend .pace-legend { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
 .swatch.dashed { width: 18px; height: 4px; border-radius: 0; vertical-align: middle; }
 .heat-scale { display: inline-flex; align-items: center; gap: 6px; }
@@ -348,6 +353,7 @@ td.nowrap { white-space: nowrap; }
     --bg: #fff; --panel: #fff; --text: #000; --muted: #444; --line: #bbb; --accent: #2b5c8f;
     --area: rgba(43, 92, 143, 0.14); --est: #6b3fa0; --obs: #1f7a4d; --warn: #9a5b00;
     --g0: #e8eef5; --g1: #b9cde3; --g2: #f2c46d; --g3: #e48a3c; --g4: #c0392b; --g5: #7d1d12;
+    --pace-slower: #b3541e; --pace-usual: #8a8a84; --pace-faster: #2b5c8f;
     color-scheme: light;
   }
   @page { margin: 12mm; }

@@ -257,7 +257,7 @@ def test_the_commands(tmp_path: Path) -> None:
     assert "Walked 3 times" in text and text.count("beyond chance") == 2
     code, text = run(tmp_path, "stretches", "show", "1", "--json")
     report = json.loads(text)
-    assert report["format_version"] == REPORT_FORMAT_VERSION == "51"
+    assert report["format_version"] == REPORT_FORMAT_VERSION == "52"
     assert report["stretch"]["name"] == "The climb"
     assert [w["track_id"] for w in report["walks"]] == [1, 2, 3]
     assert [w["beyond_chance"] for w in report["walks"]] == [False, True, True]

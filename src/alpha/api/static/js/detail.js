@@ -75,7 +75,7 @@ export async function renderDetail(panel, id, tab, refresh) {
   revealIn(panel.querySelector(".tabs"), panel.querySelector(".tabs a.active")); // narrow windows
   const changed = async () => { invalidateDetail(); await loadTracks(); refresh(); };
   if (active === "overview") overview(body, item, cache.analysis);
-  else if (active === "map") await mapTab(body, id, cache);
+  else if (active === "map") await mapTab(body, id, cache, item.record);
   else if (active === "paths") renderPaths(body, id, await cache.paths);
   else if (active === "elevation") await renderDem(body, id, changed);
   else renderScenarios(body, id);
@@ -341,7 +341,7 @@ function pictures(analysis) {
   return parts;
 }
 
-async function mapTab(body, id, data) {
+async function mapTab(body, id, data, record) {
   const colour = el("select", {},
     el("option", { value: "gradient" }, t("gradient")),
     el("option", { value: "path" }, t("path type (OpenStreetMap)")),
@@ -368,6 +368,11 @@ async function mapTab(body, id, data) {
   const moveCursor = renderProfile(profileBox, profileLegend, data.analysis,
     (d) => { module?.setMarker(d); }, { onSelect: (a, b) => stretch.select(a, b) });
   if (moveCursor.showStretch) body.append(stretch.box);
+  // Pace along the way (Phase 24.1): only an activity has recorded times.
+  if (record.kind.value === "activity" && record.has_timestamps && moveCursor.showPace) {
+    api(`/tracks/${id}/pacing?${new URLSearchParams({ elevation: state.elevation })}`)
+      .then((r) => moveCursor.showPace(r.along)).catch(() => {}); // the plain line stays
+  }
   body.append(el("h3", {}, t("Climb sections")), climbs);
   const paths = await data.paths;
   climbs.replaceChildren(climbTable(data.analysis.climb_sections, paths.report));

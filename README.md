@@ -114,7 +114,7 @@ alpha import ~/exports/       # a folder: every *.gpx and *.fit inside, with one
 alpha import export.zip       # a Strava or Garmin "download your data" archive
 alpha list                    # ID, kind (? = guessed), date, distance, ascent, moving time, DEM
 alpha show 3 [--json]         # analysis of a stored track, with time and m/h per climb
-alpha pacing 3 [--parts 4]    # where the time went: pace by gradient, first part against the last
+alpha pacing 3 [--parts 4]    # where the time went: pace by gradient, first part against the last, slower and faster stretches
 alpha stretch 3 --from-km 2 --to-km 4.5  # one stretch: distance, ascent, gradient, its time
 alpha same-line 3 [--stretches 5]  # the walks of this activity's line, stretch by stretch
 alpha climbs 3                # each climb and every walk up it, on any activity

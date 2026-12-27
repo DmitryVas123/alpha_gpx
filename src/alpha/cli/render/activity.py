@@ -7,6 +7,7 @@ from alpha.application.same_line import SameLineView
 from alpha.application.stretch import StretchView
 from alpha.cli.render.common import hm, up_down
 from alpha.cli.render.tracks import record_line
+from alpha.domain.pacing import PACE_ALONG_CHANCE, PACE_WINDOW_M, PaceAlong
 
 
 def stretch(v: StretchView, out: TextIO) -> None:
@@ -118,11 +119,44 @@ def pacing(v: PacingView, out: TextIO) -> None:
                 ),
                 file=out,
             )
+    _pace_along(p.along, out)
     print(
         "  Speed factor: DIN 33466 standard moving time / recorded moving time; "
         "above 1 is faster than the standard hiker.",
         file=out,
     )
+
+
+def _pace_along(a: PaceAlong | None, out: TextIO) -> None:
+    """The text twin of the profile coloured by pace (ADR-054)."""
+    if a is None:
+        return
+    runs = a.runs()
+    low, high = PACE_ALONG_CHANCE
+    print(
+        f"  Pace along the way ({a.window_m:.0f} m around each 50 m, against this "
+        f"hike's own x{a.walk_factor:.2f}; usual {low:.2f}-{high:.2f}):",
+        file=out,
+    )
+    if a.window_m != PACE_WINDOW_M:
+        print("    No usual range for this window: not classified.", file=out)
+        return
+    for pace in ("slower", "faster"):
+        kms = [_km_range(s, e) for p, s, e in runs if p == pace]
+        text = (
+            f"{a.distance_m(pace) / 1000:.2f} km, at km {', '.join(kms)}"
+            if kms
+            else "nowhere"
+        )
+        print(f"    {pace.capitalize()}: {text}", file=out)
+
+
+def _km_range(start_m: float, end_m: float) -> str:
+    """km with one decimal, or two where one would show a short stretch
+    as 3.5-3.5."""
+    one = f"{start_m / 1000:.1f}-{end_m / 1000:.1f}"
+    a, b = one.split("-")
+    return one if a != b else f"{start_m / 1000:.2f}-{end_m / 1000:.2f}"
 
 
 def _climb(metres: float, sign: str) -> str:

@@ -1,9 +1,14 @@
-"""Pacing (Phase 15.2, ADR-033)."""
+"""Pacing (Phase 15.2, ADR-033); pace along the way (Phase 24.1, ADR-054)."""
 
 from typing import Any
 
 from alpha.application.pacing import PacingView
-from alpha.domain.pacing import LAST_TO_FIRST_CHANCE
+from alpha.domain.pacing import (
+    LAST_TO_FIRST_CHANCE,
+    PACE_ALONG_CHANCE,
+    PACE_WINDOW_M,
+    PaceAlong,
+)
 from alpha.report.common import (
     REPORT_FORMAT_VERSION,
     _round,
@@ -25,7 +30,53 @@ PACING_NOTES = (
     "On generated hikes without any slowdown, last against first ranged from "
     "about 0.82 to 1.07 in three parts: a single hike in that range shows no "
     "difference ALPHA can tell apart from chance.",
+    "Pace along the way is the speed factor over the 250 m around each 50 m "
+    "of the way, against the speed factor of the whole hike. On generated "
+    "hikes at one steady pace, 90 % of the way lay between 0.94 and 1.05 of "
+    "the hike's own factor; outside that range the hike was slower or "
+    "faster there for its terrain than it was on average.",
+    "Very slow climbing on steep ground can fall below the moving threshold "
+    "and count as not moving; such a stretch can then show as faster, and the "
+    "rest of the hike as slower.",
 )
+
+
+def _along(a: PaceAlong | None) -> dict[str, Any] | None:
+    if a is None:
+        return None
+    measured = a.window_m == PACE_WINDOW_M
+    return {
+        "window_m": a.window_m,
+        "chance_range": list(PACE_ALONG_CHANCE) if measured else None,
+        "walk_speed_factor": round(a.walk_factor, 3),
+        "slower_m": round(a.distance_m("slower"), 1) if measured else None,
+        "faster_m": round(a.distance_m("faster"), 1) if measured else None,
+        "bins": [
+            {
+                "start_distance_m": round(s, 1),
+                "end_distance_m": round(e, 1),
+                "speed_factor": _round(f, 3),
+                "ratio": _round(r, 3),
+                "pace": pace,
+            }
+            for s, e, f, r, pace in zip(
+                a.start_distance_m,
+                a.end_distance_m,
+                a.factors,
+                a.ratios,
+                a.paces,
+                strict=True,
+            )
+        ],
+        "runs": [
+            {
+                "pace": pace,
+                "start_distance_m": round(s, 1),
+                "end_distance_m": round(e, 1),
+            }
+            for pace, s, e in a.runs()
+        ],
+    }
 
 
 def pacing_report(view: PacingView) -> dict[str, Any]:
@@ -78,5 +129,6 @@ def pacing_report(view: PacingView) -> dict[str, Any]:
         if p is None
         else p.last_to_first_beyond_chance,
         "chance_range": list(LAST_TO_FIRST_CHANCE) if view.params.parts == 3 else None,
+        "along": None if p is None else _along(p.along),
         "notes": list(PACING_NOTES),
     }

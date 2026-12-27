@@ -1380,6 +1380,34 @@ class PacingPart(Strict):
     speed_factor: float | None
 
 
+class PaceAlongBin(Strict):
+    start_distance_m: float
+    end_distance_m: float
+    speed_factor: float | None = Field(description="over the window around the bin")
+    ratio: float | None = Field(description="speed_factor / walk_speed_factor")
+    pace: Literal["slower", "usual", "faster"] | None
+
+
+class PaceAlongRun(Strict):
+    pace: Literal["slower", "faster"]
+    start_distance_m: float
+    end_distance_m: float
+
+
+class PaceAlongReport(Strict):
+    """Pace along the way (Phase 24.1, ADR-054); observed, per profile bin."""
+
+    window_m: float
+    chance_range: list[float] | None = Field(
+        description="ratios a steady walk gives; only for the default window"
+    )
+    walk_speed_factor: float
+    slower_m: float | None
+    faster_m: float | None
+    bins: list[PaceAlongBin]
+    runs: list[PaceAlongRun]
+
+
 class Pacing(Strict):
     """Where an activity's time went; descriptive, not a fatigue estimate."""
 
@@ -1396,6 +1424,7 @@ class Pacing(Strict):
     last_to_first: float | None
     last_to_first_beyond_chance: bool | None
     chance_range: list[float] | None
+    along: PaceAlongReport | None
     notes: list[str]
 
 

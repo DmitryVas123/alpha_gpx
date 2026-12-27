@@ -4,6 +4,22 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
+## Unreleased
+
+Phase 24: seeing the walk.
+
+-   **The rules for every picture** (ADR-054): a static twin for every
+    animation, motion only on Play and never with "reduce motion",
+    recorded and estimated values labelled, coordinates only through the
+    map routes, no new library.
+-   **Pace along the way** (24.1): the profile on Map & profile is
+    coloured by where an activity was slower or faster for its terrain
+    than on the rest of the hike (the speed factor over 250 m around each
+    50 m, against the hike's own; usual 0.94–1.05, measured on generated
+    walks with `scripts/eval_pace_along.py`). The Overview tab and `alpha
+    pacing` list the slower and faster stretches. Report format `52`: the
+    pacing report gains `along`.
+
 ## 0.8.0 --- 2026-12-18
 
 Phase 23: named stretches. A stretch of a plan or an activity saved under

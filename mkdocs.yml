@@ -124,4 +124,5 @@ nav:
       - adr/051-core-install-and-app-extra.md
       - adr/052-facts-for-language-models.md
       - adr/053-walks-over-a-named-stretch.md
+      - adr/054-seeing-the-walk.md
   - For AI assistants: ai-assistants.md

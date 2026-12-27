@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.1`, report format `51`, schema `10`.
+Current versions: algorithm `0.3.1`, report format `52`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -687,6 +687,8 @@ Format history:
 -   51 (Phase 23.3): named stretches and every walk over one (§7.22,
     ADR-053); the stretch report gains `saved_as` with `--save`; the data
     check gains `without_effort_ids` and `without_notes_ids` (§7.13).
+-   52 (Phase 24.1): the pacing report gains `along`, pace along the way
+    (§7.15, ADR-054).
 
 The report itself contains:
 
@@ -1560,8 +1562,10 @@ def overlap(a: Track, b: Track, params) -> Overlap  # a_on_b, b_on_a, score = mi
 @dataclass(frozen=True)
 class PacingParams:               # not part of AnalysisParams or its hash
     parts: int = 3                # 2-10 equal stretches of distance
+    window_m: float = 250.0       # 100-5000 m: pace along the way (ADR-054)
 
 def pacing(track, analysis, params) -> Pacing | None   # None: no usable time
+def pace_along(track, analysis, params) -> PaceAlong | None
 ```
 
 -   Moving seconds per profile bin: the moving steps of ADR-007
@@ -1585,13 +1589,28 @@ def pacing(track, analysis, params) -> Pacing | None   # None: no usable time
     (`LAST_TO_FIRST_CHANCE`, for 3 parts). `last_to_first_beyond_chance`:
     outside that range; null when the ratio is unknown or `parts` is not
     3 (`chance_range` is then null too).
+-   Pace along the way (`Pacing.along`, ADR-054): per bin, the DIN 33466
+    standard time (the bin's distance and its scaled ascent and descent,
+    as the parts) and moving time; `speed_factor` = Σ standard / Σ moving
+    over the bins whose midpoints are within `window_m / 2`, null without
+    moving time; `walk_speed_factor` = the same over every bin; `ratio` =
+    `speed_factor` / `walk_speed_factor`; `pace` = `slower` below 0.94,
+    `faster` above 1.05, else `usual` (`PACE_ALONG_CHANCE`, synthetic,
+    for the default window only; with another window `pace`,
+    `chance_range`, `slower_m` and `faster_m` are null and `runs` is
+    empty). `runs`: neighbouring bins of the same pace other than usual,
+    merged. Null for a planned route, without moving time, or with any
+    bin of unknown elevation.
 -   JSON (`alpha pacing ID --json`, `GET /tracks/{id}/pacing?parts=`):
     `format_version`, `track`, `provenance` (`calculated`), `analysis`,
     `elevation_series`, `params`, `unknown_reason` (planned route or no
     usable timestamps; then `bands` and `parts` are empty),
     `moving_time_s`, `bands[]`, `parts[]`, `last_to_first`,
-    `last_to_first_beyond_chance`, `chance_range`, `notes`. No
-    coordinates.
+    `last_to_first_beyond_chance`, `chance_range`, `along` (`window_m`,
+    `chance_range`, `walk_speed_factor`, `slower_m`, `faster_m`,
+    `bins[]` with `start_distance_m`, `end_distance_m`, `speed_factor`,
+    `ratio`, `pace`, and `runs[]` with `pace`, `start_distance_m`,
+    `end_distance_m`), `notes`. No coordinates.
 
 ### 7.16 Walks of the same line (Phase 15.3, ADR-034)
 
