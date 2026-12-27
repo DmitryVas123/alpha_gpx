@@ -378,9 +378,11 @@ async function mapTab(body, id, data, record) {
   const methods = loadMethodsAlong(id);
   methods.then((r) => methodsBox.replaceChildren(...methodsSection(r))).catch(() => methodsBox.remove());
   // Replay (Phase 24.4): the map's dot and the profile's cursor by the recorded clock.
+  let replayAt = null; // the replay's position, for a map that comes later
   if (record.kind.value === "activity" && record.has_timestamps) {
-    loadReplay(id).then((r) => replayBox.replaceChildren(replayBlock(r, (d) => { module?.setMarker(d); moveCursor(d); })))
-      .catch(() => replayBox.remove());
+    loadReplay(id).then((r) => replayBox.replaceChildren(replayBlock(r, (d) => {
+      replayAt = d; module?.setMarker(d); moveCursor(d);
+    }))).catch(() => replayBox.remove());
   }
   // Pace along the way (Phase 24.1): only an activity has recorded times.
   if (record.kind.value === "activity" && record.has_timestamps && moveCursor.showPace) {
@@ -411,6 +413,7 @@ async function mapTab(body, id, data, record) {
   try {
     module = await mapModule;
     await module.showTrack(mapBox, note, id, data.analysis.profile, (d) => moveCursor(d));
+    if (replayAt != null) module.setMarker(replayAt); // the replay's start marker
     await apply(colour.value);
   } catch (e) { failed(note, e); }
 }

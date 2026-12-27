@@ -19,11 +19,15 @@ const date = (w) => (w.started_at_utc ? w.started_at_utc.slice(0, 10) : t("undat
 const factor = (v) => (v == null ? "–" : "×" + num(v, 2));
 // A value that rounds to 0 m has no sign: "0 m", not "−0 m".
 const sign = (mark, v) => (Math.round(v) === 0 ? metres(0) : `${mark}${metres(v)}`);
-// To the second, as a race is close: "2:05 min", "1:43:04 h".
-function mmss(s) {
-  const r = Math.round(s), sec = String(r % 60).padStart(2, "0");
-  if (r < 3600) return `${Math.floor(r / 60)}:${sec} min`;
-  return `${Math.floor(r / 3600)}:${String(Math.floor(r / 60) % 60).padStart(2, "0")}:${sec} h`;
+// To the second, as a race is close, in one format all the way: "0:37:15 h".
+// A gap, mostly under an hour, is "+2:05 min".
+function hms(s) {
+  const r = Math.round(s);
+  return `${Math.floor(r / 3600)}:${String(Math.floor(r / 60) % 60).padStart(2, "0")}:${String(r % 60).padStart(2, "0")} h`;
+}
+function gapOf(s) {
+  const r = Math.round(s);
+  return r < 3600 ? `+${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")} min` : `+${hms(r)}`;
 }
 const elevation = (s) => (s.ascent_m == null ? t("elevation unknown")
   : `${sign("+", s.ascent_m)} / ${sign("−", s.descent_m)}`);
@@ -106,7 +110,7 @@ function walkTable(r) {
   const rows = r.walks.flatMap((w) => [
     el("tr", {},
       el("td", {}, el("a", { href: `#/track/${w.track_id}/map` }, `#${w.track_id} ${w.name || t("(unnamed)")}`)),
-      el("td", {}, date(w)),
+      el("td", { class: "nowrap" }, date(w)),
       el("td", { class: "num" }, hm(w.moving_s)),
       el("td", { class: "num" }, w.ascent_m == null ? "–" : sign("+", w.ascent_m)),
       el("td", {}, versusMedian(w)),
@@ -233,29 +237,38 @@ function raceSection(r) {
   if (chosen.size < 2) chosen.add(walks.at(-2));
   const area = el("div", {});
   let current = null;
+  // Every box stays usable (keyboard users reach the walks in the race); a
+  // change past the limits is undone, and the line under the boxes says why.
+  const why = el("p", { class: "muted", role: "status" });
   const boxes = walks.map((w) => {
     const box = el("input", { type: "checkbox", checked: chosen.has(w) });
     box.addEventListener("change", () => {
+      if (box.checked && chosen.size >= RACE_MAX) {
+        box.checked = false; why.textContent = t("At most {n} walks race at once: take one out first.", { n: RACE_MAX });
+        return;
+      }
+      if (!box.checked && chosen.size <= 2) {
+        box.checked = true; why.textContent = t("A race needs two walks: add another before taking this one out.");
+        return;
+      }
+      why.textContent = "";
       if (box.checked) chosen.add(w); else chosen.delete(w);
-      limit(); draw();
+      draw();
     });
     return [w, box];
-  });
-  const limit = () => boxes.forEach(([w, box]) => {
-    box.disabled = (chosen.size >= RACE_MAX && !chosen.has(w)) || (chosen.size <= 2 && chosen.has(w));
   });
   const draw = () => {
     current?.stop();
     current = race(walks.filter((w) => chosen.has(w)), along, length, name, () => area.isConnected);
     area.replaceChildren(current.box);
   };
-  limit(); draw();
+  draw();
   return [
-    el("h3", {}, t("Race your walks") + " ", el("span", { class: "tag observed" }, t("observed"))),
+    el("h3", {}, t("Race your walks") + " ", el("span", { class: "tag observed" }, t("recorded"))),
     el("p", { class: "muted" }, t("Two to five walks start together at the stretch's start and move by their own "
       + "moving time; stops are left out, so the race shows where the time went while walking.")),
     el("fieldset", { class: "race-pick" }, el("legend", {}, t("Walks in the race (2 to 5)")),
-      ...boxes.map(([w, box]) => el("label", {}, box, " " + name(w)))),
+      ...boxes.map(([w, box]) => el("label", {}, box, " " + name(w))), why),
     area,
   ];
 }
@@ -281,36 +294,48 @@ function race(field, along, length, name, alive) {
   const lanes = field.map((w, i) => {
     const top = T + i * LANE;
     const label = svgEl("text", { x: L, y: top + 14 }); label.textContent = name(w); svg.append(label);
+    const lead = svgEl("text", { y: top + 14 }); svg.append(lead); // "leads" beside the leader's name
     svg.append(svgEl("line", { x1: x(0), x2: x(length), y1: top + 28, y2: top + 28, stroke: "var(--line)",
       "stroke-width": 2 }));
     const right = svgEl("text", { x: W - R, y: top + 14, "text-anchor": "end" }); svg.append(right);
     const dot = svgEl("circle", { cx: x(0), cy: top + 28, r: 8, fill: "var(--accent)", stroke: "var(--panel)",
       "stroke-width": 2 });
     svg.append(dot);
-    return { w, dot, right };
+    return { w, dot, right, label, lead };
   });
   for (const d of [0, length]) {
     const tick = svgEl("text", { x: x(d), y: H - 6, "text-anchor": d ? "end" : "start" });
     tick.textContent = km(d); svg.append(tick);
   }
-  const gapText = (w) => (end(w) - best < 0.5 ? t("fastest") : `+${mmss(end(w) - best)}`);
+  const gapText = (w) => (end(w) - best < 0.5 ? t("fastest") : gapOf(end(w) - best));
   const clock = el("p", { class: "replay-clock" });
-  const show = (time) => {
+  const describe = (time) => {
     const at = lanes.map((l) => ({ ...l, d: positionAt(along, l.w.moving_s_along, time) }));
+    const order = [...at].sort((a, b) => b.d - a.d);
+    const leader = time > 0 && time < total && order[0].d - order[1].d >= 1 ? order[0] : null;
+    const text = time <= 0 ? t("At the start: every walk at 0 km")
+      : time >= total ? t("{time} of moving: every walk at the end", { time: hms(time) })
+        : leader ? t("{time} of moving: {name} leads by {gap}", { time: hms(time), name: name(leader.w),
+          gap: metres(order[0].d - order[1].d) })
+          : t("{time} of moving: level", { time: hms(time) });
+    return { at, leader, text };
+  };
+  const show = (time) => {
+    const { at, leader, text } = describe(time);
     for (const l of at) {
       l.dot.setAttribute("cx", x(l.d));
-      l.right.textContent = time < end(l.w) ? km(l.d) : `${mmss(end(l.w))} · ${gapText(l.w)}`;
+      l.right.textContent = time < end(l.w) ? km(l.d) : `${hms(end(l.w))} · ${gapText(l.w)}`;
+      const leads = leader?.w === l.w;
+      l.label.setAttribute("font-weight", leads ? "bold" : "normal");
+      l.lead.setAttribute("x", L + l.label.getComputedTextLength() + 8);
+      l.lead.textContent = leads ? t("leads") : "";
     }
-    const order = [...at].sort((a, b) => b.d - a.d);
-    clock.textContent = time >= total ? t("{time} of moving: every walk at the end", { time: mmss(time) })
-      : order[0].d - order[1].d < 1
-      ? t("{time} of moving: level", { time: mmss(time) })
-      : t("{time} of moving: {name} leads by {gap}", { time: mmss(time), name: name(order[0].w),
-        gap: metres(order[0].d - order[1].d) });
+    clock.textContent = text;
   };
-  const controls = player({ total, initial: 60, scrubLabel: t("Moving time since the stretch's start"), show, alive });
+  const controls = player({ total, initial: 60, step: 10, scrubLabel: t("Moving time since the stretch's start"), show,
+    valueText: (time) => describe(time).text, alive });
   const rows = [...field].sort((a, b) => end(a) - end(b)).map((w) => el("tr", {}, el("td", {}, name(w)),
-    el("td", { class: "num" }, mmss(end(w))), el("td", { class: "num" }, gapText(w)),
+    el("td", { class: "num" }, hms(end(w))), el("td", { class: "num" }, gapText(w)),
     el("td", { class: "num" }, w.ascent_m == null ? "–" : sign("+", w.ascent_m))));
   show(0);
   const box = el("div", { class: "race" }, controls.bar, clock, svg,

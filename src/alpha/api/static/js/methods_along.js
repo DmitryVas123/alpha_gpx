@@ -16,12 +16,14 @@ import { differenceChart } from "./time_chart.js";
 // line wears the text colour.
 const LINE = { naismith_langmuir: "var(--m-1)", tobler: "var(--m-2)", swiss: "var(--m-3)" };
 const END = { din33466: "DIN 33466", naismith_langmuir: "Naismith", tobler: "Tobler", swiss: "Swiss rule" };
-const SPREAD = { close: "methods close (less than {close} times)", apart: "methods apart ({close} to {far} times)",
-  far: "methods far apart ({far} times or more)" };
+const SPREAD = { close: "methods close (the slowest under {close} times the fastest)",
+  apart: "methods apart (the slowest {close} to {far} times the fastest)",
+  far: "methods far apart (the slowest {far} times the fastest or more)" };
 const WIDTH = { close: 3, apart: 4.5, far: 6 };
 
 const label = (name) => t(METHODS[name]?.label || name);
-const kmList = (marks) => (marks.length ? marks.map((d) => num(d / 1000, 1)).join(", ") : "–");
+// " · " between the values: in German the comma is the decimal mark.
+const kmList = (marks) => (marks.length ? marks.map((d) => num(d / 1000, 1)).join(" · ") : "–");
 const diff = (v) => (v == null ? "–" : v === 0 ? "0" : signed(v, hm));
 // A table row; numeric[i] right-aligns cell i.
 const row = (cells, numeric) => el("tr", {}, ...cells.map((c, i) => el("td", numeric[i] ? { class: "num" } : {}, c)));
@@ -92,7 +94,7 @@ export async function colourByMethods(mapModule, r, legend) {
   const close = num(a.spread_classes[0], 1), far = num(a.spread_classes[1], 0);
   const bins = a.kilometres.map((k) => ({ ...k, spread: k.spread || "close" }));
   const drawn = await mapModule.colourTrack(bins, (b) => (dark ? "--spread-dark-" : "--spread-") + b.spread,
-    t("Track coloured by how far the duration methods are apart in each kilometre (estimated); the profile below stays coloured by gradient."),
+    t("Track coloured by how far the duration methods are apart in each kilometre (estimated); the profile below keeps its own colours."),
     (b) => WIDTH[b.spread]);
   if (!drawn) return false;
   const pick = el("select", {}, ...a.methods.map((m) => el("option", { value: m.method }, label(m.method))),
@@ -111,6 +113,6 @@ export async function colourByMethods(mapModule, r, legend) {
     ...["close", "apart", "far"].map((s) => el("span", {}, swatch(s), t(SPREAD[s], { close, far }))),
     el("label", {}, t("Full hours of") + " ", pick),
     el("span", {}, dot("est"), t("estimated")),
-    ...(a.recorded ? [el("span", {}, dot("rec"), t("recorded"))] : []));
+    ...(a.recorded ? [el("span", {}, dot("rec"), t("recorded moving time"))] : []));
   return true;
 }

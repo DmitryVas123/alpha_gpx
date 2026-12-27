@@ -141,7 +141,7 @@ def _pace_along(a: PaceAlong | None, out: TextIO) -> None:
     low, high = PACE_ALONG_CHANCE
     print(
         f"  Pace along the way ({a.window_m:.0f} m around each 50 m, against this "
-        f"hike's own x{a.walk_factor:.2f}; usual {low:.2f}-{high:.2f}):",
+        f"hike's own average for its terrain; usual {low:.2f}-{high:.2f}):",
         file=out,
     )
     if a.window_m != PACE_WINDOW_M:

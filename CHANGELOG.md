@@ -61,6 +61,27 @@ Phase 24: seeing the walk.
     with "reduce motion"). "Colour: by year" colours the newest three
     years in steps of one blue and the older ones together. "Tracks per
     year" lists the number and distance of the shown tracks for each year.
+-   **From the UX session** (24.7, a hiker and an accessibility tester on
+    invented walks):
+    -   pace along the way no longer prints the hike's own factor beside
+        the parts' factors (it adds DIN 33466 time per 50 m, the parts per
+        part, so the two differ); a note says so, and that the way around
+        a stop can show as faster;
+    -   sliders and scrubbers tell screen readers the month or the clock,
+        not a number; the replay steps a minute and the race ten seconds
+        per arrow key; Pause and the end are said once, and the count line
+        is quiet while the map plays month by month;
+    -   the race keeps every walk's box usable and says why a change is
+        refused, writes its times in one format, says "At the start" and
+        marks the leader; the replay's marker waits at the start;
+    -   German: „Nicht enthalten“, „hier langsamer als üblich“, a stop is
+        a „Rast“, „Abschnitt anzeigen“, full hours separated by " · ";
+    -   the speed select is named by its visible label; a dashed line is
+        dashed in its legend; the methods legend says "the slowest … times
+        the fastest"; the compare summary speaks of "the values both
+        tracks have"; dates do not break in the stretch table on a phone.
+    -   The server-text test no longer lets the explanations' catch-all
+        template hide a missing German entry.
 
 ## 0.8.0 --- 2026-12-18
 

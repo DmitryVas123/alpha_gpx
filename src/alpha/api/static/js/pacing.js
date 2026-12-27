@@ -86,8 +86,8 @@ function paceAlong(a, id) {
     return el("li", {}, text({ stretches: kms, distance: km(metresOf) }));
   };
   return el("div", {},
-    el("p", {}, t("Pace along the way: {window} around each point, against this hike's own speed factor ({f}); "
-      + "usual is {low} to {high} of it.", { window: metres(a.window_m), f: factor(a.walk_speed_factor),
+    el("p", {}, t("Pace along the way: {window} around each point, against this hike's own average for its "
+      + "terrain; usual is {low} to {high} of it.", { window: metres(a.window_m),
       low: num(a.chance_range[0], 2), high: num(a.chance_range[1], 2) })),
     el("ul", {},
       line("slower", a.slower_m, (v) => t("Slower than usual at km {stretches} ({distance}).", v),

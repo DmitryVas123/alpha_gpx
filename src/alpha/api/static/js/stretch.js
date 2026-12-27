@@ -13,7 +13,7 @@ import { saveStretchForm } from "./stretches.js";
 export function stretchBlock(id, totalM, onShown) {
   const field = (label) => el("input", { type: "text", inputmode: "decimal", "aria-label": label });
   const from = field(t("From (km)")), to = field(t("To (km)"));
-  const show = el("button", { type: "submit" }, t("Show"));
+  const show = el("button", { type: "submit" }, t("Show stretch"));
   const clear = el("button", { type: "button", class: "secondary" }, t("Clear"));
   const result = el("div", {});
   const form = el("form", { class: "row stretch-form" },

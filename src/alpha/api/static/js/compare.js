@@ -122,7 +122,7 @@ function summary(c, a) {
   const flagged = c.metrics.filter((m) => m.material).map((m) => t(METRIC_LABELS[m.metric][0]));
   const parts = [flagged.length
     ? t("Large differences: {list}.", { list: flagged.join(", ") })
-    : t("No large difference in the compared values.")];
+    : t("No large difference in the values both tracks have.")];
   const box = el("p", { class: "context-line" }, parts.join(" "));
   const p = c.plan_against_activity;
   if (!p) return box;

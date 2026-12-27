@@ -9,17 +9,26 @@ import { t } from "./i18n.js";
 export const SPEEDS = [60, 300, 900];
 
 // total: the clock's end in seconds; show(time) draws the picture at a time;
+// valueText(time): the scrubber's value for screen readers, and what the
+// quiet status says on Pause and at the end; step: seconds per arrow key;
 // alive(): false once the picture is gone. Returns the controls and set(time).
-export function player({ total, initial = 300, scrubLabel, show, alive }) {
+export function player({ total, initial = 300, step = 60, scrubLabel, show, valueText, alive }) {
   let time = 0, playing = false, last = null, timer = null;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const speed = el("select", { "aria-label": t("Replay speed") },
+  // Named by its visible label ("Speed"), which wraps it.
+  const speed = el("select", {},
     ...SPEEDS.map((k) => el("option", { value: String(k) }, t("×{k} ({min} min per second)", { k, min: k / 60 }))));
   speed.value = String(initial);
-  const scrub = el("input", { type: "range", min: "0", max: String(Math.round(total)), step: "1", value: "0",
+  const scrub = el("input", { type: "range", min: "0", max: String(Math.round(total)), step: String(step), value: "0",
     "aria-label": scrubLabel, class: "replay-scrub" });
   const play = button(t("Play"), () => (playing ? stop() : start()));
-  const draw = () => { scrub.value = String(Math.round(time)); show(time); };
+  // Said once on Pause and at the end, never on every frame.
+  const status = el("span", { class: "sr-only", role: "status" });
+  const draw = () => {
+    scrub.value = String(Math.round(time));
+    scrub.setAttribute("aria-valuetext", valueText(time));
+    show(time);
+  };
   const frame = (stamp) => {
     if (!playing) return;
     if (!alive()) { stop(); return; }
@@ -43,11 +52,13 @@ export function player({ total, initial = 300, scrubLabel, show, alive }) {
     else requestAnimationFrame(frame);
   }
   function stop() {
+    if (playing) status.textContent = valueText(time);
     playing = false;
     clearInterval(timer); timer = null;
     play.textContent = t("Play");
   }
-  scrub.addEventListener("input", () => { time = Number(scrub.value); show(time); });
-  const bar = el("div", { class: "row replay-bar" }, play, el("label", {}, t("Speed") + " ", speed), scrub);
+  scrub.addEventListener("input", () => { time = Number(scrub.value); draw(); });
+  scrub.setAttribute("aria-valuetext", valueText(0));
+  const bar = el("div", { class: "row replay-bar" }, play, el("label", {}, t("Speed") + " ", speed), scrub, status);
   return { bar, stop, set: (v) => { time = Math.min(total, Math.max(0, v)); draw(); } };
 }

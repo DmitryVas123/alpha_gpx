@@ -113,6 +113,15 @@ with them, single steady walks have up to 50–80 % of their way outside
 the range (median 4–6 %). A report note says so. Changing the moving
 detector is ADR-007's decision, not this one's.
 
+The slow steps into and out of a stop do the same (UX session, 24.7): the
+250 m around a stop can show as faster. The note says so too.
+
+The walk's own factor and the windows add DIN 33466 time 50 m at a time,
+each bin on its own terrain; the three parts of the pacing report take
+the DIN time of each part as a whole. The two are not the same number
+(DIN's max + min/2 does not add up), so the window's reference is not
+printed next to the parts' factors; only the ratio is shown.
+
 ### The duration methods along one hike (24.3)
 
 `alpha.domain.methods_along.methods_along(analysis, track)` and the

@@ -38,6 +38,12 @@ export function replayBlock(r, onPosition) {
   if (!p) return el("div", {}, head, el("p", { class: "muted" }, noteText(r.unknown_reason)));
   const clock = el("span", { class: "replay-clock" });
   const status = el("span", { class: "tag", hidden: true });
+  const describe = (time) => {
+    const now = at(p.samples, time);
+    const text = t("{elapsed} since the start · moving {moving} · km {km}",
+      { elapsed: hm(time), moving: hm(now.moving), km: num(now.distance / 1000, 2) });
+    return now.stopped ? `${text} · ${t("not moving")}` : text;
+  };
   const show = (time) => {
     const now = at(p.samples, time);
     clock.textContent = t("{elapsed} since the start · moving {moving} · km {km}",
@@ -47,7 +53,7 @@ export function replayBlock(r, onPosition) {
     onPosition(now.distance);
   };
   const controls = player({ total: p.total_elapsed_s, scrubLabel: t("Time since the start"), show,
-    alive: () => box.isConnected });
+    valueText: describe, alive: () => box.isConnected });
 
   const kmRows = p.kilometres.map((k) => el("tr", {}, el("td", { class: "num" }, num(k.distance_m / 1000, 0)),
     el("td", { class: "num" }, hm(k.elapsed_s)), el("td", { class: "num" }, hm(k.moving_s))));
@@ -67,5 +73,6 @@ export function replayBlock(r, onPosition) {
     ...r.notes.map((n) => el("p", { class: "muted" }, noteText(n))));
   clock.textContent = t("{elapsed} since the start · moving {moving} · km {km}",
     { elapsed: hm(0), moving: hm(0), km: num(0, 2) });
+  onPosition(0); // the marker at the start: where the replay begins
   return box;
 }

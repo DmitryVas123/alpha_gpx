@@ -51,7 +51,7 @@ function monthsOf(records) {
 }
 const monthLabel = (ym) => {
   const [y, m] = ym.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(currentLanguage() === "de" ? "de-DE" : "en-GB",
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(currentLanguage() === "de" ? "de-DE" : "en-US",
     { year: "numeric", month: "short", timeZone: "UTC" });
 };
 
@@ -249,14 +249,28 @@ export function renderAllMap(view) {
     filters.to = b < months.length - 1 ? months[b] : "";
     fromText.textContent = months.length ? monthLabel(months[a]) : "";
     toText.textContent = months.length ? monthLabel(months[b]) : "";
+    fromInput.setAttribute("aria-valuetext", fromText.textContent);
+    toInput.setAttribute("aria-valuetext", toText.textContent);
   };
-  const stopPlay = () => { clearInterval(timer); timer = null; playButton.textContent = t("Play by month"); };
+  // While playing, the count line is quiet (not one announcement a step); it
+  // speaks again, once, when Play stops.
+  const stopPlay = () => {
+    if (!timer) return;
+    clearInterval(timer); timer = null;
+    playButton.textContent = t("Play by month");
+    count.removeAttribute("aria-live");
+    count.textContent = count.textContent; // said once, now
+  };
   const playButton = button(t("Play by month"), () => {
     if (timer) { stopPlay(); return; }
     if (Number(toInput.value) >= months.length - 1) toInput.value = fromInput.value;
     playButton.textContent = t("Pause");
+    count.setAttribute("aria-live", "off");
     const step = () => {
-      if (!box.isConnected) { stopPlay(); return; }
+      if (!box.isConnected) { // left the page while playing: back to the whole range
+        clearInterval(timer); timer = null; filters.to = "";
+        return;
+      }
       setTime(); redraw(false);
       if (Number(toInput.value) >= months.length - 1) { stopPlay(); return; }
       toInput.value = String(Number(toInput.value) + 1);

@@ -110,7 +110,8 @@ export function timeLegend(entries) {
   return el("div", { class: "legend" }, ...entries.map(([style, text]) => el("span", {},
     el("span", { class: style === "band" ? "swatch" : "swatch dashed",
       style: style === "band" ? "background: var(--time-plan); opacity: 0.35"
-        : `background: ${STYLE[style].stroke}` }), text)));
+        : STYLE[style].dash ? `background: repeating-linear-gradient(90deg, ${STYLE[style].stroke} 0 5px, transparent 5px 8px)`
+          : `background: ${STYLE[style].stroke}` }), text)));
 }
 
 // A table of times at a few distances: the chart's twin.

@@ -44,6 +44,9 @@ TEXT_FIELDS = {
 }
 # Notes that are keys of context factors, not texts (``condition:wet``).
 NOTE_KEY = ("condition:", "equipment:")
+# The explanations' word-and-value template (alpha.explain.templates): it
+# matches any two words, so the report texts are checked without it.
+CATCH_ALL = "{word} {value}"
 
 
 def test_msg_fills_the_template() -> None:
@@ -122,6 +125,11 @@ def _texts(value: Any, key: str | None = None) -> Iterator[str]:
         yield value
 
 
+def test_the_catch_all_would_hide_a_missing_text() -> None:
+    assert Matcher({CATCH_ALL}).key_of("a note nobody translated") == CATCH_ALL
+    assert Matcher(set()).key_of("a note nobody translated") is None
+
+
 def test_every_text_of_the_reports_and_errors_can_be_translated(
     client: TestClient,
 ) -> None:
@@ -183,6 +191,8 @@ def test_every_text_of_the_reports_and_errors_can_be_translated(
 
     texts = {t for r in responses for t in _texts(r.json())}
     assert len(texts) > 40  # the run reached the reports
-    matcher = Matcher(set(german()))
+    # Without the explanations' catch-all "{word} {value}", which would
+    # match any text with a space and so hide a missing entry.
+    matcher = Matcher(set(german()) - {CATCH_ALL})
     untranslated = sorted(t for t in texts if matcher.key_of(t) is None)
     assert untranslated == [], json.dumps(untranslated, indent=1, ensure_ascii=False)

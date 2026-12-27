@@ -1,6 +1,6 @@
 # Project Backlog
 
-Updated 2026-12-26 (Phase 24 scheduled in the roadmap). Ideas that are not scheduled yet, each with why and
+Updated 2026-12-27 (the UX session of Phase 24.7). Ideas that are not scheduled yet, each with why and
 what it needs. When an idea is scheduled, it moves to the next phase in
 [MVP_ROADMAP.md](MVP_ROADMAP.md) and leaves this list; what was delivered
 is in [CHANGELOG.md](CHANGELOG.md).
@@ -25,6 +25,20 @@ is in [CHANGELOG.md](CHANGELOG.md).
     track and a stretch.
   - **Needs:** one pass over the CLI and page texts with their German
     entries; `llms-full.txt` without the repository's own instructions.
+- **Pictures, second pass (UX session, 2026-12-27)**
+  - **Why:** left from the hiker's and the accessibility tester's reports
+    (Phase 24.7): values that differ by one between the page and the
+    command line (the page rounds the report's already rounded values),
+    line colours under 3:1 on white (two method colours, the lightest
+    year and spread steps; each has a table beside it), the "slower" orange
+    next to the gradient bands' ochre, chart text of about 10 px on a
+    phone and the methods chart without end labels there, legends without
+    line widths, the replay bar below the map's note and legend, stops in
+    the replay's table that cannot be clicked, unlabelled earlier walks in
+    a stretch's time chart, the plan's difference to DIN in its own
+    column, and full hours by the watch's clock as well as by moving time.
+  - **Needs:** each a small change with its German entry; the colours a
+    decision against ADR-054's validator results.
 - **Library extras (UX session, 2026-12-19)**
   - **Why:** asked for: the fitted range as scenarios (`speed_multipliers`
     from `single_interval`), a filter example for activity types and

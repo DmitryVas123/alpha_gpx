@@ -18,9 +18,9 @@ export const INDIRECT_KEYS = [
   "slower than usual", "usual", "faster than usual",
   // how far the duration methods are apart (methods_along.js SPREAD, END, Phase 24.3)
   "Naismith", "Swiss rule",
-  "methods close (less than {close} times)",
-  "methods apart ({close} to {far} times)",
-  "methods far apart ({far} times or more)",
+  "methods close (the slowest under {close} times the fastest)",
+  "methods apart (the slowest {close} to {far} times the fastest)",
+  "methods far apart (the slowest {far} times the fastest or more)",
   // duration methods (scenarios.js METHODS, Phase 19.2)
   "DIN 33466",
   "Naismith–Langmuir",
@@ -67,7 +67,7 @@ export const INDIRECT_KEYS = [
   "The speed factor of a part is the time a standard hiker (DIN 33466) needs for its distance, ascent, and descent, divided by your moving time there: above 1 is faster than the standard hiker. Last against first compares the two for their terrain; it does not say why one was slower (tiredness, path surface, weather, or a short stop not recognised as one all look the same).",
   "On generated hikes without any slowdown, last against first ranged from about 0.82 to 1.07 in three parts: a single hike in that range shows no difference ALPHA can tell apart from chance.",
   "Pace along the way is the speed factor over the 250 m around each 50 m of the way, against the speed factor of the whole hike. On generated hikes at one steady pace, 90 % of the way lay between 0.94 and 1.05 of the hike's own factor; outside that range the hike was slower or faster there for its terrain than it was on average.",
-  "Very slow climbing on steep ground can fall below the moving threshold and count as not moving; such a stretch can then show as faster, and the rest of the hike as slower.",
+  "Very slow climbing on steep ground can fall below the moving threshold and count as not moving; such a stretch can then show as faster, and the rest of the hike as slower. The slow steps into and out of a stop do the same, so the way around a stop can show as faster. Each 50 m is measured on its own terrain, so these factors are not the parts' factors above; only their ratio to the hike's own is shown.",
   "Each method's moving time from the start is the method applied to the way up to every 50 m, with its own published speeds (DIN 33466 with its standard speeds); breaks are not included.",
   "How far the methods are apart in a kilometre is the slowest method's time for that kilometre on its own over the fastest's. On flat ground their speeds alone (4 to 5 km/h) give about 1.3; their rules differ most on descents.",
   "The methods are published rules of thumb: where they differ shows where their rules differ, not which one is right for you.",

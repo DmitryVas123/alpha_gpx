@@ -37,7 +37,10 @@ PACING_NOTES = (
     "faster there for its terrain than it was on average.",
     "Very slow climbing on steep ground can fall below the moving threshold "
     "and count as not moving; such a stretch can then show as faster, and the "
-    "rest of the hike as slower.",
+    "rest of the hike as slower. The slow steps into and out of a stop do "
+    "the same, so the way around a stop can show as faster. Each 50 m is "
+    "measured on its own terrain, so these factors are not the parts' "
+    "factors above; only their ratio to the hike's own is shown.",
 )
 
 
