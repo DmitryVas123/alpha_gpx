@@ -10,6 +10,7 @@ import { climbStrip, gradientHistogram, timeSplit } from "./infographics.js";
 import { t } from "./i18n.js";
 import { colourByMethods, loadMethodsAlong, methodsSection } from "./methods_along.js";
 import { pacingBlock } from "./pacing.js";
+import { loadReplay, replayBlock } from "./replay.js";
 import { sameLineBlock } from "./same_line.js";
 import { climbTable, colourMap, loadPaths, renderPaths } from "./paths.js";
 import { climbWalks, loadClimbs, otherWalks } from "./climbs.js";
@@ -354,9 +355,10 @@ async function mapTab(body, id, data, record) {
   const profileBox = el("div", {});
   const profileLegend = el("div", { class: "legend" });
   const climbs = el("div", {});
+  const replayBox = el("div", {});
   body.append(
     el("div", { class: "row", style: "margin-bottom:8px" }, el("label", {}, t("Colour the track by") + " ", colour)),
-    mapBox, note, mapLegend,
+    mapBox, note, mapLegend, replayBox,
     el("h3", {}, t("Elevation profile and gradient")), profileBox, profileLegend);
 
   let module = null;
@@ -375,6 +377,11 @@ async function mapTab(body, id, data, record) {
   body.append(methodsBox);
   const methods = loadMethodsAlong(id);
   methods.then((r) => methodsBox.replaceChildren(...methodsSection(r))).catch(() => methodsBox.remove());
+  // Replay (Phase 24.4): the map's dot and the profile's cursor by the recorded clock.
+  if (record.kind.value === "activity" && record.has_timestamps) {
+    loadReplay(id).then((r) => replayBox.replaceChildren(replayBlock(r, (d) => { module?.setMarker(d); moveCursor(d); })))
+      .catch(() => replayBox.remove());
+  }
   // Pace along the way (Phase 24.1): only an activity has recorded times.
   if (record.kind.value === "activity" && record.has_timestamps && moveCursor.showPace) {
     api(`/tracks/${id}/pacing?${new URLSearchParams({ elevation: state.elevation })}`)

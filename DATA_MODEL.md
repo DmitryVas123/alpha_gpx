@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.1`, report format `54`, schema `10`.
+Current versions: algorithm `0.3.1`, report format `55`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -695,6 +695,8 @@ Format history:
     `plan_against_activity` gain `estimated_range_s` (§7.2).
 -   54 (Phase 24.3): the duration methods along one hike (§7.23,
     ADR-054).
+-   55 (Phase 24.4): the recorded clock along the way, for a replay
+    (§7.24, ADR-054).
 
 The report itself contains:
 
@@ -1971,6 +1973,46 @@ def bins_inputs(analysis, start, stop) -> ScenarioInputs | None
     every kilometre.
 -   It shows where the methods' rules give different times, never which
     one is right.
+
+### 7.24 The recorded clock along the way, for a replay (Phase 24.4, ADR-054)
+
+``` python
+REPLAY_STEP_M = 25.0   # a sample once the walk moved on 25 m
+STOP_MIN_S = 120.0     # not moving for 2 min or more is listed as a stop
+
+def replay(track, analysis) -> Replay | None   # None: no usable timestamps
+```
+
+-   Recorded values of an activity: per point the time since the start,
+    the moving time (ADR-007's moving steps, as §7.15), and the profile's
+    jitter-filtered distance, which never goes back and is never summed
+    across source segments.
+-   `samples`: the points where the walk moved on `step_m` since the last
+    sample, or started or stopped moving, and the last point. Between two
+    samples the page interpolates; a pair without moving time is a stop,
+    where the clock runs and the distance stays.
+-   `kilometres`: the clocks where the walk first reached each full
+    kilometre (linear within the crossing step). `stops`: runs of
+    not-moving steps of at least `stop_min_s`, with where (`distance_m`),
+    when (`start_elapsed_s`), how long, and `gap` (true when the run has a
+    recording gap: a step longer than the gap threshold or between source
+    segments).
+-   JSON (`alpha replay ID --json`, `GET /tracks/{id}/replay`):
+    `format_version`, `track`, `provenance` (`recorded`), `analysis`,
+    `unknown_reason` (planned route or no usable timestamps), `replay`
+    (`step_m`, `stop_min_s`, `total_elapsed_s`, `total_moving_s`,
+    `samples` with `elapsed_s`, `moving_s`, `distance_m`; `kilometres[]`
+    with `distance_m`, `elapsed_s`, `moving_s`; `stops[]` with
+    `distance_m`, `start_elapsed_s`, `duration_s`, `gap`), `notes`. Times
+    and distances only, no coordinates.
+-   Page (Map & profile, activities with timestamps): "Replay of the walk"
+    under the map with Play/Pause, the speed (×60, ×300, ×900 recorded
+    seconds per second), a scrubber, and the clock (time since the start,
+    moving time, km, "not moving" during a stop). The map's dot is placed
+    by distance on the line `GET /tracks/{id}/geometry` already sent, and
+    the profile's cursor moves with it. Nothing moves before Play; with
+    "reduce motion" the replay steps once a second. The twin: "Times
+    along the way", the clocks at every kilometre and the stops.
 
 ## 8. Data quality
 

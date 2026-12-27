@@ -1,16 +1,18 @@
-"""Plain text for a stretch, pacing, walks of the same line, and the duration
-methods along one hike."""
+"""Plain text for a stretch, pacing, walks of the same line, the duration
+methods along one hike, and the recorded clock for a replay."""
 
 from typing import TextIO
 
 from alpha.application.methods_along import MethodsAlongView
 from alpha.application.pacing import PacingView
+from alpha.application.replay import ReplayView
 from alpha.application.same_line import SameLineView
 from alpha.application.stretch import StretchView
 from alpha.cli.render.common import hm, up_down
 from alpha.cli.render.tracks import record_line
 from alpha.domain.methods_along import SPREAD_CLASSES
 from alpha.domain.pacing import PACE_ALONG_CHANCE, PACE_WINDOW_M, PaceAlong
+from alpha.domain.replay import STOP_MIN_S
 from alpha.domain.scenarios import SCENARIO_METHODS
 
 
@@ -289,3 +291,32 @@ def methods_along(v: MethodsAlongView, out: TextIO) -> None:
         "where their rules differ, not which one is right for you.",
         file=out,
     )
+
+
+def replay(v: ReplayView, out: TextIO) -> None:
+    """The recorded clock along the way (ADR-054): the text twin of the
+    page's replay."""
+    print(record_line(v.record), file=out)
+    r = v.replay
+    if r is None:
+        print(f"  Replay unknown: {v.unknown_reason}.", file=out)
+        return
+    print(
+        f"  The walk's clock (recorded): elapsed {hm(r.total_elapsed_s)}, "
+        f"moving {hm(r.moving_s[-1])}",
+        file=out,
+    )
+    if r.kilometres:
+        print("    km     elapsed    moving", file=out)
+        for d, elapsed, moving in r.kilometres:
+            print(f"    {d / 1000:<5.0f} {hm(elapsed):>8}  {hm(moving):>8}", file=out)
+    print(f"  Stops of {STOP_MIN_S / 60:.0f} min or more:", file=out)
+    for s in r.stops:
+        kind = "recording gap" if s.gap else "stop"
+        print(
+            f"    at km {s.distance_m / 1000:.2f} after {hm(s.start_elapsed_s)}: "
+            f"{hm(s.duration_s)} ({kind})",
+            file=out,
+        )
+    if not r.stops:
+        print("    none", file=out)

@@ -1491,6 +1491,51 @@ class MethodsAlong(Strict):
     notes: list[str]
 
 
+# --- the walk's clock along the way, for a replay (Phase 24.4, ADR-054) ---------
+
+
+class ReplaySamples(Strict):
+    elapsed_s: list[float]
+    moving_s: list[float]
+    distance_m: list[float]
+
+
+class ReplayKilometre(Strict):
+    distance_m: float
+    elapsed_s: float
+    moving_s: float
+
+
+class ReplayStop(Strict):
+    distance_m: float
+    start_elapsed_s: float
+    duration_s: float
+    gap: bool
+
+
+class ReplayClock(Strict):
+    step_m: float
+    stop_min_s: float
+    total_elapsed_s: float
+    total_moving_s: float
+    samples: ReplaySamples
+    kilometres: list[ReplayKilometre]
+    stops: list[ReplayStop]
+
+
+class Replay(Strict):
+    """The recorded clock of an activity along the way; times and distances
+    along the profile only, never coordinates."""
+
+    format_version: str
+    track: StoredRef
+    provenance: Literal["recorded"]
+    analysis: AnalysisRef
+    unknown_reason: str | None
+    replay: ReplayClock | None
+    notes: list[str]
+
+
 # --- a stretch of the profile (Phase 20.2, ADR-048) ------------------------------
 
 

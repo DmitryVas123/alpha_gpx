@@ -194,6 +194,9 @@ svg.time-chart text.end-label { fill: var(--text); font-size: 12px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
 .swatch.dashed { width: 18px; height: 4px; border-radius: 0; vertical-align: middle; }
 .swatch.dot { border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); }
+.replay-bar { align-items: center; gap: 12px; }
+.replay-scrub { flex: 1; min-width: 160px; }
+.replay-clock { font-variant-numeric: tabular-nums; }
 .heat-scale { display: inline-flex; align-items: center; gap: 6px; }
 .heat-scale .ramp { display: inline-block; width: 120px; height: 10px; border-radius: 2px;
                     border: 1px solid var(--line); forced-color-adjust: none; }

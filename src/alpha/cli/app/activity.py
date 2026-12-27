@@ -9,6 +9,7 @@ from alpha.application.methods_along import methods_along_of
 from alpha.application.named_stretches import save_named_stretch
 from alpha.application.pacing import pacing_of
 from alpha.application.plans import suggest_activities, suggest_plans
+from alpha.application.replay import replay_of
 from alpha.application.same_line import same_line_of
 from alpha.application.stretch import StretchError, stretch_of
 from alpha.application.tracks import (
@@ -25,6 +26,7 @@ from alpha.report import (
     named_stretch_item,
     pacing_report,
     plan_suggestions_report,
+    replay_report,
     same_line_report,
     stretch_report,
     to_json,
@@ -63,6 +65,24 @@ def _methods_along(args: argparse.Namespace, out: TextIO) -> int:
             out.write(to_json(methods_along_report(view)))
         else:
             render.methods_along(view, out)
+        return EXIT_OK
+
+    return _with_workspace(args, out, action)
+
+
+def _replay(args: argparse.Namespace, out: TextIO) -> int:
+    try:
+        params = _params(args)
+    except ValueError as exc:
+        print(f"error: {exc}", file=out)
+        return EXIT_BAD_PARAMS
+
+    def action(ws: Workspace) -> int:
+        view = replay_of(ws, args.track_id, params)
+        if args.json:
+            out.write(to_json(replay_report(view)))
+        else:
+            render.replay(view, out)
         return EXIT_OK
 
     return _with_workspace(args, out, action)

@@ -15,6 +15,7 @@ from alpha.application.methods_along import methods_along_of
 from alpha.application.pacing import pacing_of
 from alpha.application.paths import path_comparison, path_view
 from alpha.application.plans import suggest_activities, suggest_plans
+from alpha.application.replay import replay_of
 from alpha.application.same_line import same_line_of
 from alpha.application.stretch import StretchError, stretch_of
 from alpha.application.tracks import (
@@ -47,6 +48,7 @@ from alpha.report import (
     plan_suggestions_report,
     previews_report,
     record_report,
+    replay_report,
     same_line_report,
     stored_track_ref,
     stored_track_report,
@@ -154,6 +156,16 @@ def track_methods_along(
     track_id: int, ws: WorkspaceDep, params: ParamsDep
 ) -> dict[str, Any]:
     return methods_along_report(methods_along_of(ws, track_id, params))
+
+
+@router.get(
+    "/tracks/{track_id}/replay",
+    response_model=schemas.Replay,
+    responses=ERROR_RESPONSES,
+    summary="The recorded clock along the way, for a replay (ADR-054)",
+)
+def track_replay(track_id: int, ws: WorkspaceDep, params: ParamsDep) -> dict[str, Any]:
+    return replay_report(replay_of(ws, track_id, params))
 
 
 @router.get(

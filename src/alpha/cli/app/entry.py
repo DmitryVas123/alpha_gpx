@@ -17,6 +17,7 @@ from alpha.cli.app.activity import (
     _climbs,
     _methods_along,
     _pacing,
+    _replay,
     _same_line,
     _stretch,
     _suggest_activities,
@@ -728,6 +729,15 @@ def _parser() -> argparse.ArgumentParser:
         "every duration method along a plan or an activity: where each "
         "reaches each full hour, and where they are far apart",
         _methods_along,
+    )
+    sub.add_argument("track_id", type=int)
+    _add_analysis_options(sub)
+
+    sub = command(
+        "replay",
+        "an activity's recorded clock along the way: time at every kilometre "
+        "and the stops (the page replays it on the map)",
+        _replay,
     )
     sub.add_argument("track_id", type=int)
     _add_analysis_options(sub)

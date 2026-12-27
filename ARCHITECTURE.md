@@ -108,6 +108,7 @@ alpha_gpx/
 │   │   ├── climb_performance.py   # times and rate of one walk up a climb (16.3)
 │   │   ├── pacing.py              # pace by gradient band, part, and along the way; time against distance (ADR-033, 054)
 │   │   ├── methods_along.py       # every duration method along one hike (ADR-054)
+│   │   ├── replay.py              # the recorded clock along the way, for a replay (ADR-054)
 │   │   ├── line_comparison.py     # walks of one line, aligned bin by bin (ADR-034)
 │   │   ├── route.py               # a plan with its way back (ADR-035)
 │   │   ├── daylight.py            # sunrise, sunset, civil twilight (ADR-037)
@@ -154,6 +155,7 @@ alpha_gpx/
 │   │   │                          #   suggest_activities: the reverse (15.4)
 │   │   ├── pacing.py              # pacing_of: where an activity's time went
 │   │   ├── methods_along.py       # methods_along_of: every duration method along a hike
+│   │   ├── replay.py              # replay_of: an activity's recorded clock along the way
 │   │   ├── same_line.py           # same_line_of: walks of an activity's line
 │   │   ├── climbs.py              # climbs_of: every walk up a track's climbs
 │   │   ├── check.py               # check_data: what to fix, what is not noted yet
@@ -199,7 +201,8 @@ alpha_gpx/
 │           │                      #   paths, dem, scenarios (timeline), compare, explain,
 │           │                      #   progress (charts), infographics, time_chart (time
 │           │                      #   against distance, differences), methods_along (the
-│           │                      #   duration methods along a hike), views (speeds),
+│           │                      #   duration methods along a hike), replay (the dot by
+│           │                      #   the recorded clock), views (speeds),
 │           │                      #   context (notes, season), weather, check (data
 │           │                      #   check, what would help), notes (server texts in
 │           │                      #   German), plans (side by side), sheet

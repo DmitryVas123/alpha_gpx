@@ -36,6 +36,14 @@ Phase 24: seeing the walk.
     below 1.5, far from 2) and marks one method's full hours and the
     recorded ones; under the profile, each method's time minus DIN 33466
     against distance, with tables of the same values. Report format `54`.
+-   **Replay of a walk** (24.4): on Map & profile, "Replay of the walk"
+    moves a dot along the map line and the profile's cursor by the
+    recorded clock: Play and Pause, ×60, ×300 or ×900, a scrubber, and the
+    time since the start, the moving time, and "not moving" during a stop,
+    where the clock runs and the dot stays. Nothing moves before Play;
+    with "reduce motion" it steps once a second. `alpha replay ID` and
+    `GET /tracks/{id}/replay` give the clocks at every kilometre and the
+    stops of 2 min or more. Report format `55`.
 
 ## 0.8.0 --- 2026-12-18
 

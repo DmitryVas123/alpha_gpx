@@ -82,6 +82,7 @@ from alpha.report.progress import (
     previews_report,
     progress_report,
 )
+from alpha.report.replay import REPLAY_NOTES, replay_report
 from alpha.report.same_line import (
     SAME_LINE_NOTES,
     same_line_report,
@@ -149,6 +150,7 @@ __all__ = [
     "PLAN_POINTS_NOTE_OFF",
     "PROGRESS_NOTES",
     "RECORDED_NOTE",
+    "REPLAY_NOTES",
     "REPORT_FORMAT_VERSION",
     "SAME_LINE_NOTES",
     "STRETCH_NOTES",
@@ -194,6 +196,7 @@ __all__ = [
     "progress_report",
     "record_report",
     "relief_report",
+    "replay_report",
     "route_report",
     "same_line_report",
     "scenario_report",

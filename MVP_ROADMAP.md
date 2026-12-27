@@ -101,12 +101,9 @@ Steps:
     methods-along`, the map coloured per kilometre (close below 1.5, far
     from 2) with one method's hour marks, the chart against DIN 33466;
     report format 54.
--   **24.4 Replay of a walk.** A dot moves along the line on the map and
-    the profile's cursor with it, by recorded time: Play, Pause, speed
-    (×60, ×300, ×900), a scrubber, and the clock. Stops show as the clock
-    running while the dot stays. Positions come from the profile bins'
-    times and the distances the map already has: no new coordinate route.
-    Twin: the profile with its cursor and the times table.
+-   **24.4 Replay of a walk.** Done: `alpha replay` and its own recorded
+    clock (stops stay put, listed from 2 min); Play, speed, scrubber, and
+    clock under the map, stepping with "reduce motion"; report format 55.
 -   **24.5 Racing earlier walks, and named stretches easier to read.** Two
     to five walks over a named stretch start together on its profile (24.2's
     data, no map); the gap to the fastest at the end. With it the UX

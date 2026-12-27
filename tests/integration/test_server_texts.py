@@ -146,6 +146,7 @@ def test_every_text_of_the_reports_and_errors_can_be_translated(
             "/climbs",
             "/scenarios",
             "/methods-along",
+            "/replay",
         ):
             responses.append(client.get(f"/tracks/{track}{part}", params=q))
         responses.append(

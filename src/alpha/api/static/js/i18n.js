@@ -72,6 +72,8 @@ export const INDIRECT_KEYS = [
   "How far the methods are apart in a kilometre is the slowest method's time for that kilometre on its own over the fastest's. On flat ground their speeds alone (4 to 5 km/h) give about 1.3; their rules differ most on descents.",
   "The methods are published rules of thumb: where they differ shows where their rules differ, not which one is right for you.",
   "The recorded line is your moving time, with stops left out as in the methods.",
+  "The replay is the recorded walk: the time since the start and the moving time, with stops and recording gaps counted as not moving; stops of 2 min or more are listed.",
+  "The dot is placed by the distance along the way on the simplified map line, not on the recorded GPS points.",
   "Each walk is matched to this activity's line every 50 m; its moving and not-moving time go to the stretch of the line it was on. Time more than 50 m from the line counts as outside the line.",
   "The speed factor of a stretch is the time a standard hiker (DIN 33466) needs for the stretch in the walk's direction, divided by the walk's moving time there; unknown where the walk covered less than 80 % of the stretch. The minutes compare a walk the same way round with this activity. It shows where a walk took longer, not why.",
   "On generated repeats by the same hiker, a stretch's moving time against this activity's ranged from about 0.90 to 1.12 times in five stretches (0.92 to 1.08 in three, 0.85 to 1.16 in ten): a difference in that range is not distinguishable from chance. Differences outside it are marked.",

@@ -2,7 +2,7 @@
 
 -   Status: Accepted
 -   Date: 2026-12-27
--   Phase: 24.1; the methods along one hike: 24.3
+-   Phase: 24.1; the methods along one hike: 24.3; the replay: 24.4
 
 ## Context
 
@@ -169,6 +169,26 @@ against distance.
     DIN 33466 and full hours, and the per-kilometre table; the command
     line prints the same.
 
+### Replay of a walk (24.4)
+
+The profile bins carry only each bin's elapsed time, so a 20-minute stop
+inside a bin would show as the dot crawling through 50 m. The replay has
+its own report instead (DATA_MODEL §7.24): the recorded clock sampled
+where the walk moved on 25 m or started or stopped moving (ADR-007's
+moving steps), so during a stop the clock runs and the dot stays. It
+holds times and distances only; the page places the distance on the map
+line it already has, and moves the profile's cursor with it.
+
+-   **Motion:** nothing moves before Play; the speeds are ×60, ×300 and
+    ×900 recorded seconds per second; with "reduce motion" the replay
+    steps once a second by the same amount instead of animating. The
+    scrubber and the clock show the same state without playing.
+-   **Stops** of 2 min or more (`STOP_MIN_S`) are listed, a recording gap
+    apart from a recorded stop; a single step longer than the gap
+    threshold has no points and is a gap.
+-   **Twin:** the clocks at every kilometre and the stops, under the bar
+    and from `alpha replay`.
+
 ## Alternatives
 
 -   **Colour by the speed factor against the DIN standard** (×1 = the
@@ -184,6 +204,8 @@ against distance.
 -   **Methods apart by the growth of their time from the start:** simpler,
     and the chart's slopes show it, but DIN 33466's non-additive formula
     makes flat kilometres after a climb look far apart (above).
+-   **The replay from the profile bins' elapsed time:** no new report,
+    but a stop would show as slow walking through its bin.
 -   **Every method's hour marks at once:** five sets of marks in five
     colours fail the colour checks for marks that can lie anywhere; one
     method at a time with the recorded hours stays readable, and the table
@@ -193,7 +215,8 @@ against distance.
 
 -   Report format 52: the pacing report gains `along`. Report format 54:
     the methods along one hike (`GET /tracks/{id}/methods-along`, `alpha
-    methods-along`).
+    methods-along`). Report format 55: the recorded clock for a replay
+    (`GET /tracks/{id}/replay`, `alpha replay`).
 -   `PacingParams.window_m` (100–5000 m) is a parameter; only the default
     window has classes.
 -   The range is from generated walks only, as ADR-033's and ADR-034's.
