@@ -104,14 +104,11 @@ Steps:
 -   **24.4 Replay of a walk.** Done: `alpha replay` and its own recorded
     clock (stops stay put, listed from 2 min); Play, speed, scrubber, and
     clock under the map, stepping with "reduce motion"; report format 55.
--   **24.5 Racing earlier walks, and named stretches easier to read.** Two
-    to five walks over a named stretch start together on its profile (24.2's
-    data, no map); the gap to the fastest at the end. With it the UX
-    session's asks (2026-12-19): each walk's ascent over the stretch,
-    plain words ("faster or slower than usual here") with the factor as a
-    detail, the median line and the band labelled in the chart, and the
-    walks left out listed with the reason ("Not listed: #16, the other
-    direction").
+-   **24.5 Racing earlier walks, and named stretches easier to read.**
+    Done: a race of two to five walks in lanes along the stretch, with the
+    finish table and the gap to the fastest; each walk's ascent, "faster /
+    slower / as usual here", the median and usual range labelled, and a
+    walk the other way named under "Not included"; no format change.
 -   **24.6 A time slider on the map of all hikes.** A range of dates to
     show, Play by month, colour by year or season; the counts per year as
     its twin. `GET /map/tracks` already has each line's date.
@@ -129,7 +126,7 @@ with "reduce motion" (checked in a headless browser).
 Not in this phase: a 3D terrain flyover (terrain tiles from the terrain
 models would need a new route and an ADR; in the backlog); exporting an
 animation as a video or GIF; replaying several walks on the map at once
-(24.5 races them on the profile).
+(24.5 races them in lanes along a named stretch).
 
 ## Planned later
 

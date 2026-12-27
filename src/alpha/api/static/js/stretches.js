@@ -1,5 +1,6 @@
 // Named stretches (Phase 23.4, ADR-053): the list, and every walk over one
-// with its times and a chart of the speed factor by date. Every value comes
+// with its times, a chart of the speed factor by date, and a race of two to
+// five walks (Phase 24.5). Every value comes
 // from /stretches; the page draws and edits names only.
 //   #/stretches        the list
 //   #/stretches/ID     one stretch and every walk over it
@@ -8,6 +9,7 @@ import { api, elevationQuery } from "./api.js";
 import { button, chartWidth, el, hm, km, metres, num, seriesNote, showError, svgEl, table } from "./dom.js";
 import { t } from "./i18n.js";
 import { issueLabel, noteText } from "./notes.js";
+import { player } from "./player.js";
 import { timeAt, timeChart, timeLegend } from "./time_chart.js";
 
 const send = (path, method, body) => api(path, {
@@ -17,6 +19,12 @@ const date = (w) => (w.started_at_utc ? w.started_at_utc.slice(0, 10) : t("undat
 const factor = (v) => (v == null ? "–" : "×" + num(v, 2));
 // A value that rounds to 0 m has no sign: "0 m", not "−0 m".
 const sign = (mark, v) => (Math.round(v) === 0 ? metres(0) : `${mark}${metres(v)}`);
+// To the second, as a race is close: "2:05 min", "1:43:04 h".
+function mmss(s) {
+  const r = Math.round(s), sec = String(r % 60).padStart(2, "0");
+  if (r < 3600) return `${Math.floor(r / 60)}:${sec} min`;
+  return `${Math.floor(r / 3600)}:${String(Math.floor(r / 60) % 60).padStart(2, "0")}:${sec} h`;
+}
 const elevation = (s) => (s.ascent_m == null ? t("elevation unknown")
   : `${sign("+", s.ascent_m)} / ${sign("−", s.descent_m)}`);
 
@@ -76,17 +84,22 @@ async function renderStretch(container, id) {
     error,
     el("p", {}, walks.length === 1 ? t("Walked once (checked {n} activities).", { n: r.activities_compared })
       : t("Walked {count} times (checked {n} activities).", { count: walks.length, n: r.activities_compared })),
-    ...(walks.length ? [chart(r), walkTable(r), ...timeSection(r)]
+    ...(walks.length ? [chart(r), walkTable(r), ...timeSection(r), ...raceSection(r)]
       : [el("p", { class: "empty" }, t("No activity went over this stretch yet."))]),
     ...leftOut(r),
     seriesNote(r.elevation_series),
     el("ul", { class: "notes" }, ...r.notes.map((n) => el("li", {}, noteText(n)))));
 }
 
+// Plain words first, the ratio to the median as the detail (UX session
+// 2026-12-19: "0.84, beyond chance" read as "slow that day").
+const usual = (w) => (!w.beyond_chance ? t("as usual here")
+  : w.ratio_to_median > 1 ? t("faster than usual here") : t("slower than usual here"));
+
 function versusMedian(w) {
   if (w.ratio_to_median == null) return "–";
-  const text = num(w.ratio_to_median, 2);
-  return w.beyond_chance ? el("strong", {}, t("{text} (beyond chance)", { text })) : text;
+  const detail = el("span", { class: "muted" }, " " + t("({ratio} of the median)", { ratio: num(w.ratio_to_median, 2) }));
+  return el("span", {}, w.beyond_chance ? el("strong", {}, usual(w)) : usual(w), detail);
 }
 
 function walkTable(r) {
@@ -95,20 +108,22 @@ function walkTable(r) {
       el("td", {}, el("a", { href: `#/track/${w.track_id}/map` }, `#${w.track_id} ${w.name || t("(unnamed)")}`)),
       el("td", {}, date(w)),
       el("td", { class: "num" }, hm(w.moving_s)),
+      el("td", { class: "num" }, w.ascent_m == null ? "–" : sign("+", w.ascent_m)),
+      el("td", {}, versusMedian(w)),
       el("td", { class: "num" }, factor(w.speed_factor)),
-      el("td", { class: "num" }, versusMedian(w)),
       el("td", { class: "num" }, w.elapsed_s == null ? "–" : hm(w.elapsed_s)),
       el("td", { class: "num" }, w.speed_m_s == null ? "–" : num(w.speed_m_s * 3.6, 1)),
       el("td", { class: "num" }, w.ascent_m_h == null ? "–" : num(w.ascent_m_h, 0)),
       el("td", { class: "num" }, `${num(w.from_m / 1000, 2)}–${num(w.to_m / 1000, 2)}`),
       el("td", {}, w.effort ? t(w.effort) : "–")),
-    ...w.warnings.map((x) => el("tr", { class: "muted" }, el("td", { colspan: "10" },
+    ...w.warnings.map((x) => el("tr", { class: "muted" }, el("td", { colspan: "11" },
       t("{issue} in this stretch: {n}", { issue: issueLabel(x.code), n: String(x.count) })))),
   ]);
   return el("div", { class: "scroll" }, table(
-    // The point of the view first: moving time, speed factor, against the median
-    // (on a phone the later columns scroll).
-    [[t("Activity")], [t("Date")], [t("Moving time"), true], [t("Speed factor"), true], [t("Against the median"), true],
+    // The point of the view first: moving time, the climb it was over, and
+    // against the median (on a phone the later columns scroll).
+    [[t("Activity")], [t("Date")], [t("Moving time"), true], [t("Ascent"), true], [t("Against the median")],
+      [t("Speed factor"), true],
       [t("Elapsed"), true], [t("km/h"), true], [t("m/h"), true], [t("km on the walk"), true], [t("Effort")]],
     rows));
 }
@@ -135,9 +150,16 @@ function chart(r) {
       fill: "var(--accent)", opacity: "0.12" }));
     svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(centre), y2: y(centre), stroke: "var(--muted)", "stroke-dasharray": "3 4" }));
     const label = svgEl("text", { x: W - R, y: y(centre * high) - 4, "text-anchor": "end" });
-    label.textContent = t("day-to-day range"); svg.append(label);
+    label.textContent = t("usual range ({low}–{high} × median)", { low: num(low, 2), high: num(high, 2) });
+    svg.append(label);
   }
-  for (const v of [lo / 0.95, hi / 1.05]) {
+  // Which way is faster: a higher factor is a faster walk.
+  const up = svgEl("text", { x: 4, y: T + 4 }); up.textContent = t("↑ faster"); svg.append(up);
+  const down = svgEl("text", { x: 4, y: H - B }); down.textContent = t("↓ slower"); svg.append(down);
+  // The extremes, and the median unless it would touch one of them.
+  const ticks = [lo / 0.95, hi / 1.05];
+  if (centre && ticks.every((v) => Math.abs(y(v) - y(centre)) > 14)) ticks.push(centre);
+  for (const v of ticks) {
     const tick = svgEl("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }); tick.textContent = "×" + num(v, 2); svg.append(tick);
   }
   r.walks.forEach((w, i) => {
@@ -146,12 +168,22 @@ function chart(r) {
     const dot = svgEl("circle", { cx: x(i), cy: y(w.speed_factor), r: 6,
       fill: w.beyond_chance ? "var(--accent)" : "var(--muted)" });
     const title = svgEl("title");
-    title.textContent = t("{date}: ×{f}, moving {time}", { date: date(w), f: num(w.speed_factor, 2), time: hm(w.moving_s) });
+    title.textContent = t("{date}: ×{f}, moving {time}, ascent {ascent}", { date: date(w), f: num(w.speed_factor, 2),
+      time: hm(w.moving_s), ascent: w.ascent_m == null ? t("unknown") : sign("+", w.ascent_m) });
     dot.append(title); svg.append(dot);
+    if (w.beyond_chance) { // in words beside the mark, not in its colour alone
+      const word = svgEl("text", { x: x(i), y: y(w.speed_factor) - 10, "text-anchor": "middle" });
+      word.textContent = w.ratio_to_median > 1 ? t("faster") : t("slower"); svg.append(word);
+    }
   });
-  return el("figure", {}, svg, el("figcaption", { class: "muted" }, centre
+  const legend = centre ? el("div", { class: "legend" },
+    el("span", {}, el("span", { class: "swatch dashed", style: "background: var(--muted)" }), t("median ×{f}", { f: num(centre, 2) })),
+    el("span", {}, el("span", { class: "swatch", style: "background: var(--accent); opacity: 0.25" }),
+      t("usual range ({low}–{high} × median)", { low: num(low, 2), high: num(high, 2) }))) : null;
+  return el("figure", {}, svg, legend, el("figcaption", { class: "muted" }, centre
     ? t("Speed factor (DIN 33466 time / moving time) of each walk; the band is {low}–{high} times the median, "
-      + "the day-to-day range on generated walks. Highlighted: beyond it.", { low: num(low, 2), high: num(high, 2) })
+      + "the day-to-day range on generated walks. Marked: faster or slower than usual here.",
+    { low: num(low, 2), high: num(high, 2) })
     : t("Speed factor (DIN 33466 time / moving time) of each walk; with {n} or more walks the day-to-day range is shown.",
       { n: r.min_walks_for_chance })));
 }
@@ -182,6 +214,109 @@ function timeSection(r) {
       + "part is scaled to the stretch's length; stops are left out.")),
     el("div", { class: "scroll" }, table([[t("Walk")], ...at.map((d) => [km(d), true])], rows)),
   ].filter(Boolean);
+}
+
+// A race over the stretch (Phase 24.5): two to five walks start together and
+// run along it by their moving time (24.2's times against distance, no map).
+// The twin is the finish table with each walk's gap to the fastest.
+const RACE_MAX = 5;
+
+function raceSection(r) {
+  const walks = r.walks.filter((w) => w.moving_s_along);
+  if (walks.length < 2) return [];
+  const along = r.along_distances_m, length = along.at(-1);
+  const name = (w) => `${date(w)} #${w.track_id}`;
+  const finish = (w) => w.moving_s_along.at(-1);
+  const latest = walks.at(-1);
+  const fastest = walks.reduce((a, b) => (finish(b) < finish(a) ? b : a));
+  const chosen = new Set([latest, fastest]);
+  if (chosen.size < 2) chosen.add(walks.at(-2));
+  const area = el("div", {});
+  let current = null;
+  const boxes = walks.map((w) => {
+    const box = el("input", { type: "checkbox", checked: chosen.has(w) });
+    box.addEventListener("change", () => {
+      if (box.checked) chosen.add(w); else chosen.delete(w);
+      limit(); draw();
+    });
+    return [w, box];
+  });
+  const limit = () => boxes.forEach(([w, box]) => {
+    box.disabled = (chosen.size >= RACE_MAX && !chosen.has(w)) || (chosen.size <= 2 && chosen.has(w));
+  });
+  const draw = () => {
+    current?.stop();
+    current = race(walks.filter((w) => chosen.has(w)), along, length, name, () => area.isConnected);
+    area.replaceChildren(current.box);
+  };
+  limit(); draw();
+  return [
+    el("h3", {}, t("Race your walks") + " ", el("span", { class: "tag observed" }, t("observed"))),
+    el("p", { class: "muted" }, t("Two to five walks start together at the stretch's start and move by their own "
+      + "moving time; stops are left out, so the race shows where the time went while walking.")),
+    el("fieldset", { class: "race-pick" }, el("legend", {}, t("Walks in the race (2 to 5)")),
+      ...boxes.map(([w, box]) => el("label", {}, box, " " + name(w)))),
+    area,
+  ];
+}
+
+// Distance at a moving time: where the walk's line first reaches it.
+function positionAt(along, values, time) {
+  if (time >= values.at(-1)) return along.at(-1);
+  let i = 1;
+  while (i < values.length && values[i] < time) i += 1;
+  const span = values[i] - values[i - 1];
+  const f = span > 0 ? (time - values[i - 1]) / span : 1;
+  return along[i - 1] + f * (along[i] - along[i - 1]);
+}
+
+function race(field, along, length, name, alive) {
+  const end = (w) => w.moving_s_along.at(-1);
+  const best = Math.min(...field.map(end)), total = Math.max(...field.map(end));
+  const W = chartWidth(), L = 12, R = 12, LANE = 40, T = 6;
+  const H = T + LANE * field.length + 22;
+  const x = (d) => L + (d / length) * (W - L - R);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": t("Race over the stretch: one lane per walk, from its start to its end") });
+  const lanes = field.map((w, i) => {
+    const top = T + i * LANE;
+    const label = svgEl("text", { x: L, y: top + 14 }); label.textContent = name(w); svg.append(label);
+    svg.append(svgEl("line", { x1: x(0), x2: x(length), y1: top + 28, y2: top + 28, stroke: "var(--line)",
+      "stroke-width": 2 }));
+    const right = svgEl("text", { x: W - R, y: top + 14, "text-anchor": "end" }); svg.append(right);
+    const dot = svgEl("circle", { cx: x(0), cy: top + 28, r: 8, fill: "var(--accent)", stroke: "var(--panel)",
+      "stroke-width": 2 });
+    svg.append(dot);
+    return { w, dot, right };
+  });
+  for (const d of [0, length]) {
+    const tick = svgEl("text", { x: x(d), y: H - 6, "text-anchor": d ? "end" : "start" });
+    tick.textContent = km(d); svg.append(tick);
+  }
+  const gapText = (w) => (end(w) - best < 0.5 ? t("fastest") : `+${mmss(end(w) - best)}`);
+  const clock = el("p", { class: "replay-clock" });
+  const show = (time) => {
+    const at = lanes.map((l) => ({ ...l, d: positionAt(along, l.w.moving_s_along, time) }));
+    for (const l of at) {
+      l.dot.setAttribute("cx", x(l.d));
+      l.right.textContent = time < end(l.w) ? km(l.d) : `${mmss(end(l.w))} · ${gapText(l.w)}`;
+    }
+    const order = [...at].sort((a, b) => b.d - a.d);
+    clock.textContent = time >= total ? t("{time} of moving: every walk at the end", { time: mmss(time) })
+      : order[0].d - order[1].d < 1
+      ? t("{time} of moving: level", { time: mmss(time) })
+      : t("{time} of moving: {name} leads by {gap}", { time: mmss(time), name: name(order[0].w),
+        gap: metres(order[0].d - order[1].d) });
+  };
+  const controls = player({ total, initial: 60, scrubLabel: t("Moving time since the stretch's start"), show, alive });
+  const rows = [...field].sort((a, b) => end(a) - end(b)).map((w) => el("tr", {}, el("td", {}, name(w)),
+    el("td", { class: "num" }, mmss(end(w))), el("td", { class: "num" }, gapText(w)),
+    el("td", { class: "num" }, w.ascent_m == null ? "–" : sign("+", w.ascent_m))));
+  show(0);
+  const box = el("div", { class: "race" }, controls.bar, clock, svg,
+    el("div", { class: "scroll" }, table([[t("Walk")], [t("Moving time over the stretch"), true],
+      [t("Gap to the fastest"), true], [t("Ascent"), true]], rows)));
+  return { box, stop: controls.stop };
 }
 
 function leftOut(r) {

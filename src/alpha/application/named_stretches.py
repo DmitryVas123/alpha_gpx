@@ -37,6 +37,7 @@ from alpha.domain.named_stretch import (
 )
 from alpha.domain.pacing import moving_along
 from alpha.domain.profile import points_between
+from alpha.domain.route import reversed_track
 from alpha.domain.stretch import Stretch, stretch
 from alpha.domain.text import msg
 from alpha.domain.track import TrackKind
@@ -170,6 +171,9 @@ def delete_named_stretch(ws: Workspace, stretch_id: int) -> None:
 # --- every walk over a stretch (Phase 23.3) ---------------------------------------
 
 
+OTHER_WAY = msg("walked the other way")
+
+
 @dataclass(frozen=True)
 class StretchWalk:
     """One pass of an activity over the stretch, measured as a stretch of
@@ -229,12 +233,16 @@ def walks_over(
     with ws.db.transaction() as repo:
         record = _stretch(repo, stretch_id)
         line = repo.named_stretch_line(stretch_id)
+        backwards = reversed_track(line)
         activities = [r for r in repo.list_tracks() if r.kind is TrackKind.ACTIVITY]
         for other in activities:
-            passes = passes_over(
-                line, repo.load_track(other.id), p.distance_min_step_m, pp
-            )
+            walk = repo.load_track(other.id)
+            passes = passes_over(line, walk, p.distance_min_step_m, pp)
             if not passes:
+                # Walked the other way: said, not hidden (a stretch is
+                # compared in the direction it was saved, ADR-053).
+                if passes_over(backwards, walk, p.distance_min_step_m, pp):
+                    left_out.append(LeftOut(other.id, other.name, OTHER_WAY))
                 continue
             if not other.has_timestamps:
                 left_out.append(LeftOut(other.id, other.name, "no timestamps"))

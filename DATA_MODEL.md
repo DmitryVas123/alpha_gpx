@@ -1870,7 +1870,8 @@ def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application
 -   The stored activities are searched for passes over the stretch's line
     (§5.5, "A walk over a named stretch"). Plans are not walks. An activity
     that passes but has no timestamps, or lacks the chosen DEM series, is
-    listed in `left_out` with the reason.
+    listed in `left_out` with the reason; so is one that passes only the
+    other way round ("walked the other way", Phase 24.5).
 -   Each pass is measured as a stretch of that walk (§7.21), its ends
     snapped to the nearest bin edges, on the chosen elevation series.
 -   Per walk: `moving_s`, `elapsed_s`, `speed_m_s`, `ascent_m_h`,

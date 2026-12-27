@@ -6,6 +6,7 @@ import io
 import json
 import sqlite3
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 
 import numpy as np
@@ -29,14 +30,15 @@ from alpha.application.tracks import (
     Workspace,
     delete_source_of_track,
     edit_track,
+    import_file,
 )
 from alpha.cli import EXIT_BAD_PARAMS, EXIT_INVALID, EXIT_NOT_FOUND, EXIT_OK, main
 from alpha.domain.track import TrackKind
 from alpha.persistence import Database
 from alpha.persistence.schema import SCHEMA_VERSION
 from alpha.report import REPORT_FORMAT_VERSION
-from tests.helpers import LAT0
-from tests.integration.test_baseline import add
+from tests.helpers import DEG_PER_METRE, LAT0, gpx_doc, trk, trkpt
+from tests.integration.test_baseline import START, add
 
 # add(): 1 km due north climbing 50 m at a steady 1 m/s, a point every 10 m.
 
@@ -213,6 +215,27 @@ def test_two_walks_give_no_ratio(ws: Workspace) -> None:
     assert all(w.beyond_chance is None for w in view.walks)
 
 
+def test_a_walk_the_other_way_is_named_as_left_out(ws: Workspace) -> None:
+    up = add(ws, "up", 1.0)
+    saved = save_named_stretch(ws, up, 120.0, 480.0, "The climb")
+    points = [
+        trkpt(
+            LAT0 + (1000 - 10 * i) * DEG_PER_METRE,
+            ele=550 - 5 * i / 10,
+            time=(START + timedelta(seconds=10 * i)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        )
+        for i in range(101)
+    ]
+    data = gpx_doc(trk(points, name="down", type_="hiking"))
+    down = import_file(ws, "down.gpx", data).tracks[0].id
+    edit_track(ws, down, kind=TrackKind.ACTIVITY)
+    view = walks_over(ws, saved.id)
+    assert [w.record.id for w in view.walks] == [up]
+    assert [(x.track_id, x.reason) for x in view.left_out] == [
+        (down, "walked the other way")
+    ]
+
+
 def test_a_plan_is_not_a_walk(ws: Workspace) -> None:
     plan = add(ws, "plan", 1.0)
     edit_track(ws, plan, kind=TrackKind.PLANNED)
@@ -261,7 +284,13 @@ def test_the_commands(tmp_path: Path) -> None:
 
     code, text = run(tmp_path, "stretches", "show", "1")
     assert code == EXIT_OK
-    assert "Walked 3 times" in text and text.count("beyond chance") == 2
+    assert "Walked 3 times" in text
+    # Plain words against the median (24.5), and each walk's ascent over
+    # its 400 m of the 50 m climb.
+    assert text.count("as usual here") == 1
+    assert text.count("faster than usual here") == 1
+    assert text.count("slower than usual here") == 1
+    assert text.count("+20 m") == 4  # the stretch and its three walks
     code, text = run(tmp_path, "stretches", "show", "1", "--json")
     report = json.loads(text)
     assert report["format_version"] == REPORT_FORMAT_VERSION == "55"

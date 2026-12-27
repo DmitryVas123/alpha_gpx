@@ -189,6 +189,29 @@ line it already has, and moves the profile's cursor with it.
 -   **Twin:** the clocks at every kilometre and the stops, under the bar
     and from `alpha replay`.
 
+### Racing walks over a named stretch (24.5)
+
+Two to five walks over a named stretch start together and move by their
+moving time from its start, from the times against distance of 24.2
+(`moving_s_along`); no new report and no map. Each walk has a lane of
+its own along the stretch's length rather than a dot on its elevation
+profile: the walks' own parts differ a little, the lanes need no
+elevation series, and a dot per lane keeps every walk apart without a
+colour per walk (the lanes are labelled). The default field is the
+latest walk and the fastest.
+
+-   **Motion:** the replay's player (Play, ×60/×300/×900, a scrubber,
+    one step a second with "reduce motion"); nothing moves before Play.
+-   **Twin:** the finish table, each walk's moving time over the stretch
+    and its gap to the fastest, with its ascent; the clock line names the
+    leader and the gap in metres at the scrubber's time.
+-   **Easier to read** (UX session 2026-12-19): the walk table shows each
+    walk's ascent over its part and says "faster", "slower" or "as usual
+    here" with the ratio to the median as the detail; the chart labels
+    the median and the usual range, which way is faster, and a marked
+    walk in words beside its dot; a walk that passes only the other way
+    round is named under "Not included".
+
 ## Alternatives
 
 -   **Colour by the speed factor against the DIN standard** (×1 = the
@@ -206,6 +229,11 @@ line it already has, and moves the profile's cursor with it.
     makes flat kilometres after a climb look far apart (above).
 -   **The replay from the profile bins' elapsed time:** no new report,
     but a stop would show as slow walking through its bin.
+-   **The race on the stretch's elevation profile:** shows where the
+    climbs are, but the stretch's line keeps only its source's recorded
+    elevation, and several dots on one line hide each other where the
+    walks are close; the lanes keep them apart and the profile is one
+    click away on the source track.
 -   **Every method's hour marks at once:** five sets of marks in five
     colours fail the colour checks for marks that can lie anywhere; one
     method at a time with the recorded hours stays readable, and the table

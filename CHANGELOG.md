@@ -44,6 +44,17 @@ Phase 24: seeing the walk.
     with "reduce motion" it steps once a second. `alpha replay ID` and
     `GET /tracks/{id}/replay` give the clocks at every kilometre and the
     stops of 2 min or more. Report format `55`.
+-   **Racing your walks** (24.5): on a named stretch's page, two to five
+    walks start together and move along the stretch in lanes by their
+    moving time, with the same player; the table under it gives each
+    walk's moving time over the stretch and its gap to the fastest.
+-   **Named stretches easier to read** (24.5, from the UX session): each
+    walk's ascent over its part, "faster than usual here", "slower than
+    usual here" or "as usual here" with the ratio to the median as the
+    detail (also in `alpha stretches show`), the median and the usual
+    range labelled in the chart with which way is faster, and a walk over
+    the stretch the other way round named under "Not included" ("walked
+    the other way") instead of left out silently.
 
 ## 0.8.0 --- 2026-12-18
 

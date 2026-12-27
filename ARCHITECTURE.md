@@ -202,14 +202,16 @@ alpha_gpx/
 │           │                      #   progress (charts), infographics, time_chart (time
 │           │                      #   against distance, differences), methods_along (the
 │           │                      #   duration methods along a hike), replay (the dot by
-│           │                      #   the recorded clock), views (speeds),
+│           │                      #   the recorded clock), player (Play, speed,
+│           │                      #   scrubber for both), views (speeds),
 │           │                      #   context (notes, season), weather, check (data
 │           │                      #   check, what would help), notes (server texts in
 │           │                      #   German), plans (side by side), sheet
 │           │                      #   (printable plan sheet), climbs (every walk
 │           │                      #   up a climb), allmap (all hikes on one map),
 │           │                      #   lines (what of them to draw), stretches
-│           │                      #   (named stretches, every walk over one), icons
+│           │                      #   (named stretches, every walk over one, the
+│           │                      #   race), icons
 │           └── vendor/            # pinned MapLibre, PMTiles, basemap style, fonts
 ├── tests/
 │   ├── fixtures/                  # small synthetic GPX
