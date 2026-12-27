@@ -1,14 +1,16 @@
 // All hikes on one map (Phase 21.2, ADR-049): every track as a line or as a
-// heat map, filtered like the track list. The lines come from GET
+// heat map, filtered like the track list, and by a range of months that
+// Play moves on month by month (Phase 24.6, ADR-054; the twin is the table
+// of tracks per year). The lines come from GET
 // /map/tracks (coordinates, for this page only); names, dates, seasons, and
 // efforts from the track list the page already has.
 
 import { api, state } from "./api.js";
 import { SEASONS, seasonColour, seasonLabel } from "./context.js";
-import { el, km, metres, num, trackName } from "./dom.js";
+import { button, el, km, metres, num, table, trackName } from "./dom.js";
 import { END_CUT_MAX_M, END_CUT_MIN_M, endCut_m } from "./lines.js";
 import { mapFailed, mapModule } from "./detail.js";
-import { t } from "./i18n.js";
+import { currentLanguage, t } from "./i18n.js";
 
 const MODE_KEY = "alpha.allmap.mode"; // "lines" or "heat"
 const ENDS_KEY = "alpha.allmap.ends"; // "hidden" when the user hid the ends
@@ -17,7 +19,9 @@ const stored = (key) => { try { return localStorage.getItem(key); } catch { retu
 const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode: not kept */ } };
 
 // Kept while the page is open, like the track list's filters.
-const filters = { kind: "", year: "", season: "", effort: "", colour: "kind" };
+// from/to: months ("2026-05") of the time range; "" is open (then undated
+// tracks are shown too).
+const filters = { kind: "", year: "", season: "", effort: "", colour: "kind", from: "", to: "" };
 
 // The lines of the profile's tracks, kept while the page is open: fetched
 // again when the set of tracks changed (an import, a delete) or after
@@ -28,8 +32,47 @@ export function forgetMapLines() { cache = null; }
 const keyOf = (records) => records.map((r) => r.id).sort((a, b) => a - b).join(",");
 
 const year = (r) => (r.started_at_utc ? r.started_at_utc.slice(0, 4) : null);
+const month = (r) => (r.started_at_utc ? r.started_at_utc.slice(0, 7) : null);
+const timeSet = () => Boolean(filters.from || filters.to);
+
+// Every month from the first dated track's to the last one's, empty ones
+// included, so Play moves on evenly.
+function monthsOf(records) {
+  const known = records.map(month).filter(Boolean).sort();
+  if (!known.length) return [];
+  const out = [];
+  let [y, m] = known[0].split("-").map(Number);
+  const [ly, lm] = known.at(-1).split("-").map(Number);
+  while (y < ly || (y === ly && m <= lm)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}`);
+    m += 1; if (m > 12) { m = 1; y += 1; }
+  }
+  return out;
+}
+const monthLabel = (ym) => {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(currentLanguage() === "de" ? "de-DE" : "en-GB",
+    { year: "numeric", month: "short", timeZone: "UTC" });
+};
+
+// Colour by year: one hue, older lighter on a light map and darker on a dark
+// one, so the newest stands out. Four steps stay apart on every map
+// background (checked for colour vision): the newest three years, and the
+// older ones together ("2023 and earlier").
+const YEAR_RAMP = { light: ["#519ced", "#257de0", "#1b64be", "#0e3d7e"], dark: ["#1757ac", "#338ced", "#84b9f3", "#cce3fd"] };
+function yearGroups(years) {
+  const sorted = [...years].sort();
+  if (sorted.length <= 4) return sorted.map((y, i) => ({ years: [y], label: y, step: i + 4 - sorted.length }));
+  const older = sorted.slice(0, -3);
+  return [{ years: older, label: t("{year} and earlier", { year: older.at(-1) }), step: 0 },
+    ...sorted.slice(-3).map((y, i) => ({ years: [y], label: y, step: i + 1 }))];
+}
 
 function matches(r) {
+  if (timeSet()) {
+    const m = month(r);
+    if (!m || (filters.from && m < filters.from) || (filters.to && m > filters.to)) return false;
+  }
   if (filters.kind && r.kind.value !== filters.kind) return false;
   if (filters.year && year(r) !== filters.year) return false;
   if (filters.season && r.season !== filters.season) return false;
@@ -43,11 +86,15 @@ const COLOUR_OF = {
   kind: (r) => KIND_COLOUR[r.kind.value] || "var(--e-none)",
   season: (r) => seasonColour(r.season),
   effort: (r) => `var(--e-${r.effort || "none"})`,
+  year: (r, years) => {
+    const group = years.groups.find((g) => g.years.includes(year(r)));
+    return group ? years.ramp[group.step] : "var(--e-none)";
+  },
 };
 
 // The legend of the shown tracks only: a colour nobody sees is not listed.
 // Planned routes are dashed in every colouring.
-function legendFor(colour, shown) {
+function legendFor(colour, shown, years) {
   const item = (cssColour, text, dashed = false) => el("span", {}, el("span", {
     class: dashed ? "swatch dashed" : "swatch",
     style: dashed ? `background: repeating-linear-gradient(90deg, ${cssColour} 0 5px, transparent 5px 8px)`
@@ -57,6 +104,9 @@ function legendFor(colour, shown) {
   if (colour === "season") {
     for (const [v] of SEASONS) if (present((r) => r.season === v)) items.push(item(seasonColour(v), seasonLabel(v)));
     if (present((r) => !r.season)) items.push(item(seasonColour(null), t("no season")));
+  } else if (colour === "year") {
+    for (const g of years.groups) if (present((r) => g.years.includes(year(r)))) items.push(item(years.ramp[g.step], g.label));
+    if (present((r) => !year(r))) items.push(item("var(--e-none)", t("no date")));
   } else if (colour === "effort") {
     for (const [v, text] of [["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]]) {
       if (present((r) => (r.effort || "none") === v)) items.push(item(`var(--e-${v})`, text));
@@ -86,6 +136,22 @@ function select(label, value, options, onChange) {
   return el("label", {}, label + " ", s);
 }
 
+// The twin of the time slider: how many of the shown tracks each year has,
+// and their distance.
+function perYear(shown, items) {
+  const rows = new Map();
+  for (const r of shown) {
+    const key = year(r) || "";
+    const row = rows.get(key) || { n: 0, m: 0 };
+    row.n += 1; row.m += items.get(r.id)?.summary.distance_m.value || 0;
+    rows.set(key, row);
+  }
+  const keys = [...rows.keys()].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : b.localeCompare(a)));
+  return table([[t("Year")], [t("Tracks"), true], [t("Distance"), true]],
+    keys.map((k) => el("tr", {}, el("td", {}, k || t("no date")), el("td", { class: "num" }, String(rows.get(k).n)),
+      el("td", { class: "num" }, km(rows.get(k).m)))));
+}
+
 // "#4 Name" and "2030-04-09 · 13.04 km · ↑ 896 m", from the track list.
 function describe(item) {
   const r = item.record, s = item.summary;
@@ -98,10 +164,11 @@ export function renderAllMap(view) {
   const records = state.tracks.map((i) => i.record);
   const byId = new Map(records.map((r) => [r.id, r]));
   const items = new Map(state.tracks.map((i) => [i.record.id, i]));
-  const years = [...new Set(records.map(year).filter(Boolean))].sort().reverse();
+  const yearList = [...new Set(records.map(year).filter(Boolean))].sort().reverse();
   let mode = stored(MODE_KEY) === "heat" ? "heat" : "lines";
   let hideEnds = stored(ENDS_KEY) === "hidden";
   let module = null, spacing = null;
+  const years = { groups: yearGroups(new Set(records.map(year).filter(Boolean))), ramp: YEAR_RAMP.light };
 
   // MapLibre needs colour values, not var(): resolve each expression once.
   const resolved = new Map();
@@ -151,18 +218,62 @@ export function renderAllMap(view) {
     return s;
   };
   const colourSelect = select(t("Colour"), filters.colour,
-    [["kind", t("by kind")], ["season", t("by season")], ["effort", t("by effort")]],
+    [["kind", t("by kind")], ["season", t("by season")], ["effort", t("by effort")], ["year", t("by year")]],
     (v) => { filters.colour = v; redraw(false); });
 
   const controls = el("div", { class: "all-map-controls" },
     filter(t("Kind"), "kind", [["", t("all kinds")], ["activity", t("activities")], ["planned", t("planned routes")]]),
-    filter(t("Year"), "year", [["", t("all years")], ...years.map((y) => [y, y])]),
+    filter(t("Year"), "year", [["", t("all years")], ...yearList.map((y) => [y, y])]),
     filter(t("Season"), "season", [["", t("all seasons")], ...SEASONS.map(([v]) => [v, seasonLabel(v)])]),
     filter(t("Effort"), "effort",
       [["", t("all efforts")], ["easy", t("easy")], ["normal", t("normal")], ["hard", t("hard")], ["none", t("effort not set")]]),
     el("span", { class: "segmented", role: "group", "aria-label": t("Show as") }, ...modeButtons),
     colourSelect,
     el("label", {}, ends, " " + t("Hide start and end")));
+  // The time range: two sliders over the months, and Play moving the end on
+  // month by month (one month a second with "reduce motion", which never
+  // animates anyway: each step is a redraw).
+  const months = monthsOf(records);
+  const at = (value, fallback) => Math.max(0, months.indexOf(value) === -1 ? fallback : months.indexOf(value));
+  const range = (label, value) => el("input", { type: "range", min: "0", max: String(Math.max(0, months.length - 1)),
+    step: "1", value: String(value), "aria-label": label });
+  const fromInput = range(t("From month"), at(filters.from, 0));
+  const toInput = range(t("To month"), at(filters.to, months.length - 1));
+  const fromText = el("span", { class: "month" }), toText = el("span", { class: "month" });
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let timer = null;
+  const setTime = () => {
+    let a = Number(fromInput.value), b = Number(toInput.value);
+    if (a > b) { if (document.activeElement === fromInput) b = a; else a = b; fromInput.value = a; toInput.value = b; }
+    filters.from = a > 0 ? months[a] : "";
+    filters.to = b < months.length - 1 ? months[b] : "";
+    fromText.textContent = months.length ? monthLabel(months[a]) : "";
+    toText.textContent = months.length ? monthLabel(months[b]) : "";
+  };
+  const stopPlay = () => { clearInterval(timer); timer = null; playButton.textContent = t("Play by month"); };
+  const playButton = button(t("Play by month"), () => {
+    if (timer) { stopPlay(); return; }
+    if (Number(toInput.value) >= months.length - 1) toInput.value = fromInput.value;
+    playButton.textContent = t("Pause");
+    const step = () => {
+      if (!box.isConnected) { stopPlay(); return; }
+      setTime(); redraw(false);
+      if (Number(toInput.value) >= months.length - 1) { stopPlay(); return; }
+      toInput.value = String(Number(toInput.value) + 1);
+    };
+    step();
+    timer = setInterval(step, reduce.matches ? 1000 : 600);
+  });
+  for (const input of [fromInput, toInput]) input.addEventListener("input", () => { stopPlay(); setTime(); redraw(false); });
+  setTime();
+  const timeControls = el("div", { class: "all-map-controls time-range", hidden: months.length < 2 },
+    el("label", {}, t("From") + " ", fromInput, " ", fromText),
+    el("label", {}, t("To") + " ", toInput, " ", toText),
+    playButton);
+  const yearTitle = el("summary", {});
+  const yearTable = el("div", { class: "scroll" });
+  const tracksPerYear = el("details", { class: "shown-tracks" }, yearTitle, yearTable);
+
   const endsHint = el("p", { class: "muted small", hidden: !hideEnds },
     t("The first and last {min} to {max} m of every track are not drawn (a fixed length for each track), "
       + "so the picture does not show where your hikes start and end. Where many tracks start at the same place, "
@@ -175,13 +286,15 @@ export function renderAllMap(view) {
       el("p", { class: "muted" }, t("All your stored tracks on one map; the filters choose which ones appear. "
         + "Tap or click a line to open its track (where lines overlap, you choose from a list); "
         + "the list under the map has every shown track.")),
-      controls, endsHint, count, basemap, box, legend, shownTracks, note)));
+      controls, timeControls, endsHint, count, basemap, box, legend, shownTracks, tracksPerYear, note)));
 
   if (!records.length) {
     note.textContent = t("No tracks yet: import GPX or FIT files with “Import…”.");
     box.hidden = true;
     shownTracks.hidden = true;
+    tracksPerYear.hidden = true;
     controls.hidden = true; // nothing to filter
+    timeControls.hidden = true;
     return;
   }
 
@@ -204,6 +317,8 @@ export function renderAllMap(view) {
   const resetButton = el("button", { type: "button" }, t("Show all tracks"));
   resetButton.addEventListener("click", () => {
     for (const [name, s] of filterSelects) { filters[name] = ""; s.value = ""; }
+    stopPlay();
+    fromInput.value = "0"; toInput.value = String(Math.max(0, months.length - 1)); setTime();
     redraw(true);
   });
   const empty = el("div", { class: "map-message", hidden: true },
@@ -216,14 +331,22 @@ export function renderAllMap(view) {
     colourSelect.classList.toggle("muted", mode === "heat");
     if (!module) return;
     empty.hidden = ids.size > 0;
-    const colourOf = (id) => colourValue(COLOUR_OF[filters.colour](byId.get(id)));
+    const colourOf = (id) => colourValue(COLOUR_OF[filters.colour](byId.get(id), years));
     const dashedOf = (id) => byId.get(id).kind.value === "planned";
     const drawn = module.drawAllTracks(ids, mode, colourOf, dashedOf, (id) => (hideEnds ? endCut_m(id) : 0), fit);
     const tooShort = ids.size - drawn.size;
     legend.replaceChildren(...(mode === "heat" ? heatLegend(module.heatRamp())
-      : legendFor(filters.colour, records.filter((r) => drawn.has(r.id)))));
+      : legendFor(filters.colour, records.filter((r) => drawn.has(r.id)), years)));
     fillList(drawn);
+    const shownRecords = records.filter((r) => drawn.has(r.id));
+    yearTitle.textContent = t("Tracks per year ({n} shown)", { n: shownRecords.length });
+    yearTable.replaceChildren(perYear(shownRecords, items));
     const parts = [t("{n} of {total} tracks shown", { n: drawn.size, total: records.length })];
+    if (timeSet()) {
+      parts.push(t("{from} to {to}", { from: fromText.textContent, to: toText.textContent }));
+      const undated = records.filter((r) => !month(r)).length;
+      if (undated) parts.push(t("{k} without a date not shown", { k: undated }));
+    }
     if (tooShort) {
       parts.push(t("{k} too short to draw without start and end", { k: tooShort }));
     }
@@ -254,6 +377,7 @@ export function renderAllMap(view) {
       module = m;
       entry.module = m;
       spacing = lines.spacing_m;
+      years.ramp = (await m.mapIsDark()) ? YEAR_RAMP.dark : YEAR_RAMP.light;
       const { present, parts } = await m.allTracksBasemap();
       basemap.replaceChildren(...parts, ...(present ? [] : [" ", basemapButton(m, view)]));
       redraw(!camera);

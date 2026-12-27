@@ -212,6 +212,28 @@ latest walk and the fastest.
     walk in words beside its dot; a walk that passes only the other way
     round is named under "Not included".
 
+### A time slider on the map of all hikes (24.6)
+
+Two sliders over every month from the first dated track to the last
+(empty months included, so Play moves on evenly) choose which tracks the
+map draws; Play moves the end month on, one month a step, from the start
+month. It uses the start dates the track list already has; `GET
+/map/tracks` is unchanged. A range that is set leaves out the undated
+tracks and says how many.
+
+-   **Motion:** each step is a redraw, never an animation; Play waits for
+    a click, and with "reduce motion" steps once a second instead of
+    every 0.6 s.
+-   **Colour by year:** one hue (the page's sequential blue). On a light
+    map older years are lighter, on a dark map darker, so the newest years
+    always have the most contrast. Only four steps stay apart on every map
+    background (the plain page in both themes and the basemap's land,
+    checked with the colour validator for an ordinal ramp): the newest
+    three years each have one, the older years share the fourth ("2023
+    and earlier"); undated tracks are grey.
+-   **Twin:** "Tracks per year", the number and the distance of the
+    shown tracks for each year, and the count line with the range.
+
 ## Alternatives
 
 -   **Colour by the speed factor against the DIN standard** (×1 = the
@@ -234,6 +256,10 @@ latest walk and the fastest.
     elevation, and several dots on one line hide each other where the
     walks are close; the lanes keep them apart and the profile is one
     click away on the source track.
+-   **A colour per year for every year:** past four years the steps of
+    one hue are too close to tell apart on the basemap, and a hue per year
+    would read as categories; the older years share a colour, and the
+    slider shows any one year on its own.
 -   **Every method's hour marks at once:** five sets of marks in five
     colours fail the colour checks for marks that can lie anywhere; one
     method at a time with the recorded hours stays readable, and the table

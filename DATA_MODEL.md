@@ -749,6 +749,10 @@ map of all hikes:
 -   JSON: `format_version`, `spacing_m`, `track_count`, `point_count`,
     `bbox_deg`, and `tracks[]` with `id` and `parts[]` (`lat_deg`,
     `lon_deg`, 5 decimals, about 1 m).
+-   The time slider (Phase 24.6) is the page's own: it filters by each
+    track's start month from the track list (`started_at_utc`), not by
+    anything new in this report. A set range leaves out undated tracks
+    and says how many.
 
 **The offline basemap from the page** (ADR-050; no coordinates):
 

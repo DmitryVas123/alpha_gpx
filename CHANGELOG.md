@@ -55,6 +55,12 @@ Phase 24: seeing the walk.
     range labelled in the chart with which way is faster, and a walk over
     the stretch the other way round named under "Not included" ("walked
     the other way") instead of left out silently.
+-   **A time slider on the map of all hikes** (24.6): "From" and "To"
+    choose a range of months, and "Play by month" moves the end month on
+    so the hikes appear in the order they were walked (one month a second
+    with "reduce motion"). "Colour: by year" colours the newest three
+    years in steps of one blue and the older ones together. "Tracks per
+    year" lists the number and distance of the shown tracks for each year.
 
 ## 0.8.0 --- 2026-12-18
 

@@ -109,9 +109,10 @@ Steps:
     finish table and the gap to the fastest; each walk's ascent, "faster /
     slower / as usual here", the median and usual range labelled, and a
     walk the other way named under "Not included"; no format change.
--   **24.6 A time slider on the map of all hikes.** A range of dates to
-    show, Play by month, colour by year or season; the counts per year as
-    its twin. `GET /map/tracks` already has each line's date.
+-   **24.6 A time slider on the map of all hikes.** Done: two month
+    sliders and Play by month (one month a second with "reduce motion"),
+    colour by year (the newest three and the older together), "Tracks per
+    year" as the twin; no format change.
 -   **24.7 UX session and release 0.9.0.** A hiker and an accessibility
     tester (keyboard, screen reader, reduce motion, phone width, German)
     on invented walks; fixes; docs; release 0.9.0 (upload by the owner).

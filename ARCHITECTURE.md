@@ -208,7 +208,8 @@ alpha_gpx/
 │           │                      #   check, what would help), notes (server texts in
 │           │                      #   German), plans (side by side), sheet
 │           │                      #   (printable plan sheet), climbs (every walk
-│           │                      #   up a climb), allmap (all hikes on one map),
+│           │                      #   up a climb), allmap (all hikes on one map,
+│           │                      #   the time slider),
 │           │                      #   lines (what of them to draw), stretches
 │           │                      #   (named stretches, every walk over one, the
 │           │                      #   race), icons
