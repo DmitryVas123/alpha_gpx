@@ -252,7 +252,9 @@ def test_cli_and_api_with_local_tiles(
     code, text = run("--data-dir", str(data), "list")
     assert "BY_DGM1" in text
 
-    with TestClient(create_app(data)) as client:  # no API key at all
+    with TestClient(
+        create_app(data), base_url="http://127.0.0.1"
+    ) as client:  # no API key at all
         info = client.get("/dem/datasets").json()
         local_ds = next(d for d in info["datasets"] if d["id"] == "BY_DGM1")
         assert local_ds["source"] == "local" and local_ds["obtain"]

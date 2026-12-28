@@ -15,7 +15,7 @@ from alpha.persistence import DemProfileRecord
 
 # Raised whenever a report gains, loses, or renames a field; the history of
 # every version is in DATA_MODEL.md §6.1 ("Format history").
-REPORT_FORMAT_VERSION = "55"
+REPORT_FORMAT_VERSION = "56"
 
 
 def elevation_series_report(dem: DemProfileRecord | None) -> dict[str, Any]:
@@ -104,6 +104,15 @@ def warning_report(w: QualityWarning) -> dict[str, Any]:
 
 def to_json(report: dict[str, Any]) -> str:
     return json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+
+
+def error_json(message: str, exit_code: int | None = None) -> str:
+    """A command-line error as one JSON line, the API's error shape
+    (``{"error": {"message", "exit_code"}}``), for ``--json`` on stderr."""
+    body: dict[str, Any] = {"message": message}
+    if exit_code is not None:
+        body["exit_code"] = exit_code
+    return json.dumps({"error": body}, ensure_ascii=False) + "\n"
 
 
 def stored_track_ref(

@@ -169,6 +169,25 @@ def test_an_out_and_back_stays_the_same_way_round() -> None:
     )
 
 
+def test_a_walk_only_out_does_not_cover_the_way_back() -> None:
+    # The reference goes 3 km out, climbing 10 %, and back; the other walk
+    # only goes out. It passes near the way back all along, but it was
+    # matched to the way out, so the way back is not covered and gets no
+    # time against the reference (UX session 2026-12-27).
+    out_and_back = np.concatenate([line(0, 3000), line(3000, 0)[1:]])
+    ref = walk(out_and_back, ele=1000 + 0.1 * out_and_back)
+    out = line(0, 3000)
+    other = walk(out, east=np.full_like(out, 10.0), ele=1000 + 0.1 * out)
+    c = compare_line(rec(1, ref), [rec(2, other)], LineComparisonParams(stretches=2))
+    assert c is not None
+    _, w = c.walks
+    first, back = w.stretches
+    assert first.coverage == 1.0
+    assert first.vs_reference_s == pytest.approx(0, abs=6)
+    assert back.coverage < 0.05 and back.moving_s < 1  # the walk's 4 cm end bin
+    assert back.din_moving_s is None and back.vs_reference_s is None
+
+
 def test_a_spur_off_the_line_is_outside_and_a_part_not_walked_is_uncovered() -> None:
     # Out 300 m east and back at 4.5 km, flat; then only up to 6 km.
     up_to = line(0, 4500)

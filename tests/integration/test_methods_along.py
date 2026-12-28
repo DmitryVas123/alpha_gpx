@@ -73,7 +73,7 @@ def test_cli_text_and_json(stored: Path) -> None:
 
 
 def test_api(stored: Path) -> None:
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/tracks/1/methods-along")
         assert r.status_code == 200, r.text
         assert r.json()["along"]["recorded"] is not None

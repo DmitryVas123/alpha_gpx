@@ -99,7 +99,7 @@ def test_cli_json_and_api(stored: Path) -> None:
     argv = ["--data-dir", str(stored), "progress", "--min-climb-gain-m", "0"]
     assert main(argv, out=out) == EXIT_BAD_PARAMS
 
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/progress", params={"min_climb_gain_m": 40})
         assert r.status_code == 200, r.text
         assert r.json()["params"] == {

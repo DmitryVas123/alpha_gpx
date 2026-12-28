@@ -21,6 +21,9 @@ class TrackKind(StrEnum):
 
 
 class ElevationSource(StrEnum):
+    """Where a track's recorded elevation comes from (GPS, barometer, a
+    planning tool's terrain model, or unknown)."""
+
     GPS = "gps"
     BAROMETRIC = "barometric"
     PLANNER_DEM = "planner_dem"  # elevation added by a route planner
@@ -29,6 +32,8 @@ class ElevationSource(StrEnum):
 
 
 class Inference(StrEnum):
+    """Who decided a value: the user, a guess from the data, or a default."""
+
     USER = "user"  # stated by the user
     HEURISTIC = "heuristic"  # guessed by ALPHA; must be shown as a guess
     DEFAULT = "default"  # nothing known

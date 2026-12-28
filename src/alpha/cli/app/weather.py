@@ -17,6 +17,7 @@ from alpha.cli.app.common import (
     EXIT_OK,
     EXIT_UNAVAILABLE,
     _with_workspace,
+    error,
 )
 from alpha.report import (
     to_json,
@@ -34,10 +35,10 @@ def _weather(args: argparse.Namespace, out: TextIO) -> int:
                     ws, args.track_id, fetch_hourly, refresh=args.refresh
                 )
         except WeatherNotPossibleError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_INVALID
         except WeatherDownloadError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_UNAVAILABLE
         if args.json:
             out.write(to_json(weather_report(view)))

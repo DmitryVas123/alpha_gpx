@@ -25,6 +25,7 @@ from alpha.cli.app.common import (
     EXIT_OK,
     _params,
     _with_workspace,
+    error,
 )
 from alpha.domain.progress import ProgressParams
 from alpha.domain.scenarios import (
@@ -48,7 +49,7 @@ def _alternatives(args: argparse.Namespace, out: TextIO) -> int:
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -66,11 +67,11 @@ def _export_plan(args: argparse.Namespace, out: TextIO) -> int:
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
     target: Path = args.out
     if target.exists() and not args.force:
-        print(f"error: {target} exists; add --force to overwrite it", file=out)
+        error(out, f"{target} exists; add --force to overwrite it")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -85,13 +86,13 @@ def _export_plan(args: argparse.Namespace, out: TextIO) -> int:
                 break_s=max(0.0, args.break_min) * 60,
             )
         except (ScenarioInputError, BaselineNotFittedError) as exc:
-            print(f"error: track {args.track_id}: {exc}", file=out)
+            error(out, f"track {args.track_id}: {exc}")
             return EXIT_INVALID
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(result.gpx)
         except OSError as exc:
-            print(f"error: cannot write {target}: {exc.strerror}", file=out)
+            error(out, f"cannot write {target}: {exc.strerror}")
             return EXIT_INVALID
         render.plan_export(result, target, out)
         return EXIT_OK
@@ -133,13 +134,13 @@ def _scenarios(args: argparse.Namespace, out: TextIO) -> int:
         )
     )
     if args.personal and speeds_given:
-        print("error: --personal uses fitted speeds; omit the speed options", file=out)
+        error(out, "--personal uses fitted speeds; omit the speed options")
         return EXIT_BAD_PARAMS
     if args.method != "din33466" and (args.personal or speeds_given):
-        print(
-            f"error: {args.method} uses its own published speeds; set speeds or "
+        error(
+            out,
+            f"{args.method} uses its own published speeds; set speeds or "
             "--personal only with din33466",
-            file=out,
         )
         return EXIT_BAD_PARAMS
     try:
@@ -152,7 +153,7 @@ def _scenarios(args: argparse.Namespace, out: TextIO) -> int:
         )
         baseline_params = BaselineParams(effort=args.effort)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -177,10 +178,10 @@ def _scenarios(args: argparse.Namespace, out: TextIO) -> int:
                     method=args.method,
                 )
         except ScenarioInputError as exc:
-            print(f"error: track {args.track_id}: {exc}", file=out)
+            error(out, f"track {args.track_id}: {exc}")
             return EXIT_INVALID
         except BaselineNotFittedError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_INVALID
         day_light = (
             None
@@ -219,7 +220,7 @@ def _baseline(args: argparse.Namespace, out: TextIO) -> int:
             effort=args.effort,
         )
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -239,7 +240,7 @@ def _progress(args: argparse.Namespace, out: TextIO) -> int:
         baseline_params = BaselineParams(effort=args.effort)
         progress_params = ProgressParams(min_climb_gain_m=args.min_climb_gain_m)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:

@@ -407,9 +407,15 @@ probes.
 ### The local page and API
 
 ``` bash
-alpha serve                          # http://127.0.0.1:8000; API docs at /docs
+alpha serve                          # http://127.0.0.1:8000; API description at /openapi.json
 alpha serve --llm-model llama3.1:8b  # model behind "Reword with local model"
 ```
+
+For scripts: `alpha --version` names the package, algorithm, report
+format, and schema versions; `--json` prints one JSON document on stdout
+and errors go to stderr (as JSON with `--json`); the exit codes are in
+[DATA_MODEL.md §6.3](https://github.com/DmitryVas123/alpha_gpx/blob/master/DATA_MODEL.md). The API answers only requests that
+name this computer, and changes only from its own page (ADR-055).
 
 The page can:
 -   import GPX and FIT files (button or drag and drop; a ZIP gets the

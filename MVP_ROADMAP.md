@@ -113,9 +113,13 @@ Steps:
     sliders and Play by month (one month a second with "reduce motion"),
     colour by year (the newest three and the older together), "Tracks per
     year" as the twin; no format change.
--   **24.7 UX session and release 0.9.0.** A hiker and an accessibility
-    tester (keyboard, screen reader, reduce motion, phone width, German)
-    on invented walks; fixes; docs; release 0.9.0 (upload by the owner).
+-   **24.7 UX sessions and release 0.9.0.** Two sessions done: a hiker
+    and an accessibility tester, then two hikers, two developers, and a
+    visual reviewer on invented walks in an invented valley; their wrong
+    numbers, the API's Host and Origin checks (ADR-055), and the command
+    line and library contract fixed (algorithm 0.3.2, report format 56);
+    the page findings in the backlog. Open: release 0.9.0 (upload by the
+    owner).
 
 Exit criteria: the four checks, the docs build, and the explanation
 evaluation pass; goldens unchanged except `format_version`; ADR-054 holds

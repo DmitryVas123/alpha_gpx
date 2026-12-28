@@ -18,7 +18,7 @@ ACTIVITY = (FIXTURES / "activity_two_segments.gpx").read_bytes()
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    with TestClient(create_app(tmp_path)) as test_client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as test_client:
         yield test_client
 
 
@@ -39,6 +39,50 @@ def error_code(response: object) -> str:
 
 def test_health(client: TestClient) -> None:
     assert client.get("/health").json()["status"] == "ok"
+
+
+def test_only_requests_that_name_this_computer_are_answered(
+    client: TestClient,
+) -> None:
+    # A page on another site could point its own name at 127.0.0.1 (DNS
+    # rebinding) and read the tracks; such a request names that site.
+    for host in ("127.0.0.1:8000", "localhost", "[::1]:8000"):
+        assert client.get("/tracks", headers={"host": host}).status_code == 200
+    refused = client.get("/tracks", headers={"host": "evil.example:8000"})
+    assert refused.status_code == 400
+    assert error_code(refused) == "HOST_NOT_ALLOWED"
+
+
+def test_changes_come_only_from_this_page(client: TestClient) -> None:
+    # A form or script on another site may post here; its Origin says so.
+    other = {"origin": "http://evil.example"}
+    refused = client.post(
+        "/files", params={"filename": "x.gpx"}, content=ROUTE, headers=other
+    )
+    assert refused.status_code == 403
+    assert error_code(refused) == "ORIGIN_NOT_ALLOWED"
+    assert client.get("/tracks").json() == []
+    same = {"origin": "http://127.0.0.1"}
+    ok = client.post(
+        "/files", params={"filename": "x.gpx"}, content=ROUTE, headers=same
+    )
+    assert ok.status_code in (200, 201)
+    assert (
+        client.get("/tracks", headers=other).status_code == 200
+    )  # reading is the host check's
+
+
+def test_on_every_interface_any_name_is_answered(tmp_path: Path) -> None:
+    app = create_app(tmp_path, host="0.0.0.0")
+    with TestClient(app, base_url="http://192.168.1.20") as c:
+        assert c.get("/tracks").status_code == 200
+        posted = c.post(
+            "/files",
+            params={"filename": "x.gpx"},
+            content=ROUTE,
+            headers={"origin": "http://evil.example"},
+        )
+        assert posted.status_code == 403
 
 
 def test_ui_is_served_and_self_contained(client: TestClient) -> None:
@@ -256,7 +300,9 @@ def test_end_to_end_flow(client: TestClient) -> None:
 
 
 def test_api_context_never_shows_the_key(tmp_path: Path) -> None:
-    with TestClient(create_app(tmp_path, dem_api_key="secret-key")) as client:
+    with TestClient(
+        create_app(tmp_path, dem_api_key="secret-key"), base_url="http://127.0.0.1"
+    ) as client:
         context = client.app.state.context  # type: ignore[attr-defined]
         assert context.dem_downloads_available
         assert "secret-key" not in repr(context)

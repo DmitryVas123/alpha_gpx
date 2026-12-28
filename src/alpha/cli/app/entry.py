@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import TextIO
 
+from alpha import __version__
 from alpha.application.basemap import DEFAULT_MARGIN_M, DEFAULT_MAX_MB, DEFAULT_MAX_ZOOM
 from alpha.application.profiles import (
     DEFAULT_PROFILE,
@@ -26,12 +27,15 @@ from alpha.cli.app.activity import (
 from alpha.cli.app.common import (
     DATA_DIR_ENV,
     DEFAULT_DATA_DIR,
+    ERRORS,
     EXIT_INVALID,
     EXIT_NOT_FOUND,
     PROFILE_ENV,
     _add_analysis_options,
     _start_time,
+    _utf8_stderr,
     _utf8_stdout,
+    error,
 )
 from alpha.cli.app.data import (
     _backup,
@@ -68,6 +72,7 @@ from alpha.dem import (
     DATASETS,
     DEFAULT_DATASET,
 )
+from alpha.domain.analysis import ALGORITHM_VERSION
 from alpha.domain.paths import PathParams
 from alpha.domain.progress import ProgressParams
 from alpha.domain.scenarios import (
@@ -86,20 +91,66 @@ from alpha.explain import LANGUAGES, TOPICS
 from alpha.llm import DEFAULT_MODEL
 from alpha.modelling import EFFORT_SELECTIONS, BaselineParams
 from alpha.persistence import SchemaMismatchError
+from alpha.persistence.schema import SCHEMA_VERSION
+from alpha.report.common import REPORT_FORMAT_VERSION
 
 
-def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
+def main(
+    argv: Sequence[str] | None = None,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+) -> int:
+    """Run one command. Results go to ``out`` (stdout), errors to ``err``
+    (stderr, as JSON with ``--json``). A caller that passes only ``out`` (a
+    test) gets the errors there too."""
     stream = out or _utf8_stdout()
     args = _parser().parse_args(argv)
+    errors = err if err is not None else (None if out is not None else _utf8_stderr())
+    token = ERRORS.set(
+        None if errors is None else (errors, bool(getattr(args, "json", False)))
+    )
+    try:
+        return _run(args, stream)
+    finally:
+        ERRORS.reset(token)
+
+
+# Commands that may start a new data folder, or that read only the file given.
+# Any other command on a folder that does not exist is a mistyped --data-dir,
+# not an empty library (UX session 2026-12-27).
+STARTS_DATA = frozenset(
+    {
+        "import",
+        "serve",
+        "profile",
+        "get-tiles",
+        "get-map",
+        "get-osm",
+        "backup",
+        "inspect",
+        "analyse",
+        "model-status",
+    }
+)
+
+
+def _run(args: argparse.Namespace, stream: TextIO) -> int:
     handler: Callable[[argparse.Namespace, TextIO], int] = args.handler
     # --data-dir is the base folder; the profile picks the folder inside it
     # (ADR-021). Terrain tiles stay shared in <base>/dem.
     args.base_dir = args.data_dir
+    if args.command not in STARTS_DATA and not Path(args.base_dir).exists():
+        error(
+            stream,
+            f"no ALPHA data in {args.base_dir}: check --data-dir (or "
+            f"${DATA_DIR_ENV}), or import a file first",
+        )
+        return EXIT_NOT_FOUND
     if args.command != "profile":
         try:
             profile = open_profile(args.base_dir, args.profile)
         except ProfileError as exc:
-            print(f"error: {exc}", file=stream)
+            error(stream, f"{exc}")
             return EXIT_NOT_FOUND
         args.profile_info = profile
         args.data_dir = profile.data_dir
@@ -107,12 +158,21 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
     try:
         return handler(args, stream)
     except SchemaMismatchError as exc:
-        print(f"error: {exc}", file=stream)
+        error(stream, f"{exc}")
         return EXIT_INVALID
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="alpha", description="ALPHA GPX analysis")
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=(
+            f"alpha-gpx {__version__} (algorithm {ALGORITHM_VERSION}, report "
+            f"format {REPORT_FORMAT_VERSION}, database schema {SCHEMA_VERSION})"
+        ),
+        help="the package, algorithm, report format, and schema versions",
+    )
     parser.add_argument(
         "--data-dir",
         type=Path,
@@ -618,7 +678,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="replace an earlier export in that folder, or overwrite the .zip",
     )
-    _add_analysis_options(sub)
+    _add_analysis_options(sub, json=False)
 
     sub = command(
         "export-plan",
@@ -656,7 +716,7 @@ def _parser() -> argparse.ArgumentParser:
         default=0.0,
         help="with --start: minutes of breaks, spread along (default 0)",
     )
-    _add_analysis_options(sub)
+    _add_analysis_options(sub, json=False)
 
     sub = command(
         "model-status",

@@ -70,7 +70,7 @@ def test_cli_json_and_api(stored: Path) -> None:
     assert main(argv, out=out) == EXIT_BAD_PARAMS
     assert "a stretch needs 0 <= from < to" in out.getvalue()
 
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/tracks/1/stretch", params={"from_m": 0, "to_m": 1000})
         assert r.status_code == 200, r.text
         assert r.json()["ascent_m"] == pytest.approx(50, abs=0.5)

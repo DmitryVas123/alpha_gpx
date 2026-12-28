@@ -125,4 +125,5 @@ nav:
       - adr/052-facts-for-language-models.md
       - adr/053-walks-over-a-named-stretch.md
       - adr/054-seeing-the-walk.md
+      - adr/055-only-this-computer.md
   - For AI assistants: ai-assistants.md

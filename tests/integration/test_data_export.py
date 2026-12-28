@@ -218,7 +218,7 @@ def test_the_zip_is_the_same_for_the_same_data(stored: Path) -> None:
 
 
 def test_api_download(stored: Path) -> None:
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         response = client.get("/export.zip", params={"elevation": "recorded"})
         assert response.status_code == 200
         assert response.headers["content-type"] == "application/zip"

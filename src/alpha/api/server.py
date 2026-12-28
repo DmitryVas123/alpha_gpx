@@ -21,7 +21,7 @@ def run(
     """Serve on localhost by default: the data is personal (ADR-011)."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     uvicorn.run(
-        create_app(data_dir, dem_api_key, llm_model or DEFAULT_MODEL, profile),
+        create_app(data_dir, dem_api_key, llm_model or DEFAULT_MODEL, profile, host),
         host=host,
         port=port,
         access_log=False,

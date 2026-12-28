@@ -187,6 +187,14 @@ def llms_txt(out: Path, base: str) -> str:
         "weather, terrain models, and plan export exist only in the `alpha` "
         "command and the page, with no library function.",
         "",
+        "Facts a script gets wrong most often: `read_file` takes the file's "
+        "bytes and name, `alpha.read_file(path.read_bytes(), path.name)`, and "
+        "reads GPX and FIT alike; a planned route has no times, so "
+        "`time_utc_s` is all NaN and every time value is None; ascent and "
+        "descent are None without complete elevation; distances are in "
+        "metres and times in seconds. "
+        f"The guide, the reference, and the glossary in one file: {base}llms-full.txt",
+        "",
         "## Docs",
         "",
         *[item(*entry) for entry in LLMS_DOCS],

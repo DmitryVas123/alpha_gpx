@@ -58,6 +58,7 @@ text); a reversed decision gets a new ADR that supersedes it.
 | [052](052-facts-for-language-models.md) | `llms.txt` and `llms-full.txt` at the site root and a Markdown copy of every page, from the docs build and an MkDocs hook; the README opens with what ALPHA is, for whom, and what it is not | 22 | Accepted |
 | [053](053-walks-over-a-named-stretch.md) | A walk passes a named stretch when it passes the start, then the end (100 m), and the piece between follows the line by 90 % both ways in the saved direction; a lap counts twice; "beyond chance" outside 0.92–1.08 of the median DIN factor | 23 | Accepted |
 | [054](054-seeing-the-walk.md) | Rules for every picture of Phase 24 (a static twin, motion only on Play, recorded vs estimated, coordinates only through the map routes, no new library); pace along the way: the speed factor over 250 m around each bin against the walk's own, usual 0.94–1.05; the methods along one hike: per kilometre on its own, close below 1.5, far from 2; the replay: its own recorded clock, stops of 2 min or more; the race: lanes along a named stretch by moving time; the time slider: months, colour by year in four steps | 24 | Accepted |
+| [055](055-only-this-computer.md) | The local API answers only requests that name this computer (Host check, off on every interface) and changes only from its own page (Origin check); no token | 24 | Accepted |
 
 Numbers not in the table were reserved during planning and never
 written:

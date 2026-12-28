@@ -26,6 +26,7 @@ from alpha.cli.app.common import (
     EXIT_UNAVAILABLE,
     _params,
     _with_workspace,
+    error,
 )
 from alpha.cli.config import opentopography_api_key
 from alpha.llm import ollama_status
@@ -42,20 +43,20 @@ def _export_data(args: argparse.Namespace, out: TextIO) -> int:
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
     target: Path = args.out
     as_zip = target.suffix.lower() == ".zip"
     if target.is_file() and not as_zip:
-        print(f"error: {target} is a file; give a folder or a .zip file", file=out)
+        error(out, f"{target} is a file; give a folder or a .zip file")
         return EXIT_BAD_PARAMS
     occupied = target.exists() and (as_zip or any(target.iterdir()))
     if occupied and not args.force:
-        print(f"error: {target} exists; add --force to write it anyway", file=out)
+        error(out, f"{target} exists; add --force to write it anyway")
         return EXIT_BAD_PARAMS
     if occupied and not as_zip and not (target / "manifest.json").is_file():
         # --force replaces an earlier export, never a folder of other files.
-        print(f"error: {target} has other files; give an empty folder", file=out)
+        error(out, f"{target} has other files; give an empty folder")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -75,7 +76,7 @@ def _export_data(args: argparse.Namespace, out: TextIO) -> int:
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(data)
         except OSError as exc:
-            print(f"error: cannot write {target}: {exc.strerror}", file=out)
+            error(out, f"cannot write {target}: {exc.strerror}")
             return EXIT_INVALID
         render.data_export(export, target, len(files), out)
         return EXIT_OK
@@ -104,7 +105,7 @@ def _check(args: argparse.Namespace, out: TextIO) -> int:
 def _backup(args: argparse.Namespace, out: TextIO) -> int:
     """Works on the files directly: opening the database would upgrade it."""
     if args.all and args.restore:
-        print("error: restore one profile at a time (--profile NAME)", file=out)
+        error(out, "restore one profile at a time (--profile NAME)")
         return EXIT_BAD_PARAMS
     profiles = (
         [p for p in list_profiles(args.base_dir) if p.exists]
@@ -127,7 +128,7 @@ def _backup(args: argparse.Namespace, out: TextIO) -> int:
             else:
                 render.backup_created(create_backup(profile.data_dir), out)
     except BackupError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_INVALID
     return EXIT_OK
 
@@ -147,7 +148,7 @@ def _profile(args: argparse.Namespace, out: TextIO) -> int:
             print(f"{profile.name:<16}{kind:<11}{profile.data_dir}", file=out)
         return EXIT_OK
     except ProfileError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_INVALID
 
 

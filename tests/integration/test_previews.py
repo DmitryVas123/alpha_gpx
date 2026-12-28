@@ -15,7 +15,7 @@ def test_previews_of_all_tracks(tmp_path: Path) -> None:
     hike = add(ws, "h", 1.0)  # 1 km climbing 50 m from 500 m
     plan = import_file(ws, "plan.gpx", (FIXTURES / "route_only.gpx").read_bytes())
     ws.close()
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get("/previews", params={"points": 5})
         assert r.status_code == 200, r.text
         body = r.json()

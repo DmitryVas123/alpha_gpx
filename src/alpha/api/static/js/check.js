@@ -117,8 +117,8 @@ export async function renderCheck(view) {
     }
   }
   if (notes.length) {
-    parts.push(el("details", {}, el("summary", {}, t("Recording notes ({n} tracks): usual for GPS, the analysis "
-      + "handles them", { n: notes.length })),
+    parts.push(el("details", {}, el("summary", {}, t("Recording notes ({n} tracks): usual for GPS; shown, not to fix. Gaps "
+      + "and stops are not counted as moving; the distance of GPS jumps stays in, as recorded.", { n: notes.length })),
     el("ul", { class: "notes" }, ...notes.map((i) => el("li", {}, link(i), ": ",
       i.issues.filter((x) => !x.to_fix).map((x) => noteText(x.message)).join(" "))))));
   }

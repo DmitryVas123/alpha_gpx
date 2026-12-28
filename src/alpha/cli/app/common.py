@@ -4,6 +4,7 @@ import argparse
 import io
 import sys
 from collections.abc import Callable
+from contextvars import ContextVar
 from pathlib import Path
 from typing import TextIO
 
@@ -19,23 +20,15 @@ from alpha.domain.scenarios import (
     parse_start_time,
 )
 from alpha.gpx.reader import GpxDocument, GpxReadError
+from alpha.report.common import error_json
 
+# Exit codes (DATA_MODEL.md §6.3). argparse exits 2 on a usage error.
 EXIT_OK = 0
-
-
-EXIT_READ_ERROR = 2
-
-
-EXIT_BAD_PARAMS = 3
-
-
-EXIT_NOT_FOUND = 4
-
-
-EXIT_INVALID = 5
-
-
-EXIT_UNAVAILABLE = 6
+EXIT_READ_ERROR = 2  # a file cannot be read; an import with failed files
+EXIT_BAD_PARAMS = 3  # an option value is refused
+EXIT_NOT_FOUND = 4  # a track, trip, stretch, profile, or the data folder
+EXIT_INVALID = 5  # contradicts the stored data (invalid edit, name taken)
+EXIT_UNAVAILABLE = 6  # a terrain model, a download, or the local model
 
 
 DATA_DIR_ENV = "ALPHA_DATA_DIR"
@@ -59,9 +52,12 @@ PARAM_OPTIONS = (
 
 
 def _add_analysis_options(
-    sub: argparse.ArgumentParser, *, elevation: bool = True
+    sub: argparse.ArgumentParser, *, elevation: bool = True, json: bool = True
 ) -> None:
-    sub.add_argument("--json", action="store_true", help="print a JSON report")
+    """The analysis parameters, and ``--json`` where the command prints a
+    report (not where it only writes files)."""
+    if json:
+        sub.add_argument("--json", action="store_true", help="print a JSON report")
     defaults = AnalysisParams()
     if elevation:
         sub.add_argument(
@@ -88,6 +84,32 @@ def _params(args: argparse.Namespace) -> AnalysisParams:
     )
 
 
+# Where errors go from the command line, and whether as JSON (set by ``main``
+# for one command). Unset, an error goes to the caller's own ``out`` (tests).
+ERRORS: ContextVar[tuple[TextIO, bool] | None] = ContextVar(
+    "alpha_errors", default=None
+)
+
+
+def error(out: TextIO, message: str) -> None:
+    """An error for people: on stderr from the command line, so stdout holds
+    only the result and ``--json`` output stays one parseable document; with
+    ``--json`` as one JSON line (``error_json``)."""
+    target = ERRORS.get()
+    if target is None:
+        print(f"error: {message}", file=out)
+        return
+    stream, as_json = target
+    stream.write(error_json(message) if as_json else f"error: {message}\n")
+    stream.flush()
+
+
+def _utf8_stderr() -> TextIO:
+    if isinstance(sys.stderr, io.TextIOWrapper):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    return sys.stderr
+
+
 def _utf8_stdout() -> TextIO:
     # Windows pipes default to the ANSI code page, which cannot print e.g.
     # Cyrillic track names.
@@ -100,7 +122,7 @@ def _read(path: Path, out: TextIO) -> bytes | None:
     try:
         return path.read_bytes()
     except OSError as exc:
-        print(f"error: cannot read {path}: {exc.strerror}", file=out)
+        error(out, f"cannot read {path}: {exc.strerror}")
         return None
 
 
@@ -111,7 +133,7 @@ def _load(path: Path, out: TextIO) -> tuple[bytes, GpxDocument] | None:
     try:
         return data, read_source(data, path.name).document
     except GpxReadError as exc:
-        print(f"error: {path.name}: {exc.code}: {exc.message}", file=out)
+        error(out, f"{path.name}: {exc.code}: {exc.message}")
         return None
 
 
@@ -125,13 +147,13 @@ def _with_workspace(
     try:
         return action(ws)
     except TrackNotFoundError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_NOT_FOUND
     except InvalidEditError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_INVALID
     except DemProfileMissingError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_UNAVAILABLE
     finally:
         ws.close()

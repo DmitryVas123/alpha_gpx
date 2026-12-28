@@ -84,3 +84,22 @@ GPS step meets steep terrain. The one stored plan's steepest bin is 45 %.
     every hike with a bin above 100 % is expected to be among the 25
     spiked ones. The dataset project can check both rules against ALPHA
     0.6.0.
+
+## Finding (2026-12-28): GPS jumps stay in the fits
+
+The UX session asked whether activities with `GPS_JUMP_DETECTED` should
+leave the fits as spiked ones do. On the HikeAlong log (131 hikes, ALPHA's
+own `fit_speed_multiplier` with route-grouped validation), 113 hikes carry
+the warning, mostly one or two steps of 5–20 m; the jump distance is a
+median 0.6 % of a hike (95th percentile 6.1 %).
+
+| Hikes left out | Hikes, routes | DIN factor | Error, route left out |
+|---|---|---|---|
+| none | 106, 29 | ×1.393 | 4.4 % |
+| jumps over 5 % of the distance | 97, 26 | ×1.370 | 4.5 % |
+| jumps over 2 % | 82, 24 | ×1.363 | 4.7 % |
+
+Leaving them out costs routes and does not lower the error, so GPS jumps
+stay in: flagged, their distance kept as recorded (never dropped
+silently), and "Check data" now says so instead of "the analysis handles
+them".

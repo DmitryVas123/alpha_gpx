@@ -49,6 +49,6 @@ def test_cli_and_api(tmp_path: Path) -> None:
     main(["--data-dir", str(tmp_path), "scenarios", str(p)], out=out)
     text = out.getvalue()
     assert "Elevation along the way" in text and "1000-1500 m" in text
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         body = client.get(f"/tracks/{p}/scenarios").json()
     assert body["heights"]["stretches"][0]["from_elevation_m"] == 500

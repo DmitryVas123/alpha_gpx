@@ -282,7 +282,9 @@ def test_api_explanations(data: str, monkeypatch: pytest.MonkeyPatch) -> None:
 
     from alpha.api import create_app
 
-    with TestClient(create_app(Path(data), llm_model="tiny:1b")) as client:
+    with TestClient(
+        create_app(Path(data), llm_model="tiny:1b"), base_url="http://127.0.0.1"
+    ) as client:
         plain = client.get(
             "/tracks/1/explanation", params={"topic": "scenarios", "break_min": 30}
         )
@@ -453,7 +455,7 @@ def test_api_explains_a_comparison(data: str) -> None:
 
     from alpha.api import create_app
 
-    with TestClient(create_app(Path(data))) as client:
+    with TestClient(create_app(Path(data)), base_url="http://127.0.0.1") as client:
         r = client.get("/comparisons/explanation", params={"a": 1, "b": 2})
         assert r.status_code == 200, r.text
         body = r.json()

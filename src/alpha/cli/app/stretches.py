@@ -19,6 +19,7 @@ from alpha.cli.app.common import (
     EXIT_OK,
     _params,
     _with_workspace,
+    error,
 )
 from alpha.report import (
     named_stretch_walks_report,
@@ -34,7 +35,7 @@ def _stretches(args: argparse.Namespace, out: TextIO) -> int:
         try:
             params = _params(args)
         except ValueError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -70,5 +71,5 @@ def _stretches(args: argparse.Namespace, out: TextIO) -> int:
     try:
         return _with_workspace(args, out, action)
     except NamedStretchNotFoundError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_NOT_FOUND

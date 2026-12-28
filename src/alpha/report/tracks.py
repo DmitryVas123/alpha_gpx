@@ -286,6 +286,7 @@ def stored_track_report(view: TrackView) -> dict[str, Any]:
     """``alpha show ID --json`` and ``GET /tracks/{id}``."""
     r = view.record
     return {
+        "format_version": REPORT_FORMAT_VERSION,
         "stored": stored_track_ref(r.id, r.source_filename, r.planned_track_id),
         **track_report(view.track, view.analysis, view.dem),
         "route": route_report(view.route),

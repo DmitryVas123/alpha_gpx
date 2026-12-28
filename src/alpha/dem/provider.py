@@ -112,10 +112,11 @@ class DemProvider:
             return TileUse(tile.name, False, retrieved)
         if not self._api_key:
             raise DemUnavailableError(
+                # No tile name: it gives the track's place to 0.25 degrees,
+                # and errors end up in terminals and logs.
                 msg(
-                    "DEM tile {name} is not cached and no API key is configured (set "
-                    "OPENTOPOGRAPHY_API_KEY)",
-                    name=tile.name,
+                    "a DEM tile this track needs is not cached and no API key is "
+                    "configured (set OPENTOPOGRAPHY_API_KEY)"
                 )
             )
         # Resolved at call time so tests can replace the network function.

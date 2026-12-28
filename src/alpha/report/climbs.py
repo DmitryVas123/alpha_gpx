@@ -3,7 +3,7 @@
 from typing import Any
 
 from alpha.application.climbs import ClimbsView
-from alpha.domain.climb_performance import CLIMB_CHANCE, ClimbAttempt
+from alpha.domain.climb_performance import CLIMB_CHANCE, ClimbAttempt, against_reference
 from alpha.report.common import (
     REPORT_FORMAT_VERSION,
     _iso,
@@ -27,6 +27,10 @@ CLIMB_NOTES = (
     "ranged from about 0.91 to 1.10 times another walk's: a difference in that "
     "range is not distinguishable from day-to-day pace. Differences outside it "
     "are marked. It shows how long a walk took, not why.",
+    "Each walk is set against the first on the first walk's climb, at the "
+    "walk's own pace (its speed factor): two climb sections of the same climb "
+    "can start or end a little apart, and their own times would compare "
+    "climbs of different size.",
 )
 
 
@@ -52,10 +56,7 @@ def climbs_report(view: ClimbsView) -> dict[str, Any]:
 
     def attempt(a: ClimbAttempt, first: ClimbAttempt) -> dict[str, Any]:
         rec = view.records[a.track_id]
-        vs = beyond = None
-        if a is not first and a.moving_s is not None and first.moving_s:
-            vs = a.moving_s - first.moving_s
-            beyond = not low <= a.moving_s / first.moving_s <= high
+        vs, beyond = against_reference(a, first)
         return {
             "track_id": a.track_id,
             "name": rec.name,

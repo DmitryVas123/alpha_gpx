@@ -143,7 +143,7 @@ def test_cli_and_api(tmp_path: Path) -> None:
     progress = json.loads(out.getvalue())
     assert [a["carried_kg"] for a in progress["activities"]] == [8.5]
 
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         assert client.get("/tracks").json()[0]["record"]["carried_kg"] == 8.5
         cleared = client.patch(f"/tracks/{track_id}", json={"clear_carried_kg": True})
         assert cleared.json()["carried_kg"] is None

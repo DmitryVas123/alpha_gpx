@@ -75,7 +75,7 @@ def test_report_cli_and_api(tmp_path: Path) -> None:
     report = json.loads(out.getvalue())["plan_against_activity"]
     assert report["recorded"]["provenance"] == "observed"
     assert report["estimates"][0]["provenance"] == "estimated"
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         body = client.get(f"/comparisons?a={p}&b={a}").json()
         assert body["plan_against_activity"]["plan_id"] == p
         both = client.get(f"/comparisons?a={a}&b={a}").json()
@@ -109,7 +109,7 @@ def test_points_in_report_and_cli(tmp_path: Path) -> None:
     out = io.StringIO()
     main(["--data-dir", str(tmp_path), "compare", str(p), str(a)], out=out)
     assert "Per point" in out.getvalue()
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         body = client.get(f"/comparisons?a={p}&b={a}").json()["plan_against_activity"]
     assert body["start_passed"] is True
     end = body["points"][-1]

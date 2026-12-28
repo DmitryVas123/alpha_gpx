@@ -293,7 +293,7 @@ def test_the_commands(tmp_path: Path) -> None:
     assert text.count("+20 m") == 4  # the stretch and its three walks
     code, text = run(tmp_path, "stretches", "show", "1", "--json")
     report = json.loads(text)
-    assert report["format_version"] == REPORT_FORMAT_VERSION == "55"
+    assert report["format_version"] == REPORT_FORMAT_VERSION == "56"
     assert report["stretch"]["name"] == "The climb"
     assert [w["track_id"] for w in report["walks"]] == [1, 2, 3]
     assert [w["beyond_chance"] for w in report["walks"]] == [False, True, True]
@@ -318,7 +318,7 @@ def test_the_routes(tmp_path: Path) -> None:
     for i, speed in enumerate((1.0, 1.2, 0.8)):
         add(ws, f"w{i}", speed)
     ws.close()
-    with TestClient(create_app(tmp_path)) as c:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as c:
         assert c.get("/stretches").json()["stretches"] == []
         body = {"track_id": 1, "from_m": 120, "to_m": 480, "name": "The climb"}
         r = c.post("/stretches", json=body)

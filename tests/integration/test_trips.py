@@ -281,7 +281,7 @@ def test_cli(stored: Path) -> None:
 
 
 def test_api(stored: Path) -> None:
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.post("/trips", json={"name": "Hut tour", "first_date": "2026-07-10"})
         assert r.status_code == 201, r.text
         trip_id = r.json()["id"]

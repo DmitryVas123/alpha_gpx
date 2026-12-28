@@ -93,7 +93,7 @@ def test_cli_imports_folders_with_one_summary(tmp_path: Path) -> None:
 
 
 def test_api_reports_likely_duplicates(tmp_path: Path) -> None:
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         first = client.post("/files?filename=a.gpx", content=hike("A"))
         assert first.status_code == 201 and first.json()["likely_duplicates"] == []
         second = client.post("/files?filename=b.gpx", content=hike("B", 2000, 45))

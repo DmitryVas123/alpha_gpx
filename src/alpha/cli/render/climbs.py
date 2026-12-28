@@ -5,7 +5,7 @@ from typing import TextIO
 from alpha.application.climbs import ClimbsView
 from alpha.cli.render.common import hm
 from alpha.cli.render.tracks import record_line
-from alpha.domain.climb_performance import CLIMB_CHANCE, ClimbAttempt
+from alpha.domain.climb_performance import CLIMB_CHANCE, ClimbAttempt, against_reference
 
 
 def _climb_times(a: ClimbAttempt) -> str:
@@ -48,14 +48,15 @@ def climbs(v: ClimbsView, out: TextIO) -> None:
             elapsed = "" if a.elapsed_s is None else f", elapsed {hm(a.elapsed_s)}"
             effort = "" if r.effort is None else f", effort {r.effort}"
             vs = ""
-            if a is not first and a.moving_s is not None and first.moving_s:
-                minutes = round(a.moving_s / 60) - round(first.moving_s / 60)
+            diff_s, beyond = against_reference(a, first)
+            if diff_s is not None:
+                minutes = round(diff_s / 60)
                 vs = (
                     "; same time"
                     if minutes == 0
                     else f"; {abs(minutes)} min {'slower' if minutes > 0 else 'faster'}"
                 )
-                if not low <= a.moving_s / first.moving_s <= high:
+                if beyond:
                     vs += " (beyond chance)"
             print(
                 f"    #{a.track_id} {r.name or '(no name)'} ({date}; {role}): "
@@ -67,7 +68,9 @@ def climbs(v: ClimbsView, out: TextIO) -> None:
         f"for at least {p.min_share:.0%} of both (checked "
         f"{v.activities_compared} other activities). Moving time leaves out "
         "stops; x = DIN 33466 standard time / moving time. Between walks by the "
-        f"same hiker, {low:.2f} to {high:.2f} times is day-to-day pace.",
+        f"same hiker, {low:.2f} to {high:.2f} times is day-to-day pace. Each walk "
+        "is set against the first on the first walk's climb, at its own pace "
+        "(x), as climb sections of one climb can start or end a little apart.",
         file=out,
     )
     for lo in v.left_out:

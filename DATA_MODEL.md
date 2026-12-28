@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.1`, report format `55`, schema `10`.
+Current versions: algorithm `0.3.2`, report format `56`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -468,7 +468,7 @@ Implemented in `alpha.domain.analysis`; `analyse(track, params) ->
 Analysis` is a pure function.
 
 ``` python
-ALGORITHM_VERSION = "0.3.1"   # 0.3.1: one point gives unknown, not 0
+ALGORITHM_VERSION = "0.3.2"   # 0.3.2: steps fitted by spreading a shortfall
 
 @dataclass(frozen=True)
 class AnalysisParams:                 # validated in __post_init__
@@ -548,7 +548,8 @@ not.
 
 Every JSON output is built in `alpha.report` and is identical from the
 CLI (`--json`) and the API. Each report carries `format_version`
-(currently `"51"`).
+(currently `"56"`), except the lists that are a bare JSON array
+(`GET /tracks`), whose items are the track records of the reports.
 
 | Report | CLI | API | Contents |
 |---|---|---|---|
@@ -697,6 +698,13 @@ Format history:
     ADR-054).
 -   55 (Phase 24.4): the recorded clock along the way, for a replay
     (§7.24, ADR-054).
+-   56 (UX session, 2026-12-27): the stored track report (`alpha show ID
+    --json`, `GET /tracks/{id}`) gains `format_version`, which it lacked.
+    The climbs report's `vs_reference_s` and `beyond_chance` compare at
+    the reference climb's size (the walk's speed factor), with a fourth
+    note saying so; the API answers only requests that name this computer
+    (`HOST_NOT_ALLOWED`) and changes only from its own page
+    (`ORIGIN_NOT_ALLOWED`, ADR-055).
 
 The report itself contains:
 
@@ -767,6 +775,31 @@ map of all hikes:
 -   Both take `margin_km` (0 to 50, default 3), `max_zoom` (0 to 15,
     default 15), and `max_mb` (above 0, at most 5000, default 500), the
     defaults of `alpha get-map`.
+
+### 6.3 Command line: output, errors, exit codes
+
+-   **stdout** holds only the result: the text, or with `--json` exactly one
+    JSON document (§6.1). Commands that only write files (`export-data`,
+    `export-plan`, `backup`) have no `--json`.
+-   **stderr** holds errors, `error: <message>`; with `--json` one JSON
+    line in the API's shape, `{"error": {"message": "..."}}`. argparse
+    usage errors are argparse's own text.
+-   **A data folder that does not exist** is an error (exit 4) for every
+    command except those that may start one (`import`, `serve`, `profile`,
+    `get-tiles`, `get-map`, `get-osm`, `backup`) or read only the file
+    given (`inspect`, `analyse`, `model-status`): a mistyped `--data-dir`
+    never becomes an empty library.
+-   `alpha --version` prints the package, algorithm, report format, and
+    database schema versions.
+
+| Exit | Meaning |
+|---|---|
+| 0 | done |
+| 2 | a file cannot be read (or argparse: a usage error); an import with files that failed |
+| 3 | an option value is refused (a range, a weight, a combination of options) |
+| 4 | not found: a track, trip, stretch, profile, or the data folder |
+| 5 | the request contradicts the stored data (an invalid edit, a name taken, a schema mismatch) |
+| 6 | unavailable: a terrain model, a download, or the local model not there |
 
 ## 7. Comparison and scenario contracts
 
@@ -1858,7 +1891,7 @@ def stretch(track, analysis, from_m, to_m) -> Stretch   # alpha.domain.stretch
     `provenance` (`calculated`), `analysis`, `elevation_series`,
     `requested` (`from_m`, `to_m`), the fields above with `first_bin` and
     `last_bin`, `warnings[]` (`code`, `count`), `notes`. Invalid ranges:
-    exit code 2, HTTP 422 `INVALID_PARAMS`. No coordinates.
+    exit code 3, HTTP 422 `INVALID_PARAMS`. No coordinates.
 -   Page: dragging across the profile on the Map & profile tab (mouse,
     pen, or a sideways swipe), or typing from and to in km; the stretch is
     shaded on the profile and drawn on the map.
@@ -2032,7 +2065,7 @@ Raised only when nothing can be read. Everything else is a warning.
 | `UNSUPPORTED_ENCODING` | Declared encoding unknown to Python |
 | `DECODE_ERROR` | Bytes invalid for the detected encoding |
 | `INVALID_XML` | Not well-formed XML |
-| `INVALID_GPX` | Well-formed XML that gpxpy rejects (e.g. non-numeric `lat`) |
+| `INVALID_GPX` | Well-formed XML whose root element is not `<gpx>` (a KML renamed `.gpx`), or that gpxpy rejects (e.g. non-numeric `lat`) |
 
 Encoding is taken from the byte-order mark, then the XML declaration,
 else UTF-8. gpxpy itself ignores the declaration, so the reader decodes.

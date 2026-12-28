@@ -30,6 +30,7 @@ from alpha.cli.app.common import (
     _params,
     _read,
     _with_workspace,
+    error,
 )
 from alpha.domain.analysis import AnalysisParams, analyse
 from alpha.domain.track import (
@@ -67,7 +68,7 @@ def _analyse_file(args: argparse.Namespace, out: TextIO) -> int:
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
     loaded = _load(args.file, out)
     if loaded is None:
@@ -122,7 +123,7 @@ def _import(args: argparse.Namespace, out: TextIO) -> int:
             try:
                 outcome = import_file(ws, path.name, data)
             except GpxReadError as exc:
-                print(f"error: {path.name}: {exc.code}: {exc.message}", file=out)
+                error(out, f"{path.name}: {exc.code}: {exc.message}")
                 status = EXIT_READ_ERROR
                 failed += 1
                 continue
@@ -144,7 +145,7 @@ def _import(args: argparse.Namespace, out: TextIO) -> int:
             try:
                 result = import_archive(ws, path)
             except ArchiveError as exc:
-                print(f"error: {exc}", file=out)
+                error(out, f"{exc}")
                 status = EXIT_READ_ERROR
                 continue
             render.archive_summary(path.name, result, out)
@@ -168,7 +169,7 @@ def _show(args: argparse.Namespace, out: TextIO) -> int:
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -207,7 +208,7 @@ def _compare(args: argparse.Namespace, out: TextIO) -> int:
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -255,24 +256,24 @@ def _edit(args: argparse.Namespace, out: TextIO) -> int:
         or args.return_way
         or args.carried_kg
     ):
-        print("error: nothing to change; see alpha edit --help", file=out)
+        error(out, "nothing to change; see alpha edit --help")
         return EXIT_BAD_PARAMS
     load = (args.carried_kg or "").strip().lower()
     clear_carried = load == "none"
     try:
         carried_kg = float(load) if load and not clear_carried else None
     except ValueError:
-        print(
-            f"error: --carried-kg takes a weight in kg or 'none', not {load!r}",
-            file=out,
+        error(
+            out,
+            f"--carried-kg takes a weight in kg or 'none', not {load!r}",
         )
         return EXIT_BAD_PARAMS
     way = (args.return_way or "").strip().lower()
     return_track = int(way) if way.isdigit() else None
     if way and way not in ("same", "none") and return_track is None:
-        print(
-            f"error: --return takes 'same', 'none', or a track ID, not {way!r}",
-            file=out,
+        error(
+            out,
+            f"--return takes 'same', 'none', or a track ID, not {way!r}",
         )
         return EXIT_BAD_PARAMS
     try:
@@ -281,7 +282,7 @@ def _edit(args: argparse.Namespace, out: TextIO) -> int:
         add_conditions = _tag_list(args.add_conditions, Condition) or []
         add_equipment = _tag_list(args.add_equipment, Equipment) or []
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
     single_only = (
         args.elevation_source
@@ -290,10 +291,10 @@ def _edit(args: argparse.Namespace, out: TextIO) -> int:
         or args.return_way
     )
     if len(args.track_ids) > 1 and single_only:
-        print(
-            "error: elevation source, plan links, and the way back are set one "
+        error(
+            out,
+            "elevation source, plan links, and the way back are set one "
             "track at a time",
-            file=out,
         )
         return EXIT_BAD_PARAMS
 

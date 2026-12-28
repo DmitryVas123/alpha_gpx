@@ -5,7 +5,11 @@ import numpy as np
 import pytest
 
 from alpha.domain.analysis import AnalysisParams, analyse
-from alpha.domain.climb_performance import climb_attempt
+from alpha.domain.climb_performance import (
+    ClimbAttempt,
+    against_reference,
+    climb_attempt,
+)
 from alpha.domain.climbs import Direction
 from alpha.domain.scenarios import (
     DIN_33466_STANDARD,
@@ -80,3 +84,19 @@ def test_a_descent_is_not_a_climb_attempt() -> None:
     _, down = up_index(track)
     with pytest.raises(ValueError, match="uphill"):
         climb_attempt(1, track, analysis, down)
+
+
+def test_walks_are_set_against_the_reference_climb_at_their_own_pace() -> None:
+    # The reference: 3600 s moving, 5400 s standard (x1.5). Another walk's
+    # section of the same climb is shorter: 3000 s moving, 4800 s standard
+    # (x1.6). At x1.6 the reference's climb takes 5400 / 1.6 = 3375 s, 225 s
+    # less; 1.5 / 1.6 = 0.94 is within 0.91-1.10. Its raw time, 600 s less
+    # (0.83), compared climbs of different size.
+    ref = ClimbAttempt(1, 0, 1.0, 3000.0, 700.0, 3600.0, 4000.0, 5400.0)
+    other = ClimbAttempt(2, 0, 0.86, 2600.0, 600.0, 3000.0, 3300.0, 4800.0)
+    vs, beyond = against_reference(other, ref)
+    assert vs == pytest.approx(-225.0)
+    assert beyond is False
+    assert against_reference(ref, ref) == (None, None)
+    untimed = ClimbAttempt(3, 0, 0.9, 2600.0, 600.0, None, None, 4800.0)
+    assert against_reference(untimed, ref) == (None, None)

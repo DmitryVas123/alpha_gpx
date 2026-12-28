@@ -62,7 +62,7 @@ def test_waypoints_are_the_timeline(tmp_path: Path) -> None:
 
 def test_only_plans_and_no_silent_fallback(tmp_path: Path) -> None:
     p, q = build(tmp_path)
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get(f"/tracks/{p}/export.gpx")
         assert r.status_code == 200
         assert r.headers["content-type"].startswith("application/gpx+xml")

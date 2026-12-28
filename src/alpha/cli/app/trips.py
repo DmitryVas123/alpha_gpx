@@ -28,6 +28,7 @@ from alpha.cli.app.common import (
     EXIT_OK,
     _params,
     _with_workspace,
+    error,
 )
 from alpha.modelling import BaselineParams
 from alpha.report import (
@@ -44,7 +45,7 @@ def _trip(args: argparse.Namespace, out: TextIO) -> int:
         try:
             params = _params(args)
         except ValueError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_BAD_PARAMS
     if a == "delete" and not args.yes:
         print(
@@ -72,7 +73,7 @@ def _trip(args: argparse.Namespace, out: TextIO) -> int:
                     baseline_params=BaselineParams(effort=args.effort),
                 )
             except BaselineNotFittedError as exc:
-                print(f"error: {exc}", file=out)
+                error(out, f"{exc}")
                 return EXIT_INVALID
             if args.json:
                 out.write(to_json(trip_report(view)))
@@ -124,5 +125,5 @@ def _trip(args: argparse.Namespace, out: TextIO) -> int:
     try:
         return _with_workspace(args, out, action)
     except (TripNotFoundError, TripDayNotFoundError) as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_NOT_FOUND

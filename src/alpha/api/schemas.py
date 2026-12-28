@@ -242,6 +242,7 @@ class Route(Strict):
 class TrackAnalysis(Strict):
     """Full analysis of a stored track (``alpha show --json``)."""
 
+    format_version: str
     stored: StoredRef
     elevation_series: ElevationSeries
     track: TrackInfo

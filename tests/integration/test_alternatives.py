@@ -78,7 +78,7 @@ def test_cli_and_api(tmp_path: Path) -> None:
         main(["--data-dir", str(tmp_path), "alternatives", str(short)], out=out)
         == EXIT_INVALID
     )
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get(f"/alternatives?ids={short},{long_}")
         assert r.status_code == 200, r.text
         assert len(r.json()["items"]) == 2

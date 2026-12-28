@@ -164,7 +164,7 @@ def test_api_cli_and_export(tmp_path: Path) -> None:
     p = plan(ws, "up.gpx", up())
     q = plan(ws, "down.gpx", down(False))
     ws.close()
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         body = client.get(f"/tracks/{p}").json()
         assert body["route"]["return_way"] is None
         assert body["route"]["end_to_start_m"] == pytest.approx(2000, rel=0.01)
@@ -245,7 +245,7 @@ def test_start_time_gives_clock_times(tmp_path: Path) -> None:
     p = plan(ws, "up.gpx", up())
     edit_track(ws, p, return_way=ReturnWay.SAME)
     ws.close()
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         plain = client.get(f"/tracks/{p}/scenarios").json()["timeline"]
         assert plain["start_time"] is None and plain["points"][0]["clock_s"] is None
         r = client.get(
@@ -298,7 +298,7 @@ def test_daylight_at_the_start(tmp_path: Path) -> None:
     assert d.sunrise_s == pytest.approx(7 * 3600 + 6 * 60, abs=300)
     assert d.sunset_s == pytest.approx(15 * 3600 + 45 * 60, abs=300)
 
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         plain = client.get(f"/tracks/{p}/scenarios").json()
         assert (
             plain["daylight"] is None

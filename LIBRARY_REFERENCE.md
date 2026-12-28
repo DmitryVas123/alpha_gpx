@@ -110,7 +110,9 @@ read_file(data: bytes, file_name: str = '') -> GpxDocument
 GPX or FIT bytes as a document of tracks, told apart by the FIT header.
 
 The name only makes the error clearer: a ".fit" file without a FIT header
-is not read as GPX. Raises ``GpxReadError`` if the file cannot be read.
+is not read as GPX. Raises ``GpxReadError`` if the file cannot be read,
+and ``TypeError`` for anything but bytes: pass ``path.read_bytes()`` and
+``path.name``, not the path.
 
 ### `route_groups`
 
@@ -249,6 +251,26 @@ Members:
 
 -   `efforts` (property): The annotated efforts fitted on (``None``: not stated); the caller selects the samples (ADR-018).
 
+### `ClimbSection`
+
+A run of profile bins that climbs or descends (DATA_MODEL.md §5.6):
+its bins, distances along the track, elevation change, and mean gradient.
+
+Fields (frozen dataclass):
+
+-   `direction`: `Direction`
+-   `start_distance_m`: `float`
+-   `end_distance_m`: `float`
+-   `elevation_change_m`: `float`
+-   `mean_gradient_percent`: `float`
+-   `max_bin_gradient_percent`: `float`
+-   `start_bin`: `int`
+-   `end_bin`: `int`
+
+Members:
+
+-   `length_m` (property)
+
 ### `DinAssumptions`
 
 Inputs of DIN 33466. Speeds in metres per hour, times in seconds.
@@ -263,6 +285,13 @@ Fields (frozen dataclass):
 -   `source`: `AssumptionSource` = `<AssumptionSource.USER: 'user'>`
 -   `label`: `str | None` = `None`
 
+### `Direction`
+
+Whether a climb section goes up or down.
+
+-   `UP` = `'up'`
+-   `DOWN` = `'down'`
+
 ### `Effort`
 
 How hard the user says an activity was. Only ever set by the user; ALPHA
@@ -271,6 +300,17 @@ never infers it (ADR-018).
 -   `EASY` = `'easy'`
 -   `NORMAL` = `'normal'`
 -   `HARD` = `'hard'`
+
+### `ElevationSource`
+
+Where a track's recorded elevation comes from (GPS, barometer, a
+planning tool's terrain model, or unknown).
+
+-   `GPS` = `'gps'`
+-   `BAROMETRIC` = `'barometric'`
+-   `PLANNER_DEM` = `'planner_dem'`
+-   `DEM_ENRICHED` = `'dem_enriched'`
+-   `UNKNOWN` = `'unknown'`
 
 ### `FitStatus`
 
@@ -313,6 +353,14 @@ Fields (frozen dataclass):
 -   `stretch_drop_m`: `float` = `50.0`
 -   `stretch_min_gain_m`: `float` = `100.0`
 -   `stretch_count`: `int` = `3`
+
+### `Inference`
+
+Who decided a value: the user, a guess from the data, or a default.
+
+-   `USER` = `'user'`
+-   `HEURISTIC` = `'heuristic'`
+-   `DEFAULT` = `'default'`
 
 ### `MethodComparison`
 
@@ -362,6 +410,28 @@ Fields (frozen dataclass):
 -   `validation`: `Validation | None` = `None`
 -   `assumptions`: `DinAssumptions | None` = `None`
 
+### `ProfileBin`
+
+One bin of the elevation profile (``AnalysisParams.profile_bin_m``,
+50 m by default): distances along the track in metres, elevation at its
+ends and change in metres, gradient in percent, and elapsed seconds;
+None where the track has no elevation or no time.
+
+Fields (frozen dataclass):
+
+-   `index`: `int`
+-   `start_distance_m`: `float`
+-   `end_distance_m`: `float`
+-   `ele_start_m`: `float | None`
+-   `ele_end_m`: `float | None`
+-   `ele_change_m`: `float | None`
+-   `gradient_percent`: `float | None`
+-   `elapsed_s`: `float | None`
+
+Members:
+
+-   `length_m` (property)
+
 ### `QualityParams`
 
 Provisional thresholds; see DATA_MODEL.md §8 and the referenced ADRs.
@@ -372,6 +442,20 @@ Fields (frozen dataclass):
 -   `jump_speed_m_s`: `float` = `5.0`
 -   `max_vertical_speed_m_s`: `float` = `3.0`
 -   `source_segment_gap_m`: `float` = `100.0`
+
+### `QualityWarning`
+
+Something the reader or the analysis noticed, by ``code``; the
+``message`` is for people. ``point_indices`` are the points concerned,
+``count`` how many steps, ``bin_indices`` the profile bins.
+
+Fields (frozen dataclass):
+
+-   `code`: `WarningCode`
+-   `message`: `str`
+-   `point_indices`: `tuple[int, ...]` = `()`
+-   `count`: `int | None` = `None`
+-   `bin_indices`: `tuple[int, ...]` = `()`
 
 ### `ReadErrorCode`
 
@@ -423,7 +507,8 @@ The analysis lacks a value the method needs (e.g. unknown ascent).
 The analysed values the method used (all calculated, never estimated).
 
 ``steps`` are the 50 m profile bins as (horizontal length m, elevation
-change m), scaled so that they add up to the totals; methods that work
+change m), fitted so that their ascent and descent add up to the totals
+(a shortfall spread by length); methods that work
 along the profile (Tobler, Langmuir's descent corrections) need them.
 Empty when the caller has only the totals.
 
@@ -603,23 +688,6 @@ Not importable from `alpha.library`, but their fields are part of the results ab
 -   `PRESET` = `'preset'`
 -   `FITTED` = `'fitted'`
 
-### `ClimbSection`
-
-Fields (frozen dataclass):
-
--   `direction`: `Direction`
--   `start_distance_m`: `float`
--   `end_distance_m`: `float`
--   `elevation_change_m`: `float`
--   `mean_gradient_percent`: `float`
--   `max_bin_gradient_percent`: `float`
--   `start_bin`: `int`
--   `end_bin`: `int`
-
-Members:
-
--   `length_m` (property)
-
 ### `ClimbStretch`
 
 Fields (frozen dataclass):
@@ -632,11 +700,6 @@ Fields (frozen dataclass):
 -   `descent_m`: `float`
 -   `moving_s`: `float`
 
-### `Direction`
-
--   `UP` = `'up'`
--   `DOWN` = `'down'`
-
 ### `DurationScenario`
 
 Fields (frozen dataclass):
@@ -645,14 +708,6 @@ Fields (frozen dataclass):
 -   `speed_multiplier`: `float`
 -   `estimated_duration_s`: `float`
 -   `breakdown`: `ScenarioBreakdown`
-
-### `ElevationSource`
-
--   `GPS` = `'gps'`
--   `BAROMETRIC` = `'barometric'`
--   `PLANNER_DEM` = `'planner_dem'`
--   `DEM_ENRICHED` = `'dem_enriched'`
--   `UNKNOWN` = `'unknown'`
 
 ### `GroupMember`
 
@@ -678,12 +733,6 @@ Fields (frozen dataclass):
 -   `bands`: `tuple[HeightBand, ...]`
 -   `stretches`: `tuple[ClimbStretch, ...]`
 
-### `Inference`
-
--   `USER` = `'user'`
--   `HEURISTIC` = `'heuristic'`
--   `DEFAULT` = `'default'`
-
 ### `MethodError`
 
 Fields (frozen dataclass):
@@ -694,33 +743,6 @@ Fields (frozen dataclass):
 -   `published_median_abs_error`: `float`
 -   `multiplier`: `float | None` = `None`
 -   `validation`: `Validation | None` = `None`
-
-### `ProfileBin`
-
-Fields (frozen dataclass):
-
--   `index`: `int`
--   `start_distance_m`: `float`
--   `end_distance_m`: `float`
--   `ele_start_m`: `float | None`
--   `ele_end_m`: `float | None`
--   `ele_change_m`: `float | None`
--   `gradient_percent`: `float | None`
--   `elapsed_s`: `float | None`
-
-Members:
-
--   `length_m` (property)
-
-### `QualityWarning`
-
-Fields (frozen dataclass):
-
--   `code`: `WarningCode`
--   `message`: `str`
--   `point_indices`: `tuple[int, ...]` = `()`
--   `count`: `int | None` = `None`
--   `bin_indices`: `tuple[int, ...]` = `()`
 
 ### `SampleResult`
 
@@ -786,7 +808,7 @@ Fields (frozen dataclass):
 
 ### `ALGORITHM_VERSION`
 
-`'0.3.1'`: changes whenever an analysis output changes for the same input and parameters.
+`'0.3.2'`: changes whenever an analysis output changes for the same input and parameters.
 
 ### `SCENARIO_METHODS`
 

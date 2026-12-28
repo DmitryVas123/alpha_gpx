@@ -102,7 +102,7 @@ def test_cli_and_api(tmp_path: Path) -> None:
         '"lat' not in out.getvalue() and "46.0" not in out.getvalue()
     )  # no coordinates
 
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get(f"/tracks/{activity}/plan-suggestions")
         assert r.status_code == 200, r.text
         assert r.json()["suggestions"][0]["plan_id"] == same
@@ -155,7 +155,7 @@ def test_activities_cli_and_api(tmp_path: Path) -> None:
     assert report["suggestions"][0]["track_id"] == activity
     assert '"lat' not in out.getvalue() and "46.0" not in out.getvalue()
 
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get(f"/tracks/{same}/activity-suggestions")
         assert r.status_code == 200, r.text
         assert r.json()["suggestions"][0]["linked_plan_id"] is None

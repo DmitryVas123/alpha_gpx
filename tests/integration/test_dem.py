@@ -327,7 +327,9 @@ def test_cli_and_api_with_dem_elevation(
     )
     assert json.loads(text)["elevation_series"]["dataset_id"] == "COP30"
 
-    with TestClient(create_app(tmp_path / "data")) as client:
+    with TestClient(
+        create_app(tmp_path / "data"), base_url="http://127.0.0.1"
+    ) as client:
         ok = client.get("/tracks/1", params={"elevation": "dem:COP30"}).json()
         assert ok["elevation_series"]["source"] == "dem"
         assert "Copernicus" in ok["elevation_series"]["attribution"]
@@ -437,7 +439,9 @@ def test_api_enrichment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
         track_id: int = r.json()["tracks"][0]["id"]
         return track_id
 
-    with TestClient(create_app(tmp_path, dem_api_key="secret-key")) as client:
+    with TestClient(
+        create_app(tmp_path, dem_api_key="secret-key"), base_url="http://127.0.0.1"
+    ) as client:
         info = client.get("/dem/datasets").json()
         assert info["downloads_available"] is True
         assert info["datasets"][0]["id"] == "COP30"
@@ -482,14 +486,18 @@ def test_api_enrichment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
             assert "secret-key" not in json.dumps(response)
 
     monkeypatch.setattr(opentopography, "fetch_geotiff", failing_fetch)
-    with TestClient(create_app(tmp_path / "b", dem_api_key="k")) as client:
+    with TestClient(
+        create_app(tmp_path / "b", dem_api_key="k"), base_url="http://127.0.0.1"
+    ) as client:
         track_id = upload(client)
         failed = client.post(f"/tracks/{track_id}/dem")
         assert (failed.status_code, failed.json()["error"]["code"]) == (
             502,
             "DEM_DOWNLOAD_FAILED",
         )
-    with TestClient(create_app(tmp_path / "c")) as client:  # no key
+    with TestClient(
+        create_app(tmp_path / "c"), base_url="http://127.0.0.1"
+    ) as client:  # no key
         assert client.get("/dem/datasets").json()["downloads_available"] is False
         track_id = upload(client)
         assert client.post(f"/tracks/{track_id}/dem").status_code == 503
@@ -576,7 +584,9 @@ def test_api_reports_terrain_slope(
     from alpha.api import create_app
 
     monkeypatch.setattr(opentopography, "fetch_geotiff", FakeFetch())
-    with TestClient(create_app(tmp_path, dem_api_key="k")) as client:
+    with TestClient(
+        create_app(tmp_path, dem_api_key="k"), base_url="http://127.0.0.1"
+    ) as client:
         client.post("/files", params={"filename": "r.gpx"}, content=ROUTE)
         body = client.post("/tracks/1/dem").json()
         slope = body["terrain_slope"]

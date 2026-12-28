@@ -22,8 +22,9 @@ from alpha.domain.track import Inference, TrackKind
 
 # Warnings that only restate a guess shown elsewhere on the track.
 _RESTATED = {"KIND_INFERRED", "ELEVATION_SOURCE_INFERRED"}
-# Notes about the recording that are usual for GPS and handled by the
-# analysis (filtered steps, gaps not counted as moving): shown, not to fix.
+# Notes about the recording that are usual for GPS: shown, not to fix. Gaps
+# and stops are not counted as moving; a GPS jump's distance stays in the
+# distance, flagged (never dropped silently).
 RECORDING_NOTES = {
     "RECORDING_GAP",
     "GPS_JUMP_DETECTED",

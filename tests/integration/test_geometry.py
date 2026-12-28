@@ -38,7 +38,7 @@ def _hike(name: str, metres: float, climb: float) -> bytes:
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    with TestClient(create_app(tmp_path)) as c:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as c:
         for name, metres, climb in (("a", 2000, 300), ("b", 1500, 100)):
             r = c.post(
                 "/files",
@@ -180,7 +180,7 @@ def test_lines_of_all_tracks(client: TestClient) -> None:
 
 
 def test_lines_without_tracks(tmp_path: Path) -> None:
-    with TestClient(create_app(tmp_path)) as c:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as c:
         body = c.get("/map/tracks").json()
     assert body["tracks"] == [] and body["bbox_deg"] is None
 

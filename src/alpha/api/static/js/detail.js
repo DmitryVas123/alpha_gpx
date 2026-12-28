@@ -292,7 +292,8 @@ function overview(body, item, analysis) {
   const times = planned ? [planTimes] : [
     metric(t("Elapsed time"), hm(s.elapsed_time_s.value), s.elapsed_time_s.value == null),
     metric(t("Moving time"), hm(s.moving_time_s.value), s.moving_time_s.value == null),
-    metric(t("Stopped time"), hm(s.stopped_time_s.value), s.stopped_time_s.value == null)];
+    metric(t("Stopped time"), hm(s.stopped_time_s.value), s.stopped_time_s.value == null),
+    s.recording_gap_s?.value > 0 ? metric(t("Recording gaps"), hm(s.recording_gap_s.value)) : null];
   body.append(
     el("div", { class: "metrics" },
       metric(t("Distance"), km(s.distance_m.value)),

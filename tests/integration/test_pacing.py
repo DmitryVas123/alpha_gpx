@@ -82,7 +82,7 @@ def test_cli_json_and_api(stored: Path) -> None:
         argv = ["--data-dir", str(stored), "pacing", "1", "--parts", bad]
         assert main(argv, out=out) == EXIT_BAD_PARAMS
 
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/tracks/1/pacing", params={"parts": 5})
         assert r.status_code == 200, r.text
         assert len(r.json()["parts"]) == 5

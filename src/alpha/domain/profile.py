@@ -38,6 +38,11 @@ UNKNOWN_BAND = "unknown"
 
 @dataclass(frozen=True)
 class ProfileBin:
+    """One bin of the elevation profile (``AnalysisParams.profile_bin_m``,
+    50 m by default): distances along the track in metres, elevation at its
+    ends and change in metres, gradient in percent, and elapsed seconds;
+    None where the track has no elevation or no time."""
+
     index: int
     start_distance_m: float
     end_distance_m: float

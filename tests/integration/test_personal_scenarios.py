@@ -131,7 +131,7 @@ def test_cli_and_api(tmp_path: Path) -> None:
     code, text = run("--data-dir", data, "scenarios", "1")  # standard still works
     assert code == EXIT_OK and "DIN 33466 standard" in text
 
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         missing = client.get("/tracks/1/scenarios", params={"assumptions": "personal"})
         assert (missing.status_code, missing.json()["error"]["code"]) == (
             409,

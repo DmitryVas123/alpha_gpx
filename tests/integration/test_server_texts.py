@@ -97,7 +97,9 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
     spec.loader.exec_module(generator)
     args = ["--invented", "--count", "6", "--interval-s", "10", "--data-dir"]
     assert generator.main([*args, str(base), "--import-into", "dev"]) == 0
-    with TestClient(create_app(base, profile="dev")) as test_client:
+    with TestClient(
+        create_app(base, profile="dev"), base_url="http://127.0.0.1"
+    ) as test_client:
         route = (FIXTURES / "route_only.gpx").read_bytes()
         response = test_client.post(
             "/files", params={"filename": "r.gpx"}, content=route

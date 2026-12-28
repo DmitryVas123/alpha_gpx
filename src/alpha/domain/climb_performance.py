@@ -59,6 +59,30 @@ class ClimbAttempt:
         return self.din_moving_s / self.moving_s
 
 
+def against_reference(
+    attempt: ClimbAttempt, reference: ClimbAttempt
+) -> tuple[float | None, bool | None]:
+    """The walk's moving time on the reference's climb at its own pace, minus
+    the reference's moving time, and whether that is outside ``CLIMB_CHANCE``.
+
+    Two walks of the same climb have climb sections of slightly different
+    size (a section that starts or ends a few bins apart): their raw moving
+    times compare different climbs. At the walk's pace (its speed factor) the
+    reference's climb takes the reference's standard time over that factor;
+    for two sections of the same size this is the plain difference (UX
+    session 2026-12-27). None without times or elevation."""
+    if attempt is reference:
+        return None, None
+    factor, ref_factor = attempt.speed_factor, reference.speed_factor
+    if factor is None or ref_factor is None or factor <= 0:
+        return None, None
+    assert reference.din_moving_s is not None and reference.moving_s is not None
+    ratio = ref_factor / factor  # the walk's time over the reference's
+    low, high = CLIMB_CHANCE
+    vs = reference.din_moving_s / factor - reference.moving_s
+    return vs, not low <= ratio <= high
+
+
 def climb_attempt(
     track_id: int,
     track: Track,

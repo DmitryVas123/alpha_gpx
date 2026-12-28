@@ -82,6 +82,44 @@ Phase 24: seeing the walk.
         tracks have"; dates do not break in the stretch table on a phone.
     -   The server-text test no longer lets the explanations' catch-all
         template hide a missing German entry.
+-   **From the second UX session** (24.7, two hikers, two developers, and
+    a visual reviewer on invented walks in an invented valley). Algorithm
+    `0.3.2`, report format `56`; the golden outputs differ only in
+    `algorithm_version` and `format_version`.
+    -   **Wrong numbers fixed:**
+        -   the duration methods' profile steps no longer turn the small
+            dips inside a mostly uphill walk into cliffs (Tobler refused
+            such a walk, and every method's hour marks moved; ADR-046);
+        -   "Walks of this line" counts only what a walk was matched to:
+            a walk that only went up no longer "covers" the way down of an
+            out-and-back, with times "beyond chance" there;
+        -   "Same climb" compares every walk on the first walk's climb at
+            its own pace (its speed factor), as two sections of one climb
+            can start or end apart;
+        -   a walk's recording gaps (a paused watch) show in "Where the
+            time went" and as a tile on the Overview;
+        -   "Check data" says that a GPS jump's distance stays in the
+            distance, and the Scenarios tab names the efforts personal
+            speeds use as Personal speeds does. GPS jumps stay in the
+            fits: leaving them out did not lower the error (ADR-047).
+    -   **The local API answers only this computer** (ADR-055): requests
+        that name another host get 400 `HOST_NOT_ALLOWED` (a page using
+        DNS rebinding), changes from another site's page 403
+        `ORIGIN_NOT_ALLOWED`. The terrain-model error no longer names the
+        tile, which gave the track's place.
+    -   **Command line for scripts** (DATA_MODEL.md §6.3): errors go to
+        stderr, with `--json` as one JSON line; `export-data` and
+        `export-plan` no longer accept a `--json` they ignored; a data
+        folder that does not exist is an error, not a new empty library;
+        `alpha --version` names the package, algorithm, report format, and
+        schema versions; the exit codes are documented. The stored track
+        report gains `format_version`.
+    -   **Library:** `ClimbSection`, `Direction`, `ElevationSource`,
+        `Inference`, `ProfileBin`, and `QualityWarning` are exported from
+        `alpha.library`; `read_file` given a path says that it takes bytes;
+        an XML file that is not GPX is refused with `INVALID_GPX` instead
+        of reading as no tracks; `llms.txt` names the facts scripts get
+        wrong most often and links `llms-full.txt`.
 
 ## 0.8.0 --- 2026-12-18
 

@@ -31,7 +31,11 @@ from alpha.domain.track import ElevationSource, Track
 #        (ADR-007 rev. 2), both calibrated against Strava on two activities.
 # 0.3.0: elevation series is an explicit parameter (ADR-012); results with
 #        recorded elevation are numerically unchanged.
-ALGORITHM_VERSION = "0.3.1"
+# 0.3.1: a track of one point has unknown ascent, descent, 3D distance and times.
+# 0.3.2: profile steps fitted to the totals by spreading a shortfall along the
+#        way, not multiplying the few bins that show it; same-line coverage
+#        by the matched bins; climbs compared at the reference climb's size.
+ALGORITHM_VERSION = "0.3.2"
 
 ELEVATION_RECORDED = "recorded"
 DEM_PREFIX = "dem:"

@@ -132,7 +132,7 @@ def test_cli_and_api(tmp_path: Path) -> None:
     code, text = run(tmp_path, "edit", str(track_id), "--conditions", "none")
     assert code == EXIT_OK and "wet" not in text
 
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.patch(
             f"/tracks/{track_id}",
             json={"conditions": ["snow", "cold"], "equipment": []},
@@ -187,7 +187,7 @@ def test_season_from_start_date_and_hemisphere(ws: Workspace, tmp_path: Path) ->
         ["hot"],
         [],
     )
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         body = client.get("/progress").json()
         assert {a["season"] for a in body["activities"]} == {"summer", "winter"}
         listed_api = {
@@ -238,7 +238,7 @@ def test_context_factors_in_the_baseline_report_cli_and_api(tmp_path: Path) -> N
     )
 
     # Defaults: not enough data. The API carries the section either way.
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get("/baseline")
         assert r.status_code == 200, r.text
         assert r.json()["context_factors"]["status"] == "not enough data"

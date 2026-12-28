@@ -39,6 +39,50 @@ is in [CHANGELOG.md](CHANGELOG.md).
     column, and full hours by the watch's clock as well as by moving time.
   - **Needs:** each a small change with its German entry; the colours a
     decision against ADR-054's validator results.
+- **Page fixes from the second UX session (2026-12-27)**
+  - **Why:** from the visual reviewer and both hikers (Phase 24.7):
+    - the trip day table is wider than its card at every width, and its
+      day-2 warning stretches the route column;
+    - hidden screen-reader text (`.sr-only` without `top`/`left` or a
+      positioned parent) widens pages to 1577 px and adds second
+      scrollbars;
+    - the page does not notice tracks imported on the command line until
+      a reload ("Track #6 not found");
+    - "Colour by path type / surface" without OpenStreetMap data quietly
+      shows gradient;
+    - a plan without elevation shows an empty "Distance by gradient", a
+      header over "none", and "unknown – unknown"; "unknown" is written
+      five ways;
+    - end labels collide in Compare's "Time against distance" and hour
+      labels on the methods map; chart text size varies from 7 to 22 px;
+    - the header takes two rows on a desktop and five on a phone; h4 looks
+      stronger than h3; range sliders use the browser's blue; map controls
+      stay white in the dark theme; dates break in the middle;
+    - tracks cannot be renamed (an unnamed FIT file stays "(unnamed)"); the
+      data export leaves out named stretches; `alpha backup` does not say
+      where the backup went.
+  - **Needs:** small changes each, with their German entries and a browser
+    check at 1280, 768, and 390 px in both themes; renaming a track needs
+    an edit field and `alpha edit --name`.
+- **Decisions left from the second UX session (2026-12-27)**
+  - **Fit routes by same line:** personal speeds group activities by their
+    linked plan (ADR-016, kept in ADR-032), so two unlinked walks of one
+    route count as two routes ("3 of 5 routes" next to "Same line: 1"),
+    and validation sees one route twice. Grouping by same line would need
+    a new ADR and a measurement on the dataset project.
+  - **Terrain-model tile names in reports:** the elevation provenance
+    lists the tiles used, which give a track's place to about 0.25°.
+    Dropping them, or keeping them only in the database, is a privacy
+    decision (ADR-012, ADR-022).
+  - **A token for `alpha serve`** beyond this computer (ADR-055 "Not
+    chosen"), and `alpha import --json` with the new track IDs, `--kind`
+    and `--effort` at import, for scripts.
+  - **Library:** a start time on `TrackSummary` (plans have none, so
+    `time_utc_s[0]` is NaN); `method_reference_times` raises when one
+    method refuses a walk (now only a real bin steeper than 100 %), so the
+    guide's "Comparing the methods" example stops there; a point with a
+    non-numeric coordinate rejects the whole file although the guide says
+    such points are excluded.
 - **Library extras (UX session, 2026-12-19)**
   - **Why:** asked for: the fitted range as scenarios (`speed_multipliers`
     from `single_interval`), a filter example for activity types and
