@@ -18,7 +18,7 @@ has one place: the detailed record of finished phases is in
 -   A phase is planned here in full while it is open. When it is done, its
     record moves to PHASE_HISTORY.md and its row below stays.
 
-## Current state (2026-12-18)
+## Current state (2026-12-28)
 
 | Phase | Status | Delivered | ADRs |
 | 0 Foundation | ✅ | Package, tooling, `.gitignore`, architecture tests | 001, 008 |
@@ -48,8 +48,9 @@ has one place: the detailed record of finished phases is in
 
 Release `0.8.0` (CHANGELOG.md) has Phases 0 to 23; `0.7.0` is on PyPI
 as `alpha-gpx`, and 0.8.0 is ready for the owner's upload.
-Versions: algorithm `0.3.1`, report format `51`, database schema `10`.
-The test suite has about 2,450 tests, including architecture rules,
+On the branch, Phase 24 is done up to the release: algorithm `0.3.2`,
+report format `56`, database schema `10`. The test suite has about 2,550
+tests, including architecture rules,
 golden outputs, the adversarial explanation set, and the library guide's
 examples.
 
@@ -122,7 +123,8 @@ Steps:
     owner).
 
 Exit criteria: the four checks, the docs build, and the explanation
-evaluation pass; goldens unchanged except `format_version`; ADR-054 holds
+evaluation pass; goldens unchanged except their version fields
+(`format_version`, and `algorithm_version` after the 24.7 fixes); ADR-054 holds
 the smoothing window with its measurements; no coordinates in the new
 reports, CLI output, or logs, and the privacy test covers the new routes;
 every animated view has its static twin and does not move before Play or

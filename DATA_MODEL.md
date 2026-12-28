@@ -1857,6 +1857,12 @@ def compare_line(reference, others, params) -> LineComparison | None
 -   `alpha trip list --json` and `GET /trips`: `trips[]` with the same
     `trip` fields and `day_tracks[]` (`position`, `planned_track_id`,
     `activity_track_id`).
+-   Editing, each with its command: `POST /trips` (`trip create`),
+    `PATCH`/`DELETE /trips/{id}` (`trip edit`, `trip delete`), `POST
+    /trips/{id}/days` (`trip add`), `PATCH`/`DELETE
+    /trips/{id}/days/{position}` (`trip day`, `trip remove`), and `POST
+    /trips/{id}/days/{position}/move` (`trip move`). Deleting a trip or a
+    day keeps its tracks.
 -   Each day on its own: no tiredness or recovery across days. Never
     coordinates.
 
