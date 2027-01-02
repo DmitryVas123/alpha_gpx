@@ -131,8 +131,8 @@ def encode_terrain_rgb(heights_m: FloatArray) -> bytes:
     """A 256 x 256 PNG in the terrain-RGB encoding MapLibre reads ("mapbox"):
     height = -10000 m + (R * 65536 + G * 256 + B) * 0.1 m."""
     value = np.rint((heights_m.reshape(TILE_PX, TILE_PX) + 10000.0) * 10.0)
-    value = np.clip(value, 0, 2**24 - 1).astype(np.uint32)  # far beyond any DEM
-    bands = np.stack([(value >> 16) & 255, (value >> 8) & 255, value & 255]).astype(
+    code = np.clip(value, 0, 2**24 - 1).astype(np.uint32)  # far beyond any DEM
+    bands = np.stack([(code >> 16) & 255, (code >> 8) & 255, code & 255]).astype(
         np.uint8
     )
     with warnings.catch_warnings(), MemoryFile() as memory:

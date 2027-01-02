@@ -35,11 +35,12 @@ EAST_DEG_PER_METRE = DEG_PER_METRE / np.cos(np.radians(LAT0))
 
 
 def height(north: np.ndarray) -> np.ndarray:
-    return 1000 + np.where(
+    profile = np.where(
         north <= 3000,
         north * 0.1,
         np.where(north <= 6000, 300.0, 300 - (north - 6000) * 0.1),
     )
+    return np.asarray(1000 + profile, dtype=np.float64)
 
 
 def walk(

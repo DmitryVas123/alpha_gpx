@@ -36,9 +36,13 @@ def test_same_answer_as_measuring_every_piece(seed: int) -> None:
         path = np.asarray(start) + np.concatenate([[[0.0, 0.0]], np.cumsum(steps, 0)])
         return np.asarray(path, dtype=np.float64)
 
+    def anywhere(half_width: float) -> tuple[float, float]:
+        x, y = rng.uniform(-half_width, half_width, 2)
+        return float(x), float(y)
+
     points = walk(int(rng.integers(1, 400)), (0.0, 0.0))
-    lines = [walk(int(rng.integers(1, 300)), tuple(rng.uniform(-300, 300, 2)))]
-    lines.append(walk(0, tuple(rng.uniform(-100, 100, 2))))  # a single point
+    lines = [walk(int(rng.integers(1, 300)), anywhere(300))]
+    lines.append(walk(0, anywhere(100)))  # a single point
     for limit in (10.0, 50.0, 200.0):
         assert np.array_equal(
             _within(points, lines, limit), brute_force(points, lines, limit)
