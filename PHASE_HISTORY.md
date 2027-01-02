@@ -1305,3 +1305,79 @@ returns coordinates would need its own decision, ADR-022, ADR-049);
 walks in the other direction (save a second stretch); parts of a stretch;
 suggesting stretches automatically; an estimated time for a stretch of a
 plan (the scenario timeline already gives times along the way).
+
+### Phase 24 --- Seeing the walk (done, 2027-01-02)
+
+Goal: pictures that answer "where did I gain or lose time, and how do the
+methods differ along the way", on the page, from values ALPHA already
+calculates. The owner's choices (2026-12-26): a profile coloured by pace,
+time against distance, the methods along one hike on the map, a replay of
+a walk, racing earlier walks over a named stretch, and a time slider on
+the map of all hikes; a 3D terrain flyover stays in the backlog.
+
+What exists: profile bins with their moving time (ADR-009); the scenario
+timeline, which applies each method to the route up to a point (Phase
+14.1); the four methods (ADR-046); the same-line stretches (ADR-034) and
+the walks over a named stretch (ADR-053); the local map with a track's
+line (ADR-022) and all lines (ADR-049). There is no animation yet.
+
+Rules for every step (ADR-054, written in 24.1 before the first picture):
+
+-   **A static twin:** every animation has a static chart or a table with
+    the same values; no number is only in motion.
+-   **Motion on request:** nothing moves until the user presses Play; with
+    the system's "reduce motion" setting the page steps instead of
+    animating.
+-   **Labels:** replayed times are *recorded*, method times *estimated*;
+    a picture never says which method is "right" or that a route is
+    safe, and differences are shown as differences, not verdicts.
+-   **Coordinates as today:** only through `GET /tracks/{id}/geometry`
+    and `GET /map/tracks`; the new reports carry distances and times only,
+    and the privacy test requests every new route.
+-   **No new library and no download:** plain SVG and the vendored
+    MapLibre; every text through `t()` with its German entry.
+
+Steps:
+
+-   **24.1 The rules and a profile coloured by pace.** Done: ADR-054
+    (the rules, a 250 m window, usual 0.94–1.05); report format 52.
+-   **24.2 Time against distance.** Done: named stretches, same line,
+    plan against activity; report format 53.
+-   **24.3 The methods along one hike, on the map.** Done: `alpha
+    methods-along`, the map coloured per kilometre (close below 1.5, far
+    from 2) with one method's hour marks, the chart against DIN 33466;
+    report format 54.
+-   **24.4 Replay of a walk.** Done: `alpha replay` and its own recorded
+    clock (stops stay put, listed from 2 min); Play, speed, scrubber, and
+    clock under the map, stepping with "reduce motion"; report format 55.
+-   **24.5 Racing earlier walks, and named stretches easier to read.**
+    Done: a race of two to five walks in lanes along the stretch, with the
+    finish table and the gap to the fastest; each walk's ascent, "faster /
+    slower / as usual here", the median and usual range labelled, and a
+    walk the other way named under "Not included"; no format change.
+-   **24.6 A time slider on the map of all hikes.** Done: two month
+    sliders and Play by month (one month a second with "reduce motion"),
+    colour by year (the newest three and the older together), "Tracks per
+    year" as the twin; no format change.
+-   **24.7 UX sessions and release 0.9.0.** Two sessions done: a hiker
+    and an accessibility tester, then two hikers, two developers, and a
+    visual reviewer on invented walks in an invented valley; their wrong
+    numbers, the API's Host and Origin checks (ADR-055), and the command
+    line and library contract fixed (algorithm 0.3.2, report format 56);
+    the page findings in the backlog. Then a page that scrolled as a whole
+    beside its panels, and type errors under NumPy 2.6. Released as 0.9.0;
+    0.8.0 was not uploaded to PyPI. Tag after the owner's merge; the
+    upload is the owner's step.
+
+Exit criteria: the four checks, the docs build, and the explanation
+evaluation pass; goldens unchanged except their version fields
+(`format_version`, and `algorithm_version` after the 24.7 fixes); ADR-054 holds
+the smoothing window with its measurements; no coordinates in the new
+reports, CLI output, or logs, and the privacy test covers the new routes;
+every animated view has its static twin and does not move before Play or
+with "reduce motion" (checked in a headless browser).
+
+Not in this phase: a 3D terrain flyover (terrain tiles from the terrain
+models would need a new route and an ADR; in the backlog); exporting an
+animation as a video or GIF; replaying several walks on the map at once
+(24.5 races them in lanes along a named stretch).
