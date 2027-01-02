@@ -120,6 +120,10 @@ Phase 24: seeing the walk.
         an XML file that is not GPX is refused with `INVALID_GPX` instead
         of reading as no tracks; `llms.txt` names the facts scripts get
         wrong most often and links `llms-full.txt`.
+-   **The page no longer scrolls as a whole** beside the list and the
+    details on Map & profile and named stretches: the player's hidden
+    status for screen readers sat below the window and made the page
+    taller; the scrolling areas now hold what is positioned inside them.
 
 ## 0.8.0 --- 2026-12-18
 
