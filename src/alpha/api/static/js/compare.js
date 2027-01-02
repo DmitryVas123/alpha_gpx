@@ -11,6 +11,7 @@ import { t } from "./i18n.js";
 import { noteText } from "./notes.js";
 import { renderPathComparison } from "./paths.js";
 import { TIMELINE_KINDS } from "./scenarios.js";
+import { timeChart, timeLegend } from "./time_chart.js";
 
 const METRIC_LABELS = {
   distance_m: ["Distance", km], distance_3d_m: ["Distance 3D", km], ascent_m: ["Ascent", metres],
@@ -121,7 +122,7 @@ function summary(c, a) {
   const flagged = c.metrics.filter((m) => m.material).map((m) => t(METRIC_LABELS[m.metric][0]));
   const parts = [flagged.length
     ? t("Large differences: {list}.", { list: flagged.join(", ") })
-    : t("No large difference in the compared values.")];
+    : t("No large difference in the values both tracks have.")];
   const box = el("p", { class: "context-line" }, parts.join(" "));
   const p = c.plan_against_activity;
   if (!p) return box;
@@ -141,7 +142,35 @@ export function planBlock(p, { open = false } = {}) {
         el("span", {}, hm(e.moving_s), el("div", { class: "label" }, `${hm(e.range_s[0])} – ${hm(e.range_s[1])}`))))),
     el("p", { class: "muted" }, noteText(p.note), " ",
       el("a", { href: `#/track/${p.plan_id}/scenarios`, class: "no-print" }, t("Timeline of the plan"))),
+    ...planTimes(p),
     ...planPoints(p, open));
+}
+
+// Time against distance (Phase 24.2): each estimate's baseline and the range
+// of the last one (your speeds when fitted) against the recorded moving time
+// at the plan's timeline points. Twin: the table per point below.
+function planTimes(p) {
+  if (!p.points || p.points.length < 2) return [];
+  const distances = p.points.map((x) => x.distance_m);
+  const estLabel = (e) => (e.source === "fitted" ? t("Estimated, your speeds") : t("Estimated, DIN 33466 standard"));
+  const last = p.estimates.length - 1;
+  const chart = timeChart({
+    label: t("Estimated and recorded moving time against distance along the plan"),
+    band: { distances, low: p.points.map((x) => x.estimated_range_s[last]?.[0] ?? null),
+      high: p.points.map((x) => x.estimated_range_s[last]?.[1] ?? null) },
+    series: [
+      ...p.estimates.map((e, i) => ({ label: estLabel(e), distances, values: p.points.map((x) => x.estimated_s[i]),
+        style: "estimate", end: e.source === "fitted" ? t("Your speeds") : t("DIN") })),
+      { label: t("Recorded"), distances, style: "recorded",
+        values: p.points.map((x) => (x.offset_m == null ? null : x.recorded.moving_time_s)) },
+    ],
+  });
+  if (!chart) return [];
+  return [el("h4", {}, t("Time against distance")), chart,
+    timeLegend([["estimate", t("estimated (baseline)")], ["band", t("estimated range: faster to slower")],
+      ["recorded", t("recorded")]]),
+    el("p", { class: "muted" }, t("Distance across, moving time down: a steeper line is a slower part. Recorded "
+      + "times are shown where the activity passed the plan's points."))];
 }
 
 // Recorded minus estimated, in minutes ("+10 min", "−5 min").
@@ -163,8 +192,10 @@ function planPoints(p, open = false) {
     return el("tr", { class: passed ? null : "muted" },
       el("td", { class: "num" }, num(x.distance_m / 1000, 1)),
       el("td", {}, t(TIMELINE_KINDS[x.kind] || x.kind)),
-      ...x.estimated_s.map((v) => el("td", { class: "num" }, el("span", { class: "time-cell" }, hm(v),
-        rec == null || x.kind === "start" ? null : el("span", { class: "clock muted" }, minutesDiff(rec - v))))),
+      ...x.estimated_s.map((v, i) => el("td", { class: "num" }, el("span", { class: "time-cell" }, hm(v),
+        rec == null || x.kind === "start" ? null : el("span", { class: "clock muted" }, minutesDiff(rec - v)),
+        x.kind === "start" || !x.estimated_range_s?.[i] ? null : el("span", { class: "clock muted" },
+          `${hm(x.estimated_range_s[i][0])} – ${hm(x.estimated_range_s[i][1])}`)))),
       passed ? el("td", { class: "num" }, hm(rec)) : el("td", { class: "num" }, t("not passed")),
       el("td", { class: "num" }, passed ? hm(x.recorded.elapsed_time_s) : ""));
   });

@@ -72,14 +72,15 @@ def _share(a: float, b: float, lo: float, hi: float) -> float:
 def height_profile(
     bins: Sequence[ProfileBin],
     distance_scale: float,
-    climb_scale: tuple[float, float],
+    climb: tuple[Sequence[float], Sequence[float]] | None,
     moving_at_ends_s: Sequence[float],
     params: HeightParams | None = None,
 ) -> HeightProfile | None:
     """``moving_at_ends_s`` (length len(bins) + 1, first 0) is the estimated
-    moving time up to each bin boundary. ``distance_scale`` and
-    ``climb_scale`` (up, down) scale the bins to the route's totals, as the
-    timeline does. None without complete elevation."""
+    moving time up to each bin boundary. ``distance_scale`` scales the bins'
+    lengths to the route's distance, and ``climb`` is each bin's ascent and
+    descent fitted to the route's totals, as the timeline uses them (None:
+    the bins' own changes). None without complete elevation."""
     p = params or HeightParams()
     if not bins or len(moving_at_ends_s) != len(bins) + 1:
         return None
@@ -104,12 +105,17 @@ def height_profile(
         if distance > 0:
             bands.append(HeightBand(lo, hi, distance, moving))
 
-    return HeightProfile(p, tuple(bands), _stretches(bins, climb_scale, times, p))
+    if climb is None:
+        changes = [b.ele_change_m or 0.0 for b in bins]
+        climb = ([max(c, 0.0) for c in changes], [max(-c, 0.0) for c in changes])
+    if len(climb[0]) != len(bins) or len(climb[1]) != len(bins):
+        return None
+    return HeightProfile(p, tuple(bands), _stretches(bins, climb, times, p))
 
 
 def _stretches(
     bins: Sequence[ProfileBin],
-    climb_scale: tuple[float, float],
+    climb: tuple[Sequence[float], Sequence[float]],
     times: list[float],
     p: HeightParams,
 ) -> tuple[ClimbStretch, ...]:
@@ -131,7 +137,7 @@ def _stretches(
             lo = hi = i
     found.append((lo, hi))
 
-    up_scale, down_scale = climb_scale
+    ups, downs = climb
     stretches = []
     for lo, hi in found:
         if hi <= lo or z[hi] - z[lo] < p.stretch_min_gain_m:
@@ -143,8 +149,8 @@ def _stretches(
                 bins[hi - 1].end_distance_m,
                 bins[lo].ele_start_m,
                 bins[hi - 1].ele_end_m,
-                sum(max(changes[i], 0.0) for i in inside) * up_scale,
-                sum(max(-changes[i], 0.0) for i in inside) * down_scale,
+                sum(ups[i] for i in inside),
+                sum(downs[i] for i in inside),
                 sum(times[i] for i in inside),
             )
         )

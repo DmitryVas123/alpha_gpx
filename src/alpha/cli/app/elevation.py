@@ -22,6 +22,7 @@ from alpha.cli.app.common import (
     _params,
     _read,
     _with_workspace,
+    error,
 )
 from alpha.cli.config import opentopography_api_key
 from alpha.dem import (
@@ -39,12 +40,12 @@ from alpha.report import (
 
 def _enrich(args: argparse.Namespace, out: TextIO) -> int:
     if args.all and args.json:
-        print("error: --json reports one track; use it without --all", file=out)
+        error(out, "--json reports one track; use it without --all")
         return EXIT_BAD_PARAMS
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
     key = None if args.offline else opentopography_api_key()
     provider = open_dem(args.dem_dir, args.dataset, key)
@@ -59,7 +60,7 @@ def _enrich(args: argparse.Namespace, out: TextIO) -> int:
                 ws, args.track_id, provider, refresh=args.refresh, params=params
             )
         except (DemUnavailableError, DemDownloadError) as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_UNAVAILABLE
         if args.json:
             r = view.record
@@ -87,7 +88,7 @@ def _get_tiles(args: argparse.Namespace, out: TextIO) -> int:
                 for_tracks=args.for_tracks,
             )
         except MetalinkError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_INVALID
         render.tile_plan(plan, out)
         if plan.to_download == 0:
@@ -102,7 +103,7 @@ def _get_tiles(args: argparse.Namespace, out: TextIO) -> int:
         try:
             result = get_tiles(plan, progress=progress)
         except (DemDownloadError, MetalinkError) as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_UNAVAILABLE
         print(
             f"Downloaded {len(result.downloaded)} tile(s) to {plan.directory}. "

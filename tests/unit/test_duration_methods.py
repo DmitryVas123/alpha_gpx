@@ -15,6 +15,7 @@ from alpha.domain.scenarios import (
     AssumptionSource,
     ScenarioInputError,
     ScenarioInputs,
+    _fit_to_total,
     din_assumptions,
     implied_speed_multiplier,
     method_inputs,
@@ -147,6 +148,42 @@ def test_method_inputs_add_up_to_the_totals() -> None:
     assert sum(length for length, _ in inputs.steps) == pytest.approx(inputs.distance_m)
     assert sum(c for _, c in inputs.steps if c > 0) == pytest.approx(inputs.ascent_m)
     assert -sum(c for _, c in inputs.steps if c < 0) == pytest.approx(inputs.descent_m)
+
+
+def test_a_shortfall_is_spread_by_length_and_an_excess_scaled_down() -> None:
+    # Bins showing 3 m of ascent on a route with 7 m: the 4 m the bins miss
+    # go 1 m to each of four equal bins. Bins showing 8 m on a route with 4 m
+    # are halved.
+    assert _fit_to_total([0.0, 2.0, 0.0, 1.0], [50.0] * 4, 7.0) == [1.0, 3.0, 1.0, 2.0]
+    assert _fit_to_total([2.0, 0.0, 6.0], [50.0, 25.0, 50.0], 4.0) == [1.0, 0.0, 3.0]
+    assert _fit_to_total([0.0, 0.0], [50.0, 50.0], 0.0) == [0.0, 0.0]
+
+
+def test_dips_inside_the_bins_do_not_become_cliffs() -> None:
+    # A steady 15 % climb with 4 m waves every 40 m (UX session 2026-12-27):
+    # the hysteresis counts the dips as descent, while almost every 50 m bin
+    # still rises. Multiplying the few falling bins up to that descent made
+    # them steeper than 100 %, and Tobler refused the walk.
+    analysis = analyse(
+        line_track(
+            2.0,
+            3000.0,
+            lambda d: 1000 + 0.15 * d + 4 * np.sin(2 * np.pi * d / 40),
+            seconds_per_point=2.0,
+        )
+    )
+    s = analysis.summary
+    assert s.ascent_m is not None and s.descent_m is not None
+    assert s.descent_m > 50  # the dips are counted
+    inputs = method_inputs(analysis)
+    full = [
+        (length, c) for length, c in inputs.steps if length >= 25
+    ]  # not the 4 cm end
+    steepest = max(abs(c / length) for length, c in full)
+    assert steepest < 0.35  # a bin rises at most 7.5 + 8 m over 50 m
+    assert sum(c for _, c in inputs.steps) == pytest.approx(s.ascent_m - s.descent_m)
+    result = run_scenarios(analysis, A, method="tobler")
+    assert result.scenarios
 
 
 @pytest.mark.parametrize("name", ("din33466", *OTHERS))

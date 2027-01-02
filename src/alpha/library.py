@@ -27,8 +27,10 @@ from alpha.domain.analysis import (
     TrackSummary,
     analyse,
 )
+from alpha.domain.climbs import ClimbSection, Direction
 from alpha.domain.heights import HeightParams
-from alpha.domain.quality import QualityParams, WarningCode
+from alpha.domain.profile import ProfileBin
+from alpha.domain.quality import QualityParams, QualityWarning, WarningCode
 from alpha.domain.route_groups import RouteGroup, RouteGroupParams, route_groups
 from alpha.domain.scenarios import (
     SCENARIO_METHODS,
@@ -42,7 +44,7 @@ from alpha.domain.scenarios import (
     run_scenarios,
 )
 from alpha.domain.text import msg
-from alpha.domain.track import Effort, Track, TrackKind
+from alpha.domain.track import Effort, ElevationSource, Inference, Track, TrackKind
 from alpha.fit import reader as fit_reader
 from alpha.gpx.reader import (
     GpxDocument,
@@ -73,16 +75,22 @@ __all__ = [
     "Analysis",
     "AnalysisParams",
     "BaselineParams",
+    "ClimbSection",
     "DinAssumptions",
+    "Direction",
     "Effort",
+    "ElevationSource",
     "FitStatus",
     "GpxDocument",
     "GpxReadError",
     "HeightParams",
+    "Inference",
     "MethodComparison",
     "MethodSample",
     "MultiplierFit",
+    "ProfileBin",
     "QualityParams",
+    "QualityWarning",
     "ReadErrorCode",
     "RouteGroup",
     "RouteGroupParams",
@@ -115,8 +123,15 @@ def read_file(data: bytes, file_name: str = "") -> GpxDocument:
     """GPX or FIT bytes as a document of tracks, told apart by the FIT header.
 
     The name only makes the error clearer: a ".fit" file without a FIT header
-    is not read as GPX. Raises ``GpxReadError`` if the file cannot be read.
+    is not read as GPX. Raises ``GpxReadError`` if the file cannot be read,
+    and ``TypeError`` for anything but bytes: pass ``path.read_bytes()`` and
+    ``path.name``, not the path.
     """
+    if not isinstance(data, bytes | bytearray | memoryview):
+        raise TypeError(
+            "read_file takes the file's bytes, not "
+            f"{type(data).__name__}: read_file(path.read_bytes(), path.name)"
+        )
     if file_name.lower().endswith(".fit") and data and not fit_reader.is_fit(data):
         raise GpxReadError(
             ReadErrorCode.INVALID_FIT,

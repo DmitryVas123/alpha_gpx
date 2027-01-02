@@ -13,6 +13,7 @@ when a phase needs them, never ahead of time.
 |---|---|---|---|
 | `domain` | Types and pure calculations: analysis, comparison, scenario formulas, reference elevation, terrain slope | stdlib, NumPy, pyproj | ✅ |
 | `gpx` | GPX bytes → `Track` and read warnings | gpxpy (only here) | ✅ |
+| `fit` | FIT activity files → `Track` with ALPHA's own reader, no library (ADR-041) | stdlib, NumPy, `domain`, the GPX adapter's document types | ✅ |
 | `persistence` | SQLite schema, repository, file store | SQLAlchemy (only here) | ✅ |
 | `dem` | Elevation models: datasets, tiles, OpenTopography download, local GeoTIFF tiles, metalinks, sampling | rasterio (only here), network | ✅ |
 | `modelling` | Pure fitting of personal speeds from samples | stdlib, NumPy, `domain` | ✅ |
@@ -23,13 +24,14 @@ when a phase needs them, never ahead of time.
 | `llm` | Local language model (Ollama on a loopback address) | network (stdlib `urllib`) | ✅ |
 | `basemap` | Offline map extract: tile math, PMTiles range-request extract, Protomaps builds | pmtiles (only here), network | ✅ |
 | `osm` | OpenStreetMap paths: Geofabrik regions and verified downloads, reader and cache | osmium (only here), network | ✅ |
+| `weather` | Archived weather from Open-Meteo on request (ADR-029) | network | ✅ |
 | `launcher` | Entry point of `alpha` and `python -m alpha`: checks the `[app]` extra, then runs `cli` (ADR-051) | stdlib; `cli` inside `main()` only | ✅ |
 | `cli` | Argument parsing and plain-text rendering; reads `.env` | everything | — |
 | `api` | FastAPI routes and Pydantic schemas mirroring `report` | FastAPI, Pydantic, Starlette, uvicorn (only here) | ✅ |
 
 "Enforced" means `tests/test_architecture.py` fails when the rule is
 broken. Network libraries are allowed only in `dem`, `llm`, `basemap`,
-and `osm`. Neither
+`osm`, and `weather`. Neither
 `gpx` nor `persistence` imports `application`, `cli`, or `report`.
 
 Entry points contain no calculations or SQL: `cli/render/` only
@@ -49,12 +51,15 @@ flowchart TD
     App --> Domain["domain"]
     App --> Modelling["modelling (fitting)"]
     App --> GPX["gpx (gpxpy)"]
+    App --> FIT["fit (own reader)"]
     App --> Repo["persistence (SQLite)"]
     App --> DEM["dem (rasterio, tiles)"]
     App --> Basemap["basemap (PMTiles extract)"]
     App --> OSM["osm (Geofabrik, osmium)"]
+    App --> Weather["weather (Open-Meteo archive)"]
     Modelling --> Domain
     GPX --> Domain
+    FIT --> Domain
     Repo --> Domain
     Repo --> DB[("alpha.db")]
     App --> Files["files/<sha256>.gpx"]
@@ -64,6 +69,7 @@ flowchart TD
     Basemap -. opt-in .-> PM["build.protomaps.com"]
     OSM --> PathCache["osm/paths.npz"]
     OSM -. opt-in .-> GF["download.geofabrik.de"]
+    Weather -. opt-in .-> OM["archive-api.open-meteo.com"]
     API --> MapFile
     LLM -. opt-in, loopback .-> Ollama["Ollama on this computer"]
 ```
@@ -106,7 +112,9 @@ alpha_gpx/
 │   │   ├── same_climb.py          # the same climb on any activity (ADR-040)
 │   │   ├── named_stretch.py       # walks over a named stretch (ADR-053)
 │   │   ├── climb_performance.py   # times and rate of one walk up a climb (16.3)
-│   │   ├── pacing.py              # pace by gradient band and part (ADR-033)
+│   │   ├── pacing.py              # pace by gradient band, part, and along the way; time against distance (ADR-033, 054)
+│   │   ├── methods_along.py       # every duration method along one hike (ADR-054)
+│   │   ├── replay.py              # the recorded clock along the way, for a replay (ADR-054)
 │   │   ├── line_comparison.py     # walks of one line, aligned bin by bin (ADR-034)
 │   │   ├── route.py               # a plan with its way back (ADR-035)
 │   │   ├── daylight.py            # sunrise, sunset, civil twilight (ADR-037)
@@ -152,6 +160,8 @@ alpha_gpx/
 │   │   ├── plans.py               # suggest_plans: the plan an activity followed;
 │   │   │                          #   suggest_activities: the reverse (15.4)
 │   │   ├── pacing.py              # pacing_of: where an activity's time went
+│   │   ├── methods_along.py       # methods_along_of: every duration method along a hike
+│   │   ├── replay.py              # replay_of: an activity's recorded clock along the way
 │   │   ├── same_line.py           # same_line_of: walks of an activity's line
 │   │   ├── climbs.py              # climbs_of: every walk up a track's climbs
 │   │   ├── check.py               # check_data: what to fix, what is not noted yet
@@ -170,6 +180,7 @@ alpha_gpx/
 │   │   ├── facts.py               # Fact, FactSet
 │   │   ├── templates.py           # scenarios / elevation / baseline templates
 │   │   ├── validate.py            # numbers, citations, completeness, topics
+│   │   ├── guards.py              # units, number words, anchors, content, provenance
 │   │   └── explain.py             # template -> optional model -> validation
 │   ├── llm/ollama.py              # OllamaRewriter (loopback only, CPU retry)
 │   ├── cli/
@@ -179,12 +190,14 @@ alpha_gpx/
 │   │   │                          #   __init__ re-exports the names
 │   │   └── config.py              # .env / environment (API key; never printed)
 │   └── api/
-│       ├── app.py                 # create_app: context, handlers, routers
+│       ├── app.py                 # create_app: context, handlers, routers, the
+│       │                          #   Host and Origin checks (ADR-055)
 │       ├── context.py             # ApiContext (profile, workspace, DEM, model) + dependencies
 │       ├── errors.py              # ApiError, exception -> status mapping
 │       ├── request_log.py         # one privacy-preserving log line per request
 │       ├── reports.py             # use case -> report, shared by routes
-│       ├── routers/               # meta, tracks, analysis, elevation, explanations, weather, trips
+│       ├── routers/               # meta, tracks, analysis, elevation, explanations, weather,
+│       │                          #   trips, stretches
 │       ├── schemas.py             # Pydantic models (extra="forbid")
 │       ├── server.py              # uvicorn runner (alpha serve)
 │       └── static/
@@ -194,15 +207,27 @@ alpha_gpx/
 │           ├── js/                # ES modules, no build step:
 │           │                      #   main (router), api (state), dom, i18n, i18n-de,
 │           │                      #   tracks (list, Edit mode), detail (tabs), profile,
-│           │                      #   paths, dem, scenarios (timeline), compare, explain,
-│           │                      #   progress (charts), infographics, views (speeds),
-│           │                      #   context (notes, season), weather, check (data
-│           │                      #   check, what would help), notes (server texts in
-│           │                      #   German), plans (side by side), sheet
-│           │                      #   (printable plan sheet), climbs (every walk
-│           │                      #   up a climb), allmap (all hikes on one map),
-│           │                      #   lines (what of them to draw), stretches
-│           │                      #   (named stretches, every walk over one), icons
+│           │                      #   stretch (a stretch of the profile), paths, dem,
+│           │                      #   scenarios (timeline), route (way back of a plan),
+│           │                      #   compare, explain, progress (charts), infographics,
+│           │                      #   pacing (where the time went),
+│           │                      #   same_line (walks of one line),
+│           │                      #   time_chart (time against distance, differences),
+│           │                      #   methods_along (the duration methods along a hike),
+│           │                      #   replay (the dot by the recorded clock),
+│           │                      #   player (Play, speed, scrubber for replay and race),
+│           │                      #   views (speeds), context (notes, season), weather,
+│           │                      #   check (data check, what would help),
+│           │                      #   notes (server texts in German),
+│           │                      #   plans (side by side),
+│           │                      #   sheet (printable plan sheet),
+│           │                      #   activity_sheet (printable activity sheet),
+│           │                      #   trips (trips of several days, trip sheet),
+│           │                      #   climbs (every walk up a climb),
+│           │                      #   allmap (all hikes on one map, the time slider),
+│           │                      #   lines (what of them to draw),
+│           │                      #   stretches (named stretches, every walk over one, the race),
+│           │                      #   icons
 │           └── vendor/            # pinned MapLibre, PMTiles, basemap style, fonts
 ├── tests/
 │   ├── fixtures/                  # small synthetic GPX
@@ -221,6 +246,7 @@ alpha_gpx/
 │   ├── eval_same_climb.py         # the same climb on invented hills (ADR-040)
 │   ├── eval_named_stretch.py      # walks over a named stretch, invented places (ADR-053)
 │   ├── eval_pacing.py             # pacing ratio against a known slowdown (ADR-033)
+│   ├── eval_pace_along.py         # window and usual range of pace along the way (ADR-054)
 │   ├── eval_line_comparison.py    # same-line alignment and noise floor (ADR-034)
 │   ├── vendor_map_assets.py       # recreates api/static/vendor from pinned sources (ADR-022)
 │   ├── library_reference.py       # writes LIBRARY_REFERENCE.md from alpha.library (22.3)
@@ -388,6 +414,17 @@ if transparent models stop being enough), and PostGIS.
 | `GET /tracks/{id}/export.gpx` | A planned route as GPX with estimated times as waypoints (a download; ADR-031) |
 | `GET /data-check` | What to fix in the stored tracks, recording notes, activities not noted yet |
 | `GET /tracks/{id}/plan-suggestions` | Planned routes the activity seems to have followed (shares, no coordinates; nothing is linked) |
+| `GET /tracks/{id}/pacing` | Pace by gradient band and along the way (ADR-033) |
+| `GET /tracks/{id}/same-line` | This activity and the walks of its line, stretch by stretch (ADR-034) |
+| `GET /tracks/{id}/climbs` | Each uphill climb and every walk up the same climb (ADR-040) |
+| `GET /tracks/{id}/stretch?from_m=&to_m=` | A stretch of the profile, widened to whole bins (ADR-048) |
+| `GET /tracks/{id}/methods-along` | Every duration method along the hike (ADR-054) |
+| `GET /tracks/{id}/replay` | The recorded clock along the way, for a replay (ADR-054) |
+| `GET /tracks/{id}/activity-suggestions` | Activities that seem to have followed a plan (nothing is linked) |
+| `GET`/`POST /tracks/{id}/weather` | Stored weather and what a lookup would send; the lookup after a confirmation (ADR-029) |
+| `GET /export.zip` | Every track's values and reports, no coordinates (`alpha export-data`) |
+| `GET`/`POST /trips`, `GET`/`PATCH`/`DELETE /trips/{id}`, `/trips/{id}/days[/{position}[/move]]` | Trips of several days and their days (ADR-042; DATA_MODEL §7.20) |
+| `GET`/`POST /stretches`, `GET`/`PATCH`/`DELETE /stretches/{id}` | Named stretches and every walk over one (ADR-053) |
 | `GET /tracks/{id}/paths` | Path type and surface as mapped in OpenStreetMap (ADR-025); 409 `OSM_DATA_MISSING` without data |
 | `GET /comparisons/paths?a=&b=` | The same for track b against track a, e.g. plan and activity (ADR-025) |
 | `/static/...` | The page's modules, styles, map module, and the vendored map libraries |
@@ -402,15 +439,18 @@ if transparent models stop being enough), and PostGIS.
 
 | Status | Codes |
 |---|---|
-| 404 | `TRACK_NOT_FOUND`, `PROFILE_NOT_FOUND` |
-| 409 | `INVALID_EDIT`, `DEM_PROFILE_MISSING`, `BASELINE_NOT_FITTED`, `OSM_DATA_MISSING` |
+| 400 | `HOST_NOT_ALLOWED` (ADR-055) |
+| 403 | `ORIGIN_NOT_ALLOWED` (ADR-055) |
+| 404 | `TRACK_NOT_FOUND`, `PROFILE_NOT_FOUND`, `TRIP_NOT_FOUND`, `TRIP_DAY_NOT_FOUND`, `STRETCH_NOT_FOUND`, `BASEMAP_MISSING`, `TILE_NOT_FOUND` |
+| 409 | `INVALID_EDIT`, `DEM_PROFILE_MISSING`, `BASELINE_NOT_FITTED`, `OSM_DATA_MISSING`, `WEATHER_NOT_POSSIBLE`, `NO_TRACKS`, `BASEMAP_BUSY` |
 | 413 | `FILE_TOO_LARGE` |
 | 422 | `INVALID_REQUEST`, `INVALID_PARAMS`, `SCENARIO_INPUT`, GPX read codes |
-| 502 | `DEM_DOWNLOAD_FAILED` |
+| 502 | `DEM_DOWNLOAD_FAILED`, `WEATHER_DOWNLOAD_FAILED`, `BASEMAP_DOWNLOAD_FAILED` |
 | 503 | `DEM_UNAVAILABLE` |
 
 The CLI reads the OpenTopography key, the model name, and the profile and
-passes them to `create_app(data_dir, dem_api_key, llm_model, profile)`.
+passes them, with the address it serves on, to `create_app(data_dir,
+dem_api_key, llm_model, profile, host)`.
 `alpha.api` never reads the environment.
 
 **Profiles (ADR-021).** `--profile NAME` (or `ALPHA_PROFILE`) selects a
@@ -450,7 +490,7 @@ says so. Personal profiles never fit on generated hikes.
     the GPX export of a planned route that the user asks for (a file or
     a download, ADR-031); never in other reports, CLI output, logs, or
     prompts (a test requests every route).
--   **Network access is opt-in and limited to four adapters:**
+-   **Network access is opt-in and limited to five adapters:**
     -   `osm` (`alpha get-osm --yes`): Geofabrik's region list and whole
         regional files, MD5-verified; Geofabrik learns the regions,
         never the tracks (ADR-025).
@@ -468,12 +508,19 @@ says so. Personal profiles never fit on generated hikes.
         on a loopback address; any other host is refused. The model
         receives facts from the reports, never coordinates or GPX text
         (ADR-020).
+    -   `weather` (`alpha weather ID --yes`, or the page after a
+        confirmation): the Open-Meteo archive receives a location on a
+        0.1° grid and the activity's dates, never the track (ADR-029).
 -   The OpenTopography key comes from the environment or `.env`. It is
     never printed, logged, stored, or put into error messages.
 -   Model text is shown only after validation; caveats and the safety
     boundary are fixed text from ALPHA.
--   The API binds to localhost and has no authentication. The page loads
-    nothing from the internet and inserts server data as text only.
+-   The API binds to localhost and has no authentication. It answers
+    only requests whose Host names this computer, so a web page cannot
+    reach it through a name that points here (DNS rebinding), and it
+    accepts changes only from its own page: a changing request with
+    another site's Origin is refused (ADR-055). The page loads nothing
+    from the internet and inserts server data as text only.
 -   Deleting a source file removes all derived rows and the stored copy.
 -   Elevation data carries its licence attribution in every output.
 

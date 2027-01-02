@@ -106,6 +106,6 @@ def test_cli_and_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     code = main(["--data-dir", str(tmp_path), "model-status", "--model", "x"], out=out)
     assert code == EXIT_UNAVAILABLE and "ollama pull x" in out.getvalue()
 
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         body = client.get("/llm/status").json()
         assert body["reachable"] and body["on_gpu"] is False

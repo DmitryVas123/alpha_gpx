@@ -27,6 +27,7 @@ from alpha.cli.app.common import (
     EXIT_UNAVAILABLE,
     _params,
     _with_workspace,
+    error,
 )
 from alpha.domain.analysis import AnalysisParams
 from alpha.domain.paths import PathParams
@@ -72,10 +73,10 @@ def _get_osm(args: argparse.Namespace, out: TextIO) -> int:
             on_plan,
         )
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
     except OsmDownloadError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_UNAVAILABLE
     if not result.downloaded:
         print(
@@ -94,13 +95,13 @@ def _get_osm(args: argparse.Namespace, out: TextIO) -> int:
 
 def _paths(args: argparse.Namespace, out: TextIO) -> int:
     if len(args.track_ids) > 2:
-        print("error: 'paths' takes one track ID, or two (A B)", file=out)
+        error(out, "'paths' takes one track ID, or two (A B)")
         return EXIT_BAD_PARAMS
     try:
         params = _params(args)
         path_params = PathParams(max_distance_m=args.max_distance_m)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
     if len(args.track_ids) == 2:
         return _paths_comparison(args, params, path_params, out)
@@ -109,7 +110,7 @@ def _paths(args: argparse.Namespace, out: TextIO) -> int:
         try:
             view = path_view(ws, args.base_dir, args.track_ids[0], params, path_params)
         except OsmDataMissingError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_UNAVAILABLE
         if args.json:
             r = view.record
@@ -140,7 +141,7 @@ def _paths_comparison(
         try:
             view = path_comparison(ws, args.base_dir, a, b, params, path_params)
         except OsmDataMissingError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_UNAVAILABLE
         if args.json:
             ra, rb = view.a.record, view.b.record
@@ -168,7 +169,7 @@ def _get_map(args: argparse.Namespace, out: TextIO) -> int:
     try:
         offline = offline_plan(args.base_dir, args.margin_km * 1000, args.max_zoom)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
     render.map_plan(offline, out)
     if not offline.boxes:
@@ -196,7 +197,7 @@ def _get_map(args: argparse.Namespace, out: TextIO) -> int:
             progress,
         )
     except ExtractError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_UNAVAILABLE
     if result.path is None:
         print(

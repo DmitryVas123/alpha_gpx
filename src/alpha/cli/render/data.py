@@ -152,7 +152,8 @@ def data_check(c: DataCheck, out: TextIO) -> None:
     notes = [i for i in c.items if any(not x.to_fix for x in i.issues)]
     if notes:
         print(
-            "Recording notes (usual for GPS; the analysis handles them): "
+            "Recording notes (usual for GPS; shown, not to fix: gaps and stops "
+            "are not counted as moving, the distance of GPS jumps stays in): "
             + "; ".join(
                 f"#{i.track_id} " + ", ".join(x.code for x in i.issues if not x.to_fix)
                 for i in notes

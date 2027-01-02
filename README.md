@@ -114,7 +114,9 @@ alpha import ~/exports/       # a folder: every *.gpx and *.fit inside, with one
 alpha import export.zip       # a Strava or Garmin "download your data" archive
 alpha list                    # ID, kind (? = guessed), date, distance, ascent, moving time, DEM
 alpha show 3 [--json]         # analysis of a stored track, with time and m/h per climb
-alpha pacing 3 [--parts 4]    # where the time went: pace by gradient, first part against the last
+alpha pacing 3 [--parts 4]    # where the time went: pace by gradient, first part against the last, slower and faster stretches
+alpha methods-along 3         # every duration method along the way: full hours, where they are far apart
+alpha replay 3                # the recorded clock: time at every kilometre, and the stops (replayed on the page)
 alpha stretch 3 --from-km 2 --to-km 4.5  # one stretch: distance, ascent, gradient, its time
 alpha same-line 3 [--stretches 5]  # the walks of this activity's line, stretch by stretch
 alpha climbs 3                # each climb and every walk up it, on any activity
@@ -405,9 +407,15 @@ probes.
 ### The local page and API
 
 ``` bash
-alpha serve                          # http://127.0.0.1:8000; API docs at /docs
+alpha serve                          # http://127.0.0.1:8000; API description at /openapi.json
 alpha serve --llm-model llama3.1:8b  # model behind "Reword with local model"
 ```
+
+For scripts: `alpha --version` names the package, algorithm, report
+format, and schema versions; `--json` prints one JSON document on stdout
+and errors go to stderr (as JSON with `--json`); the exit codes are in
+[DATA_MODEL.md §6.3](https://github.com/DmitryVas123/alpha_gpx/blob/master/DATA_MODEL.md). The API answers only requests that
+name this computer, and changes only from its own page (ADR-055).
 
 The page can:
 -   import GPX and FIT files (button or drag and drop; a ZIP gets the

@@ -142,7 +142,7 @@ def test_cli_json_and_api(stored: Path) -> None:
     repeated = json.loads(out.getvalue())["repeated_climbs"]
     assert [a["track_id"] for a in repeated[0]["attempts"]] == [1, 2]
 
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/tracks/4/climbs")
         assert r.status_code == 200
         body = r.json()

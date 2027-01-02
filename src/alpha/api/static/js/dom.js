@@ -85,7 +85,9 @@ export function clock(s) {
 // The width of a chart's coordinate system: about the width it is drawn at, so
 // that its 11 px labels stay 11 px on a phone (a fixed 1000 shrinks them to 4).
 export const chartWidth = () => {
-  const room = document.querySelector("main")?.clientWidth || window.innerWidth;
+  // The track details sit beside the list: their width, when they are shown.
+  const room = document.querySelector("#detail")?.clientWidth || document.querySelector("main")?.clientWidth
+    || window.innerWidth;
   return Math.round(Math.min(1000, Math.max(360, room - 32)));
 };
 

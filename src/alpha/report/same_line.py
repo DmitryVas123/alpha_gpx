@@ -72,6 +72,9 @@ def same_line_report(view: SameLineView) -> dict[str, Any]:
         else list(STRETCH_CHANCE[lp.stretches]),
         "unknown_reason": view.unknown_reason,
         "activities_compared": view.activities_compared,
+        "along_distances_m": []
+        if c is None
+        else [round(d, 1) for d in c.along_distances_m],
         "stretches": []
         if c is None
         else [
@@ -99,6 +102,9 @@ def same_line_report(view: SameLineView) -> dict[str, Any]:
                 "outside_not_moving_s": round(w.outside_not_moving_s, 0),
                 "start_distance_m": _round(w.start_distance_m, 0),
                 "end_distance_m": _round(w.end_distance_m, 0),
+                "moving_s_along": None
+                if w.moving_along is None
+                else [_round(v, 0) for v in w.moving_along],
                 "stretches": [
                     {
                         "index": x.index,

@@ -147,7 +147,7 @@ def test_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         raise AssertionError("the relief never downloads")
 
     monkeypatch.setattr("urllib.request.urlopen", no_network)
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         assert client.get("/map/relief").json()["dataset"] is None
         store_cop30(tmp_path / "dem")
         info = client.get("/map/relief").json()

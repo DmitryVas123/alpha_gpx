@@ -18,7 +18,7 @@ has one place: the detailed record of finished phases is in
 -   A phase is planned here in full while it is open. When it is done, its
     record moves to PHASE_HISTORY.md and its row below stays.
 
-## Current state (2026-12-18)
+## Current state (2026-12-28)
 
 | Phase | Status | Delivered | ADRs |
 | 0 Foundation | ✅ | Package, tooling, `.gitignore`, architecture tests | 001, 008 |
@@ -48,8 +48,9 @@ has one place: the detailed record of finished phases is in
 
 Release `0.8.0` (CHANGELOG.md) has Phases 0 to 23; `0.7.0` is on PyPI
 as `alpha-gpx`, and 0.8.0 is ready for the owner's upload.
-Versions: algorithm `0.3.1`, report format `51`, database schema `10`.
-The test suite has about 2,450 tests, including architecture rules,
+On the branch, Phase 24 is done up to the release: algorithm `0.3.2`,
+report format `56`, database schema `10`. The test suite has about 2,550
+tests, including architecture rules,
 golden outputs, the adversarial explanation set, and the library guide's
 examples.
 
@@ -93,52 +94,37 @@ Rules for every step (ADR-054, written in 24.1 before the first picture):
 
 Steps:
 
--   **24.1 The rules and a profile coloured by pace.** ADR-054 (the rules
-    above). Each 50 m bin's speed factor (DIN 33466 time of the bin over
-    its moving time), smoothed over a window in metres (a parameter: a
-    single bin is about a minute of walking and too noisy). The window is
-    chosen on generated walks with a known pace and recorded in the ADR,
-    like ADR-034's noise floors. The profile's line is coloured by it,
-    with a legend and the table of the pacing bands as its twin. Plans
-    and walks without moving time get no colour. Report format 52.
--   **24.2 Time against distance.** Distance across, moving time down; a
-    steeper line is a slower part. For the walks over a named stretch and
-    over the same line (each walk's time at the stretch's 50 m bins, from
-    its own profile, scaled to the stretch's length), and for an activity
-    linked to a plan: the plan's estimate (faster, baseline, slower) as a
-    band and the recorded walk as a line. Twin: the table of times at the
-    stretch's kilometres.
--   **24.3 The methods along one hike, on the map.** A new report, no
-    coordinates: each method's baseline moving time from the start at
-    every 50 m bin (the timeline rule applied at every bin) and, for an
-    activity, the recorded moving time. On the map: each method's hour
-    marks along the line, and the line coloured by how far the methods
-    are apart in each kilometre; under it, a chart of each method's time
-    minus DIN 33466 against distance. Plans and activities; the
-    difference is labelled estimated, the recorded line recorded.
--   **24.4 Replay of a walk.** A dot moves along the line on the map and
-    the profile's cursor with it, by recorded time: Play, Pause, speed
-    (×60, ×300, ×900), a scrubber, and the clock. Stops show as the clock
-    running while the dot stays. Positions come from the profile bins'
-    times and the distances the map already has: no new coordinate route.
-    Twin: the profile with its cursor and the times table.
--   **24.5 Racing earlier walks, and named stretches easier to read.** Two
-    to five walks over a named stretch start together on its profile (24.2's
-    data, no map); the gap to the fastest at the end. With it the UX
-    session's asks (2026-12-19): each walk's ascent over the stretch,
-    plain words ("faster or slower than usual here") with the factor as a
-    detail, the median line and the band labelled in the chart, and the
-    walks left out listed with the reason ("Not listed: #16, the other
-    direction").
--   **24.6 A time slider on the map of all hikes.** A range of dates to
-    show, Play by month, colour by year or season; the counts per year as
-    its twin. `GET /map/tracks` already has each line's date.
--   **24.7 UX session and release 0.9.0.** A hiker and an accessibility
-    tester (keyboard, screen reader, reduce motion, phone width, German)
-    on invented walks; fixes; docs; release 0.9.0 (upload by the owner).
+-   **24.1 The rules and a profile coloured by pace.** Done: ADR-054
+    (the rules, a 250 m window, usual 0.94–1.05); report format 52.
+-   **24.2 Time against distance.** Done: named stretches, same line,
+    plan against activity; report format 53.
+-   **24.3 The methods along one hike, on the map.** Done: `alpha
+    methods-along`, the map coloured per kilometre (close below 1.5, far
+    from 2) with one method's hour marks, the chart against DIN 33466;
+    report format 54.
+-   **24.4 Replay of a walk.** Done: `alpha replay` and its own recorded
+    clock (stops stay put, listed from 2 min); Play, speed, scrubber, and
+    clock under the map, stepping with "reduce motion"; report format 55.
+-   **24.5 Racing earlier walks, and named stretches easier to read.**
+    Done: a race of two to five walks in lanes along the stretch, with the
+    finish table and the gap to the fastest; each walk's ascent, "faster /
+    slower / as usual here", the median and usual range labelled, and a
+    walk the other way named under "Not included"; no format change.
+-   **24.6 A time slider on the map of all hikes.** Done: two month
+    sliders and Play by month (one month a second with "reduce motion"),
+    colour by year (the newest three and the older together), "Tracks per
+    year" as the twin; no format change.
+-   **24.7 UX sessions and release 0.9.0.** Two sessions done: a hiker
+    and an accessibility tester, then two hikers, two developers, and a
+    visual reviewer on invented walks in an invented valley; their wrong
+    numbers, the API's Host and Origin checks (ADR-055), and the command
+    line and library contract fixed (algorithm 0.3.2, report format 56);
+    the page findings in the backlog. Open: release 0.9.0 (upload by the
+    owner).
 
 Exit criteria: the four checks, the docs build, and the explanation
-evaluation pass; goldens unchanged except `format_version`; ADR-054 holds
+evaluation pass; goldens unchanged except their version fields
+(`format_version`, and `algorithm_version` after the 24.7 fixes); ADR-054 holds
 the smoothing window with its measurements; no coordinates in the new
 reports, CLI output, or logs, and the privacy test covers the new routes;
 every animated view has its static twin and does not move before Play or
@@ -147,7 +133,7 @@ with "reduce motion" (checked in a headless browser).
 Not in this phase: a 3D terrain flyover (terrain tiles from the terrain
 models would need a new route and an ADR; in the backlog); exporting an
 animation as a video or GIF; replaying several walks on the map at once
-(24.5 races them on the profile).
+(24.5 races them in lanes along a named stretch).
 
 ## Planned later
 

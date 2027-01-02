@@ -7,6 +7,8 @@
 // { onSelect(from, to) }: dragging across the profile (mouse, pen, or a
 // sideways swipe) chooses a stretch (Phase 20.2); the returned function's
 // showStretch(from, to) shades one, showStretch(null) clears it.
+// showPace(along) colours the line by the pacing report's pace along the way
+// (Phase 24.1, ADR-054); showPace(null) draws it plain again.
 
 import { chartWidth, el, km, metres, svgEl, num } from "./dom.js";
 import { t } from "./i18n.js";
@@ -40,7 +42,9 @@ export function renderProfile(box, legend, analysis, onHover, { compact = false,
   const line = points.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
   const base = H - B;
   svg.append(svgEl("polygon", { points: `${x(0)},${base} ${line} ${x(total)},${base}`, fill: "var(--area)" }));
-  svg.append(svgEl("polyline", { points: line, fill: "none", stroke: "var(--accent)", "stroke-width": "2" }));
+  const plain = svgEl("polyline", { points: line, fill: "none", stroke: "var(--accent)", "stroke-width": "2" });
+  const paced = svgEl("g", {});
+  svg.append(plain, paced);
   for (const b of analysis.profile) {
     const rect = svgEl("rect", { x: x(b.start_distance_m), y: base + 3, height: strip,
       width: Math.max(0.5, x(b.end_distance_m) - x(b.start_distance_m)), fill: bandColor(b.gradient_percent) });
@@ -100,10 +104,41 @@ export function renderProfile(box, legend, analysis, onHover, { compact = false,
   });
   svg.addEventListener("mouseleave", () => { moveCursor(null); onHover(null); });
   if (onSelect) addSelection(svg, cursor, distanceAt, x, T, base, total, onSelect, moveCursor);
+  if (!compact) moveCursor.showPace = (along) => showPace(plain, paced, bins, points, along, legend);
   box.replaceChildren(svg);
   legend?.replaceChildren(el("span", {}, t("Gradient per 50 m (absolute):")), ...BANDS.map(([label, , color]) =>
     el("span", {}, el("span", { class: "swatch", style: `background: var(${color})` }), label)));
   return moveCursor;
+}
+
+// Pace along the way: one polyline per run of bins with the same pace,
+// thicker where it is not usual (colour is not the only cue). Only for the
+// default window, whose usual range was measured; the twin is the list on
+// the Overview tab.
+export const PACES = [
+  ["slower", "slower than usual", "--pace-slower"],
+  ["usual", "usual", "--pace-usual"],
+  ["faster", "faster than usual", "--pace-faster"],
+];
+function showPace(plain, paced, bins, points, along, legend) {
+  paced.replaceChildren();
+  legend?.querySelector(".pace-legend")?.remove();
+  const usable = along && along.chance_range && along.bins.length === bins.length;
+  plain.setAttribute("visibility", usable ? "hidden" : "visible");
+  if (!usable) return;
+  let start = 0;
+  for (let i = 1; i <= bins.length; i++) {
+    const pace = along.bins[start].pace ?? "usual";
+    if (i < bins.length && (along.bins[i].pace ?? "usual") === pace) continue;
+    const run = points.slice(start, i + 1).map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
+    paced.append(svgEl("polyline", { points: run, fill: "none", stroke: `var(--pace-${pace})`,
+      "stroke-width": pace === "usual" ? "2" : "4", "stroke-linecap": "round" }));
+    start = i;
+  }
+  legend?.append(el("span", { class: "pace-legend" },
+    el("span", {}, t("Line: pace for the terrain, against this hike's own average:")),
+    ...PACES.map(([, label, colour]) =>
+      el("span", {}, el("span", { class: "swatch", style: `background: var(${colour})` }), t(label)))));
 }
 
 // A stretch chosen by dragging; a drag shorter than 1/200 of the way is a

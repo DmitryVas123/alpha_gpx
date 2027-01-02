@@ -211,7 +211,7 @@ def test_cli_baseline_json_states_synthetic_data(tmp_path: Path) -> None:
 def test_api_switches_profiles(tmp_path: Path) -> None:
     create_profile(tmp_path, "dev", synthetic=True)
     route = (FIXTURES / "route_only.gpx").read_bytes()
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         health = client.get("/health").json()
         assert health["profile"] == "default" and health["synthetic_data"] is False
         client.post("/files", params={"filename": "r.gpx"}, content=route)
@@ -240,7 +240,9 @@ def test_api_switches_profiles(tmp_path: Path) -> None:
 
 def test_api_starts_in_the_requested_profile(tmp_path: Path) -> None:
     create_profile(tmp_path, "dev", synthetic=True)
-    with TestClient(create_app(tmp_path, profile="dev")) as client:
+    with TestClient(
+        create_app(tmp_path, profile="dev"), base_url="http://127.0.0.1"
+    ) as client:
         assert client.get("/health").json()["profile"] == "dev"
 
 

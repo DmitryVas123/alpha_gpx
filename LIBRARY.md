@@ -92,7 +92,11 @@ for source in document.tracks:
     `dataclasses.replace(track, kind=alpha.TrackKind.ACTIVITY,
     kind_inferred_by="user")`.
 -   The codes and statuses (`TrackKind`, `WarningCode`, `FitStatus`,
-    `ReadErrorCode`) are string enums: `track.kind == "planned"` works.
+    `ReadErrorCode`, `Direction`, `ElevationSource`, `Inference`) are
+    string enums: `track.kind == "planned"` works. The types of the
+    values you get back (`ProfileBin`, `ClimbSection`, `QualityWarning`,
+    and the others in the reference) are exported too, for annotations
+    under a strict type checker.
 -   What the reader leaves out (points with invalid coordinates, for
     example) is in `read_warnings`, with counts; nothing is dropped
     silently.
@@ -302,8 +306,12 @@ except alpha.GpxReadError as error:
 
 -   `GpxReadError` means a file cannot be read at all; its `code` is one
     of `EMPTY_FILE`, `FILE_TOO_LARGE`, `UNSUPPORTED_ENCODING`,
-    `DECODE_ERROR`, `INVALID_XML`, `INVALID_GPX`, `INVALID_FIT`. Smaller
-    problems are warnings on the document, the track, or the analysis.
+    `DECODE_ERROR`, `INVALID_XML`, `INVALID_GPX`, `INVALID_FIT`.
+    `INVALID_GPX` also covers XML that is not GPX (another root element).
+    Smaller problems are warnings on the document, the track, or the
+    analysis.
+-   `read_file` takes bytes: a `Path` or a `str` raises a `TypeError`
+    that shows the call, `read_file(path.read_bytes(), path.name)`.
 -   A method that cannot run on an analysis (unknown ascent, or a profile
     method without a profile) raises a `ValueError` with the reason.
 -   Invalid parameters (`AnalysisParams(profile_bin_m=0)`) raise

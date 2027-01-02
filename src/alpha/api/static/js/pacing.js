@@ -21,6 +21,7 @@ export function pacingBlock(id, { brief = false } = {}) {
       bands(r),
       el("h3", {}, t("Along the way") + " ", el("span", { class: "tag" }, t("calculated"))),
       parts(r),
+      paceAlong(r.along, id),
       brief ? null : el("ul", { class: "notes" }, ...r.notes.map((n) => el("li", {}, noteText(n))))].filter(Boolean));
   }).catch((e) => showError(box, e));
   return box;
@@ -72,6 +73,35 @@ function parts(r) {
         + "from chance.", range)));
   }
   return el("div", {}, ...children);
+}
+
+// Pace along the way (Phase 24.1, ADR-054): the twin of the coloured line on
+// the Map & profile tab, as stretches of the way.
+function paceAlong(a, id) {
+  if (!a || !a.chance_range) return null;
+  const line = (pace, metresOf, text, none) => {
+    const runs = a.runs.filter((x) => x.pace === pace);
+    if (!runs.length) return el("li", {}, none);
+    const kms = runs.map((x) => kmRange(x.start_distance_m, x.end_distance_m)).join(", ");
+    return el("li", {}, text({ stretches: kms, distance: km(metresOf) }));
+  };
+  return el("div", {},
+    el("p", {}, t("Pace along the way: {window} around each point, against this hike's own average for its "
+      + "terrain; usual is {low} to {high} of it.", { window: metres(a.window_m),
+      low: num(a.chance_range[0], 2), high: num(a.chance_range[1], 2) })),
+    el("ul", {},
+      line("slower", a.slower_m, (v) => t("Slower than usual at km {stretches} ({distance}).", v),
+        t("Slower than usual: nowhere.")),
+      line("faster", a.faster_m, (v) => t("Faster than usual at km {stretches} ({distance}).", v),
+        t("Faster than usual: nowhere."))),
+    el("p", { class: "muted" }, el("a", { href: `#/track/${id}/map` },
+      t("The profile on Map & profile is coloured the same way."))));
+}
+
+// One decimal, or two where one would show a short stretch as 3.5–3.5.
+function kmRange(a, b) {
+  const digits = num(a / 1000, 1) === num(b / 1000, 1) ? 2 : 1;
+  return `${num(a / 1000, digits)}–${num(b / 1000, digits)}`;
 }
 
 // One bar per part: its speed factor (x1 = the DIN 33466 standard hiker).

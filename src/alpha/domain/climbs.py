@@ -7,12 +7,17 @@ from alpha.domain.profile import ProfileBin
 
 
 class Direction(StrEnum):
+    """Whether a climb section goes up or down."""
+
     UP = "up"
     DOWN = "down"
 
 
 @dataclass(frozen=True)
 class ClimbSection:
+    """A run of profile bins that climbs or descends (DATA_MODEL.md §5.6):
+    its bins, distances along the track, elevation change, and mean gradient."""
+
     direction: Direction
     start_distance_m: float
     end_distance_m: float

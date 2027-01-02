@@ -137,7 +137,7 @@ export function renderScenarios(box, id) {
     el("label", {}, t("Ascent (m/h)"), speedFields[1]),
     el("label", {}, t("Descent (m/h)"), speedFields[2]));
   const hint = el("p", { class: "muted" }, t("Empty speeds use the DIN 33466 standard values (an average hiker, not you). "
-    + "Personal speeds are fitted from your normal-effort activities and need enough routes (see Personal speeds)."));
+    + "Personal speeds are fitted from your activities with normal effort or no effort set, and need enough routes (see Personal speeds)."));
   const sourceLabel = el("label", {}, t("Assumptions") + " ", source);
   const syncHidden = () => {
     const din = form.method === "din33466";

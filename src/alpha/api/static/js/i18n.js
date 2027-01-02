@@ -14,6 +14,13 @@ export const LANGUAGE_NAMES = { en: "English", de: "Deutsch" };
 // Keys passed to t() through variables (tab names, kinds, efforts, categories,
 // labels). Listed so the test can check that every language has them.
 export const INDIRECT_KEYS = [
+  // pace along the way (profile.js PACES, Phase 24.1)
+  "slower than usual", "usual", "faster than usual",
+  // how far the duration methods are apart (methods_along.js SPREAD, END, Phase 24.3)
+  "Naismith", "Swiss rule",
+  "methods close (the slowest under {close} times the fastest)",
+  "methods apart (the slowest {close} to {far} times the fastest)",
+  "methods far apart (the slowest {far} times the fastest or more)",
   // duration methods (scenarios.js METHODS, Phase 19.2)
   "DIN 33466",
   "Naismith–Langmuir",
@@ -59,6 +66,14 @@ export const INDIRECT_KEYS = [
   "Pacing is calculated from your recording: moving time for every 50 m of the way, with stops and recording gaps counted apart as not moving.",
   "The speed factor of a part is the time a standard hiker (DIN 33466) needs for its distance, ascent, and descent, divided by your moving time there: above 1 is faster than the standard hiker. Last against first compares the two for their terrain; it does not say why one was slower (tiredness, path surface, weather, or a short stop not recognised as one all look the same).",
   "On generated hikes without any slowdown, last against first ranged from about 0.82 to 1.07 in three parts: a single hike in that range shows no difference ALPHA can tell apart from chance.",
+  "Pace along the way is the speed factor over the 250 m around each 50 m of the way, against the speed factor of the whole hike. On generated hikes at one steady pace, 90 % of the way lay between 0.94 and 1.05 of the hike's own factor; outside that range the hike was slower or faster there for its terrain than it was on average.",
+  "Very slow climbing on steep ground can fall below the moving threshold and count as not moving; such a stretch can then show as faster, and the rest of the hike as slower. The slow steps into and out of a stop do the same, so the way around a stop can show as faster. Each 50 m is measured on its own terrain, so these factors are not the parts' factors above; only their ratio to the hike's own is shown.",
+  "Each method's moving time from the start is the method applied to the way up to every 50 m, with its own published speeds (DIN 33466 with its standard speeds); breaks are not included.",
+  "How far the methods are apart in a kilometre is the slowest method's time for that kilometre on its own over the fastest's. On flat ground their speeds alone (4 to 5 km/h) give about 1.3; their rules differ most on descents.",
+  "The methods are published rules of thumb: where they differ shows where their rules differ, not which one is right for you.",
+  "The recorded line is your moving time, with stops left out as in the methods.",
+  "The replay is the recorded walk: the time since the start and the moving time, with stops and recording gaps counted as not moving; stops of 2 min or more are listed.",
+  "The dot is placed by the distance along the way on the simplified map line, not on the recorded GPS points.",
   "Each walk is matched to this activity's line every 50 m; its moving and not-moving time go to the stretch of the line it was on. Time more than 50 m from the line counts as outside the line.",
   "The speed factor of a stretch is the time a standard hiker (DIN 33466) needs for the stretch in the walk's direction, divided by the walk's moving time there; unknown where the walk covered less than 80 % of the stretch. The minutes compare a walk the same way round with this activity. It shows where a walk took longer, not why.",
   "On generated repeats by the same hiker, a stretch's moving time against this activity's ranged from about 0.90 to 1.12 times in five stretches (0.92 to 1.08 in three, 0.85 to 1.16 in ten): a difference in that range is not distinguishable from chance. Differences outside it are marked.",
@@ -68,9 +83,10 @@ export const INDIRECT_KEYS = [
   "The same climb is found by shape: an uphill climb section of another activity that runs within 50 m of this one for at least 80 % of both. A walk that joined the climb partway, or went on climbing beyond it, has a different climb section and is not listed.",
   "Moving time leaves out stops on the climb; elapsed time includes them. The rate is the climb's net gain per moving hour. The speed factor is the time a standard hiker (DIN 33466) needs for the climb, divided by the moving time: above 1 is faster than the standard.",
   "On generated repeats by the same hiker, the moving time on one climb ranged from about 0.91 to 1.10 times another walk's: a difference in that range is not distinguishable from day-to-day pace. Differences outside it are marked. It shows how long a walk took, not why.",
-  "A walk is listed when it passes the start of the stretch and then its end, within 100 m, and follows the stretch for at least 90 % of both, in the direction it was saved. A walk the other way, or one that left the stretch for a detour or a shortcut, is not listed. A walk over it twice is listed twice.",
+  "Each walk is set against the first on the first walk's climb, at the walk's own pace (its speed factor): two climb sections of the same climb can start or end a little apart, and their own times would compare climbs of different size.",
+  "A walk is listed when it passes the start of the stretch and then its end, within 100 m, and follows the stretch for at least 90 % of both, in the direction it was saved. A walk the other way is named under “Not included”; one that left the stretch for a detour or a shortcut is not listed. A walk over it twice is listed twice.",
   "Each walk is measured over its own part of the stretch, from and to the nearest 50 m bin edges of its profile, so distances differ a little. Moving time leaves out stops; elapsed time includes them. The speed factor is the time a standard hiker (DIN 33466) needs for that part, divided by the moving time: above 1 is faster than the standard.",
-  "On generated walks by the same hiker, the speed factor ranged from about 0.92 to 1.08 times the median of all walks over the stretch: a walk outside that range is marked. It shows where time differed, not why.",
+  "On generated walks by the same hiker, the speed factor ranged from about 0.92 to 1.08 times the median of all walks over the stretch: a walk outside that range is marked faster or slower than usual here. It shows where time differed, not why: compare each walk's ascent over its part.",
   "Repeated climbs: uphill climb sections of different activities that run within 50 m of each other for at least 80 % of both; times on the climb only. Between walks by the same hiker, about 0.91 to 1.10 times is day-to-day pace.",
   "Climb at km {from}–{to}, +{gain}: walked up on 1 other occasion",
   "Climb at km {from}–{to}, +{gain}: walked up on {n} other occasions",

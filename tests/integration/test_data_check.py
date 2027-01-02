@@ -80,8 +80,8 @@ def test_cli_and_api(tmp_path: Path) -> None:
     assert "To check (2 tracks of 4):" in text
     assert "KIND_GUESSED" in text and "LIKELY_DUPLICATE" in text
     assert (
-        f"Recording notes (usual for GPS; the analysis handles them): #{ids['gap']}"
-        in text
+        "Recording notes (usual for GPS; shown, not to fix: gaps and stops are not "
+        f"counted as moving, the distance of GPS jumps stays in): #{ids['gap']}" in text
     )
     # The examples add only what is missing: "gap"'s effort is not reset.
     assert f"No effort noted yet: 1 activity: {ids['a']}" in text
@@ -89,7 +89,7 @@ def test_cli_and_api(tmp_path: Path) -> None:
     assert f"alpha edit {ids['a']} {ids['gap']} --add-conditions dry" in text
     assert f"{ids['gap']} --effort" not in text
 
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get("/data-check")
         assert r.status_code == 200, r.text
         body = r.json()

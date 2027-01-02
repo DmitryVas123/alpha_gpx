@@ -37,6 +37,13 @@ def named_stretch_list(stretches: list[NamedStretchRecord], out: TextIO) -> None
         print(named_stretch_line(s), file=out)
 
 
+def usual(ratio: float, beyond: bool | None) -> str:
+    """Plain words for a walk against the median over the stretch."""
+    if not beyond:
+        return "as usual here"
+    return "faster than usual here" if ratio > 1 else "slower than usual here"
+
+
 def stretch_walks(v: StretchWalksView, out: TextIO) -> None:
     """A named stretch and every walk over it, by date."""
     print(named_stretch_line(v.stretch), file=out)
@@ -54,16 +61,20 @@ def stretch_walks(v: StretchWalksView, out: TextIO) -> None:
         speed = "" if m.speed_m_s is None else f", {m.speed_m_s * 3.6:.1f} km/h"
         rate = "" if m.ascent_m_h is None else f", +{m.ascent_m_h:.0f} m/h"
         elapsed = "" if m.elapsed_s is None else f", elapsed {hm(m.elapsed_s)}"
+        climb = ""
+        if m.ascent_m is not None and m.descent_m is not None:
+            climb = f", {up_down(m.ascent_m, m.descent_m)}"
         factor = "" if w.speed_factor is None else f", x{w.speed_factor:.2f}"
         ratio = ""
         if w.ratio_to_median is not None:
             ratio = f" ({w.ratio_to_median:.2f} of the median"
-            ratio += ", beyond chance)" if w.beyond_chance else ")"
+            ratio += f": {usual(w.ratio_to_median, w.beyond_chance)})"
         effort = "" if r.effort is None else f", effort {r.effort}"
         print(
             f"    #{r.id} {r.name or '(no name)'} ({date}; "
             f"{m.start_distance_m / 1000:.2f}-{m.end_distance_m / 1000:.2f} km): "
-            f"moving {hm(m.moving_s)}{elapsed}{speed}{rate}{factor}{ratio}{effort}",
+            f"moving {hm(m.moving_s)}{climb}{elapsed}{speed}{rate}{factor}{ratio}"
+            f"{effort}",
             file=out,
         )
         for x in m.warnings:
@@ -78,4 +89,5 @@ def stretch_walks(v: StretchWalksView, out: TextIO) -> None:
         file=out,
     )
     for lo in v.left_out:
-        print(f"  left out: #{lo.track_id} {lo.name or ''}: {lo.reason}", file=out)
+        name = f" {lo.name}" if lo.name else ""
+        print(f"  left out: #{lo.track_id}{name}: {lo.reason}", file=out)

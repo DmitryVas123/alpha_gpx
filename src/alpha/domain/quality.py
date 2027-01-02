@@ -37,6 +37,10 @@ class WarningCode(StrEnum):
 
 @dataclass(frozen=True)
 class QualityWarning:
+    """Something the reader or the analysis noticed, by ``code``; the
+    ``message`` is for people. ``point_indices`` are the points concerned,
+    ``count`` how many steps, ``bin_indices`` the profile bins."""
+
     code: WarningCode
     message: str
     point_indices: tuple[int, ...] = ()

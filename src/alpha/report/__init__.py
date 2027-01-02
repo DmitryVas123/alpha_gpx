@@ -57,6 +57,11 @@ from alpha.report.maps import (
     basemap_download_report,
     basemap_plan_report,
 )
+from alpha.report.methods_along import (
+    METHODS_ALONG_NOTES,
+    RECORDED_NOTE,
+    methods_along_report,
+)
 from alpha.report.named_stretches import (
     WALKS_NOTES,
     named_stretch_item,
@@ -77,6 +82,7 @@ from alpha.report.progress import (
     previews_report,
     progress_report,
 )
+from alpha.report.replay import REPLAY_NOTES, replay_report
 from alpha.report.same_line import (
     SAME_LINE_NOTES,
     same_line_report,
@@ -135,6 +141,7 @@ __all__ = [
     "DATA_EXPORT_COLUMNS",
     "DATA_EXPORT_NOTE",
     "DAYLIGHT_NOTE",
+    "METHODS_ALONG_NOTES",
     "METHODS_NOTE",
     "PACING_NOTES",
     "PATH_NOTE",
@@ -142,6 +149,8 @@ __all__ = [
     "PLAN_POINTS_NOTE",
     "PLAN_POINTS_NOTE_OFF",
     "PROGRESS_NOTES",
+    "RECORDED_NOTE",
+    "REPLAY_NOTES",
     "REPORT_FORMAT_VERSION",
     "SAME_LINE_NOTES",
     "STRETCH_NOTES",
@@ -173,6 +182,7 @@ __all__ = [
     "geometry_report",
     "heights_report",
     "list_item_report",
+    "methods_along_report",
     "model_status_report",
     "named_stretch_item",
     "named_stretch_walks_report",
@@ -186,6 +196,7 @@ __all__ = [
     "progress_report",
     "record_report",
     "relief_report",
+    "replay_report",
     "route_report",
     "same_line_report",
     "scenario_report",

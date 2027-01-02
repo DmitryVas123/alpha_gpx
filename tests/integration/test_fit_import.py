@@ -70,7 +70,7 @@ def test_cli_imports_fit_files_from_a_folder(tmp_path: Path) -> None:
 
 
 def test_api_upload(tmp_path: Path) -> None:
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.post(
             "/files?filename=walk.fit",
             content=fit_file(walk(n=30)),

@@ -95,7 +95,8 @@ class ScenarioInputs:
     """The analysed values the method used (all calculated, never estimated).
 
     ``steps`` are the 50 m profile bins as (horizontal length m, elevation
-    change m), scaled so that they add up to the totals; methods that work
+    change m), fitted so that their ascent and descent add up to the totals
+    (a shortfall spread by length); methods that work
     along the profile (Tobler, Langmuir's descent corrections) need them.
     Empty when the caller has only the totals.
     """
@@ -543,12 +544,33 @@ def _steps(
     )
 
 
+def _fit_to_total(
+    values: list[float], lengths: list[float], total: float
+) -> list[float]:
+    """Per-bin ascent (or descent) made to add up to the route's total.
+
+    More than the total (the bins see noise the hysteresis ignores) is
+    scaled down. Less than the total is the small ups and downs that cancel
+    inside a 50 m bin: the rest is spread along the way by bin length, not
+    multiplied onto the few bins that happen to show it, which would turn a
+    3 m dip into a cliff (UX session 2026-12-27)."""
+    have = sum(values)
+    if have >= total:
+        return [v * total / have if have > 0 else 0.0 for v in values]
+    length = sum(lengths)
+    if length <= 0:
+        return list(values)
+    rest = total - have
+    return [v + rest * w / length for v, w in zip(values, lengths, strict=True)]
+
+
 def _scales(
     analysis: Analysis,
 ) -> tuple[list[float], list[float], tuple[float, float, float]] | None:
-    """Per bin ascent and descent, and the scales (distance, up, down) that
-    make the bins' totals equal the route's. None without complete
-    elevation."""
+    """Per bin ascent and descent fitted to the route's totals
+    (``_fit_to_total``), and the scales (distance, up, down) the callers
+    apply: the distance scale, and 1 for both climbs, which are already
+    fitted. None without complete elevation."""
     bins = analysis.profile
     s = analysis.summary
     if not bins or s.ascent_m is None or s.descent_m is None:
@@ -556,19 +578,15 @@ def _scales(
     changes = [b.ele_change_m for b in bins]
     if any(c is None for c in changes):
         return None
-    ups = [max(c, 0.0) for c in changes if c is not None]
-    downs = [max(-c, 0.0) for c in changes if c is not None]
-    total_d = bins[-1].end_distance_m
-    sum_up, sum_down = sum(ups), sum(downs)
-    return (
-        ups,
-        downs,
-        (
-            s.distance_m / total_d if total_d > 0 else 0.0,
-            s.ascent_m / sum_up if sum_up > 0 else 0.0,
-            s.descent_m / sum_down if sum_down > 0 else 0.0,
-        ),
+    lengths = [b.length_m for b in bins]
+    ups = _fit_to_total(
+        [max(c, 0.0) for c in changes if c is not None], lengths, s.ascent_m
     )
+    downs = _fit_to_total(
+        [max(-c, 0.0) for c in changes if c is not None], lengths, s.descent_m
+    )
+    total_d = bins[-1].end_distance_m
+    return ups, downs, (s.distance_m / total_d if total_d > 0 else 0.0, 1.0, 1.0)
 
 
 def heights(
@@ -580,6 +598,42 @@ def heights(
 ) -> HeightProfile | None:
     """Height bands and climbing stretches (Phase 15.11) with the method's
     moving time up to each bin boundary, as in the timeline."""
+    scaled = _scales(analysis)
+    moving = moving_at_bin_ends(analysis, assumptions, speed_multiplier, breakdown)
+    if scaled is None or moving is None:
+        return None
+    ups, downs, (scale_d, _, _) = scaled
+    return height_profile(analysis.profile, scale_d, (ups, downs), list(moving), params)
+
+
+def bins_inputs(analysis: Analysis, start: int, stop: int) -> ScenarioInputs | None:
+    """The inputs of profile bins ``start`` to ``stop - 1`` on their own,
+    scaled to the route's totals as the timeline's are. None without
+    complete elevation."""
+    scaled = _scales(analysis)
+    if scaled is None:
+        return None
+    ups, downs, (scale_d, scale_up, scale_down) = scaled
+    steps = _steps(analysis, ups, downs, (scale_d, scale_up, scale_down))
+    return ScenarioInputs(
+        sum(length for length, _ in steps[start:stop]),
+        sum(ups[start:stop]) * scale_up,
+        sum(downs[start:stop]) * scale_down,
+        steps[start:stop],
+    )
+
+
+def moving_at_bin_ends(
+    analysis: Analysis,
+    assumptions: DinAssumptions,
+    speed_multiplier: float = 1.0,
+    breakdown: Callable[..., ScenarioBreakdown] | None = None,
+) -> tuple[float, ...] | None:
+    """The method's moving time from the start to every profile bin's end,
+    0 first: the timeline's rule (the method applied to the route up to the
+    point, with the bins scaled to the route's totals) at every bin. None
+    without complete elevation; ``ScenarioInputError`` if the method refuses
+    the profile."""
     calc = breakdown or din33466_breakdown
     scaled = _scales(analysis)
     if scaled is None:
@@ -598,9 +652,7 @@ def heights(
             steps[: i + 1],
         )
         moving.append(calc(inputs, assumptions, speed_multiplier).moving_s)
-    return height_profile(
-        analysis.profile, scale_d, (scale_up, scale_down), moving, params
-    )
+    return tuple(moving)
 
 
 def implied_speed_multiplier(

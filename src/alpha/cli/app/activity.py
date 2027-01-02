@@ -1,27 +1,38 @@
-"""Commands for a stretch, pacing, climbs, walks of the same line, and suggestions."""
+"""Commands for a stretch, pacing, the methods along a hike, climbs, walks of the
+same line, and suggestions."""
 
 import argparse
 from typing import TextIO
 
 from alpha.application.climbs import climbs_of
+from alpha.application.methods_along import methods_along_of
 from alpha.application.named_stretches import save_named_stretch
 from alpha.application.pacing import pacing_of
 from alpha.application.plans import suggest_activities, suggest_plans
+from alpha.application.replay import replay_of
 from alpha.application.same_line import same_line_of
 from alpha.application.stretch import StretchError, stretch_of
 from alpha.application.tracks import (
     Workspace,
 )
 from alpha.cli import render
-from alpha.cli.app.common import EXIT_BAD_PARAMS, EXIT_OK, _params, _with_workspace
+from alpha.cli.app.common import (
+    EXIT_BAD_PARAMS,
+    EXIT_OK,
+    _params,
+    _with_workspace,
+    error,
+)
 from alpha.domain.line_comparison import LineComparisonParams
 from alpha.domain.pacing import PacingParams
 from alpha.report import (
     activity_suggestions_report,
     climbs_report,
+    methods_along_report,
     named_stretch_item,
     pacing_report,
     plan_suggestions_report,
+    replay_report,
     same_line_report,
     stretch_report,
     to_json,
@@ -33,7 +44,7 @@ def _pacing(args: argparse.Namespace, out: TextIO) -> int:
         params = _params(args)
         pacing_params = PacingParams(parts=args.parts)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -47,11 +58,47 @@ def _pacing(args: argparse.Namespace, out: TextIO) -> int:
     return _with_workspace(args, out, action)
 
 
+def _methods_along(args: argparse.Namespace, out: TextIO) -> int:
+    try:
+        params = _params(args)
+    except ValueError as exc:
+        error(out, f"{exc}")
+        return EXIT_BAD_PARAMS
+
+    def action(ws: Workspace) -> int:
+        view = methods_along_of(ws, args.track_id, params)
+        if args.json:
+            out.write(to_json(methods_along_report(view)))
+        else:
+            render.methods_along(view, out)
+        return EXIT_OK
+
+    return _with_workspace(args, out, action)
+
+
+def _replay(args: argparse.Namespace, out: TextIO) -> int:
+    try:
+        params = _params(args)
+    except ValueError as exc:
+        error(out, f"{exc}")
+        return EXIT_BAD_PARAMS
+
+    def action(ws: Workspace) -> int:
+        view = replay_of(ws, args.track_id, params)
+        if args.json:
+            out.write(to_json(replay_report(view)))
+        else:
+            render.replay(view, out)
+        return EXIT_OK
+
+    return _with_workspace(args, out, action)
+
+
 def _stretch(args: argparse.Namespace, out: TextIO) -> int:
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -60,7 +107,7 @@ def _stretch(args: argparse.Namespace, out: TextIO) -> int:
                 ws, args.track_id, args.from_km * 1000, args.to_km * 1000, params
             )
         except StretchError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_BAD_PARAMS
         saved = None
         if args.save is not None:
@@ -74,7 +121,7 @@ def _stretch(args: argparse.Namespace, out: TextIO) -> int:
                     params,
                 )
             except StretchError as exc:
-                print(f"error: {exc}", file=out)
+                error(out, f"{exc}")
                 return EXIT_BAD_PARAMS
         if args.json:
             report = stretch_report(view)
@@ -94,7 +141,7 @@ def _climbs(args: argparse.Namespace, out: TextIO) -> int:
     try:
         params = _params(args)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
@@ -113,7 +160,7 @@ def _same_line(args: argparse.Namespace, out: TextIO) -> int:
         params = _params(args)
         line_params = LineComparisonParams(stretches=args.stretches)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:

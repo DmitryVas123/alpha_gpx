@@ -1,12 +1,19 @@
-"""Plain text for a stretch, pacing, and walks of the same line."""
+"""Plain text for a stretch, pacing, walks of the same line, the duration
+methods along one hike, and the recorded clock for a replay."""
 
 from typing import TextIO
 
+from alpha.application.methods_along import MethodsAlongView
 from alpha.application.pacing import PacingView
+from alpha.application.replay import ReplayView
 from alpha.application.same_line import SameLineView
 from alpha.application.stretch import StretchView
 from alpha.cli.render.common import hm, up_down
 from alpha.cli.render.tracks import record_line
+from alpha.domain.methods_along import SPREAD_CLASSES
+from alpha.domain.pacing import PACE_ALONG_CHANCE, PACE_WINDOW_M, PaceAlong
+from alpha.domain.replay import STOP_MIN_S
+from alpha.domain.scenarios import SCENARIO_METHODS
 
 
 def stretch(v: StretchView, out: TextIO) -> None:
@@ -118,11 +125,44 @@ def pacing(v: PacingView, out: TextIO) -> None:
                 ),
                 file=out,
             )
+    _pace_along(p.along, out)
     print(
         "  Speed factor: DIN 33466 standard moving time / recorded moving time; "
         "above 1 is faster than the standard hiker.",
         file=out,
     )
+
+
+def _pace_along(a: PaceAlong | None, out: TextIO) -> None:
+    """The text twin of the profile coloured by pace (ADR-054)."""
+    if a is None:
+        return
+    runs = a.runs()
+    low, high = PACE_ALONG_CHANCE
+    print(
+        f"  Pace along the way ({a.window_m:.0f} m around each 50 m, against this "
+        f"hike's own average for its terrain; usual {low:.2f}-{high:.2f}):",
+        file=out,
+    )
+    if a.window_m != PACE_WINDOW_M:
+        print("    No usual range for this window: not classified.", file=out)
+        return
+    for pace in ("slower", "faster"):
+        kms = [_km_range(s, e) for p, s, e in runs if p == pace]
+        text = (
+            f"{a.distance_m(pace) / 1000:.2f} km, at km {', '.join(kms)}"
+            if kms
+            else "nowhere"
+        )
+        print(f"    {pace.capitalize()}: {text}", file=out)
+
+
+def _km_range(start_m: float, end_m: float) -> str:
+    """km with one decimal, or two where one would show a short stretch
+    as 3.5-3.5."""
+    one = f"{start_m / 1000:.1f}-{end_m / 1000:.1f}"
+    a, b = one.split("-")
+    return one if a != b else f"{start_m / 1000:.2f}-{end_m / 1000:.2f}"
 
 
 def _climb(metres: float, sign: str) -> str:
@@ -207,3 +247,76 @@ def same_line(v: SameLineView, out: TextIO) -> None:
         )
     for lo in v.left_out:
         print(f"  left out: #{lo.track_id} {lo.name or ''}: {lo.reason}", file=out)
+
+
+SPREAD_WORDS = {"close": "Close", "apart": "Apart", "far": "Far apart"}
+
+
+def methods_along(v: MethodsAlongView, out: TextIO) -> None:
+    """The duration methods along one hike (ADR-054): the text twin of the
+    map's hour marks and colours, and of the chart against DIN 33466."""
+    print(record_line(v.record), file=out)
+    a = v.along
+    if a is None:
+        print(f"  Methods along the way unknown: {v.unknown_reason}.", file=out)
+        return
+    series = "recorded" if v.dem is None else f"DEM {v.dem.dataset_id}"
+    print(
+        f"  Duration methods along the way (estimated; elevation: {series}; "
+        "each method's own published speeds, no breaks):",
+        file=out,
+    )
+    rows = [(SCENARIO_METHODS[m.method].label, m) for m in a.methods]
+    if a.recorded is not None:
+        rows.append(("Recorded moving time", a.recorded))
+    width = max(len(label) for label, _ in rows)
+    for label, m in rows:
+        marks = ", ".join(f"{d / 1000:.1f}" for d in m.hour_marks_m)
+        hours = f"  full hours at km {marks}" if marks else ""
+        print(f"    {label:<{width}}  {hm(m.moving_s[-1]):>8}{hours}", file=out)
+    for name, reason in a.left_out:
+        print(f"    {SCENARIO_METHODS[name].label}: left out ({reason}).", file=out)
+    close, far = SPREAD_CLASSES
+    print(
+        "  How far apart, per kilometre (slowest method's time over the "
+        f"fastest's; close below {close:g}, far from {far:g}):",
+        file=out,
+    )
+    runs = a.spread_runs()
+    for spread, word in SPREAD_WORDS.items():
+        kms = [_km_range(s, e) for c, s, e in runs if c == spread]
+        print(f"    {word}: {'km ' + ', '.join(kms) if kms else 'nowhere'}", file=out)
+    print(
+        "  The methods are published rules of thumb: where they differ shows "
+        "where their rules differ, not which one is right for you.",
+        file=out,
+    )
+
+
+def replay(v: ReplayView, out: TextIO) -> None:
+    """The recorded clock along the way (ADR-054): the text twin of the
+    page's replay."""
+    print(record_line(v.record), file=out)
+    r = v.replay
+    if r is None:
+        print(f"  Replay unknown: {v.unknown_reason}.", file=out)
+        return
+    print(
+        f"  The walk's clock (recorded): elapsed {hm(r.total_elapsed_s)}, "
+        f"moving {hm(r.moving_s[-1])}",
+        file=out,
+    )
+    if r.kilometres:
+        print("    km     elapsed    moving", file=out)
+        for d, elapsed, moving in r.kilometres:
+            print(f"    {d / 1000:<5.0f} {hm(elapsed):>8}  {hm(moving):>8}", file=out)
+    print(f"  Stops of {STOP_MIN_S / 60:.0f} min or more:", file=out)
+    for s in r.stops:
+        kind = "recording gap" if s.gap else "stop"
+        print(
+            f"    at km {s.distance_m / 1000:.2f} after {hm(s.start_elapsed_s)}: "
+            f"{hm(s.duration_s)} ({kind})",
+            file=out,
+        )
+    if not r.stops:
+        print("    none", file=out)

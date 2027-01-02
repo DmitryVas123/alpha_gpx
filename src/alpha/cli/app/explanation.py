@@ -29,6 +29,7 @@ from alpha.cli.app.common import (
     EXIT_UNAVAILABLE,
     _params,
     _with_workspace,
+    error,
 )
 from alpha.cli.app.tracks import _comparison_json
 from alpha.domain.analysis import AnalysisParams
@@ -65,9 +66,9 @@ def _explain(args: argparse.Namespace, out: TextIO) -> int:
     }
     if len(args.track_ids) != needed[args.topic]:
         what = {0: "no track ID", 1: "one track ID", 2: "two track IDs (A B)"}
-        print(
-            f"error: 'explain {args.topic}' needs {what[needed[args.topic]]}",
-            file=out,
+        error(
+            out,
+            f"'explain {args.topic}' needs {what[needed[args.topic]]}",
         )
         return EXIT_BAD_PARAMS
     args.track_id = args.track_ids[0] if args.track_ids else None
@@ -75,17 +76,17 @@ def _explain(args: argparse.Namespace, out: TextIO) -> int:
         params = _params(args)
         baseline_params = BaselineParams(effort=args.effort)
     except ValueError as exc:
-        print(f"error: {exc}", file=out)
+        error(out, f"{exc}")
         return EXIT_BAD_PARAMS
 
     def action(ws: Workspace) -> int:
         try:
             report = _report_for(args, ws, params, baseline_params)
         except (ScenarioInputError, BaselineNotFittedError) as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_INVALID
         except OsmDataMissingError as exc:
-            print(f"error: {exc}", file=out)
+            error(out, f"{exc}")
             return EXIT_UNAVAILABLE
         rewriter = OllamaRewriter(args.model) if args.llm else None
         explanation = explain(

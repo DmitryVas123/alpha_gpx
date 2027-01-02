@@ -64,6 +64,14 @@ NAMES = {
     "ScenarioMethod",
     "TrackKind",
     "WarningCode",
+    # 0.9.0: the result types, so typed code needs no internal module (UX
+    # session 2026-12-27)
+    "ClimbSection",
+    "Direction",
+    "ElevationSource",
+    "Inference",
+    "ProfileBin",
+    "QualityWarning",
 }
 
 PARAMETERS = {
@@ -192,3 +200,13 @@ def test_a_sample_says_why_it_cannot_be_one() -> None:
         library.analyse(track).summary, track_id=1, group=1
     )
     assert isinstance(reason, str) and "moving time" in reason
+
+
+def test_read_file_says_it_takes_bytes_and_refuses_xml_that_is_not_gpx() -> None:
+    with pytest.raises(TypeError, match=r"read_file\(path.read_bytes\(\), path.name\)"):
+        library.read_file(Path("hike.gpx"))  # type: ignore[arg-type]
+    kml = b'<?xml version="1.0"?><!-- a map --><kml xmlns="x"><Document/></kml>'
+    with pytest.raises(library.GpxReadError) as refused:
+        library.read_file(kml, "hike.gpx")
+    assert refused.value.code is ReadErrorCode.INVALID_GPX
+    assert "<kml>" in refused.value.message

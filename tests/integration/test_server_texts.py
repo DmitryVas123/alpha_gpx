@@ -44,6 +44,9 @@ TEXT_FIELDS = {
 }
 # Notes that are keys of context factors, not texts (``condition:wet``).
 NOTE_KEY = ("condition:", "equipment:")
+# The explanations' word-and-value template (alpha.explain.templates): it
+# matches any two words, so the report texts are checked without it.
+CATCH_ALL = "{word} {value}"
 
 
 def test_msg_fills_the_template() -> None:
@@ -94,7 +97,9 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
     spec.loader.exec_module(generator)
     args = ["--invented", "--count", "6", "--interval-s", "10", "--data-dir"]
     assert generator.main([*args, str(base), "--import-into", "dev"]) == 0
-    with TestClient(create_app(base, profile="dev")) as test_client:
+    with TestClient(
+        create_app(base, profile="dev"), base_url="http://127.0.0.1"
+    ) as test_client:
         route = (FIXTURES / "route_only.gpx").read_bytes()
         response = test_client.post(
             "/files", params={"filename": "r.gpx"}, content=route
@@ -122,6 +127,11 @@ def _texts(value: Any, key: str | None = None) -> Iterator[str]:
         yield value
 
 
+def test_the_catch_all_would_hide_a_missing_text() -> None:
+    assert Matcher({CATCH_ALL}).key_of("a note nobody translated") == CATCH_ALL
+    assert Matcher(set()).key_of("a note nobody translated") is None
+
+
 def test_every_text_of_the_reports_and_errors_can_be_translated(
     client: TestClient,
 ) -> None:
@@ -139,7 +149,15 @@ def test_every_text_of_the_reports_and_errors_can_be_translated(
     q = {"elevation": "recorded"}
     responses = []
     for track in ids:
-        for part in ("", "/pacing", "/same-line", "/climbs", "/scenarios"):
+        for part in (
+            "",
+            "/pacing",
+            "/same-line",
+            "/climbs",
+            "/scenarios",
+            "/methods-along",
+            "/replay",
+        ):
             responses.append(client.get(f"/tracks/{track}{part}", params=q))
         responses.append(
             client.get(
@@ -175,6 +193,8 @@ def test_every_text_of_the_reports_and_errors_can_be_translated(
 
     texts = {t for r in responses for t in _texts(r.json())}
     assert len(texts) > 40  # the run reached the reports
-    matcher = Matcher(set(german()))
+    # Without the explanations' catch-all "{word} {value}", which would
+    # match any text with a space and so hide a missing entry.
+    matcher = Matcher(set(german()) - {CATCH_ALL})
     untranslated = sorted(t for t in texts if matcher.key_of(t) is None)
     assert untranslated == [], json.dumps(untranslated, indent=1, ensure_ascii=False)

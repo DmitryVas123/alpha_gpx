@@ -294,7 +294,7 @@ def test_get_map_downloads_with_yes(
 
     from alpha.api import create_app
 
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         assert client.get("/map/info").json() == {
             "basemap": True,
             "attribution": "© OpenStreetMap contributors (ODbL), Protomaps",
@@ -346,7 +346,7 @@ def test_page_plans_the_basemap_without_network(
     from alpha.api import create_app
 
     _offline(monkeypatch)
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/map/basemap/plan")
         assert r.status_code == 200, r.text
         body = r.json()
@@ -377,7 +377,7 @@ def test_page_downloads_the_basemap(
 
     requests = _fake_api_build(monkeypatch)
     caplog.set_level("INFO")
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.post("/map/basemap", params={"max_zoom": 9})
         assert r.status_code == 200, r.text
         body = r.json()
@@ -399,7 +399,7 @@ def test_page_download_refused_above_the_limit(
     from alpha.api import create_app
 
     _fake_api_build(monkeypatch)
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.post("/map/basemap", params={"max_zoom": 9, "max_mb": 0.000001})
         assert r.status_code == 200, r.text
         assert r.json()["downloaded"] is False
@@ -420,7 +420,7 @@ def test_page_download_errors(
 
     _offline(monkeypatch)
     empty = tmp_path_factory.mktemp("empty")
-    with TestClient(create_app(empty)) as client:
+    with TestClient(create_app(empty), base_url="http://127.0.0.1") as client:
         r = client.post("/map/basemap")
         assert (r.status_code, r.json()["error"]["code"]) == (409, "NO_TRACKS")
 
@@ -430,7 +430,7 @@ def test_page_download_errors(
         )
 
     monkeypatch.setattr("alpha.api.routers.meta.latest_build", unreachable)
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.post("/map/basemap")
         assert r.status_code == 502
         assert r.json()["error"] == {

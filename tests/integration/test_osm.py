@@ -235,7 +235,7 @@ def test_get_osm_and_paths(
     assert "follow ways mapped in OpenStreetMap" in text and "footpaths" in text
     assert "OpenStreetMap contributors have mapped" in text  # the caveat
 
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         e = client.get("/tracks/1/explanation", params={"topic": "paths"})
         assert e.status_code == 200, e.text
         assert e.json()["topic"] == "paths" and e.json()["source"] == "template"
@@ -276,7 +276,7 @@ def test_paths_of_plan_and_activity(
     assert report["coverage"]["b"]["matched_m"] == pytest.approx(1000, rel=1e-3)
     assert f"{LAT0 + 0.0001:.4f}" not in text  # no coordinates in the report
 
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/comparisons/paths", params={"a": 1, "b": 2})
         assert r.status_code == 200, r.text
         assert r.json()["by_surface_group"][0]["key"] == "unpaved"
@@ -285,7 +285,7 @@ def test_paths_of_plan_and_activity(
 
 
 def test_api_without_osm_data(stored: Path) -> None:
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/tracks/1/paths")
         assert (r.status_code, r.json()["error"]["code"]) == (409, "OSM_DATA_MISSING")
         r = client.get("/comparisons/paths", params={"a": 1, "b": 1})

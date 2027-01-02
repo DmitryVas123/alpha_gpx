@@ -5,6 +5,7 @@ from typing import Any
 
 from alpha.application.named_stretches import StretchWalk, StretchWalksView
 from alpha.domain.named_stretch import MIN_PASSES_FOR_CHANCE, NAMED_STRETCH_CHANCE
+from alpha.domain.pacing import along_positions
 from alpha.persistence import NamedStretchRecord
 from alpha.report.common import (
     REPORT_FORMAT_VERSION,
@@ -16,9 +17,9 @@ from alpha.report.common import (
 WALKS_NOTES = (
     "A walk is listed when it passes the start of the stretch and then its "
     "end, within 100 m, and follows the stretch for at least 90 % of both, in "
-    "the direction it was saved. A walk the other way, or one that left the "
-    "stretch for a detour or a shortcut, is not listed. A walk over it twice "
-    "is listed twice.",
+    "the direction it was saved. A walk the other way is named under "
+    "“Not included”; one that left the stretch for a detour or a shortcut is "
+    "not listed. A walk over it twice is listed twice.",
     "Each walk is measured over its own part of the stretch, from and to the "
     "nearest 50 m bin edges of its profile, so distances differ a little. Moving time "
     "leaves out stops; elapsed time includes them. The speed factor is the "
@@ -26,7 +27,8 @@ WALKS_NOTES = (
     "moving time: above 1 is faster than the standard.",
     "On generated walks by the same hiker, the speed factor ranged from about "
     "0.92 to 1.08 times the median of all walks over the stretch: a walk "
-    "outside that range is marked. It shows where time differed, not why.",
+    "outside that range is marked faster or slower than usual here. It shows "
+    "where time differed, not why: compare each walk's ascent over its part.",
 )
 
 
@@ -78,6 +80,9 @@ def _walk(w: StretchWalk) -> dict[str, Any]:
         "speed_factor": _round(w.speed_factor, 3),
         "ratio_to_median": _round(w.ratio_to_median, 3),
         "beyond_chance": w.beyond_chance,
+        "moving_s_along": None
+        if w.moving_along is None
+        else [round(v, 0) for v in w.moving_along],
         "warnings": [{"code": str(x.code), "count": x.count} for x in m.warnings],
     }
 
@@ -101,6 +106,9 @@ def named_stretch_walks_report(view: StretchWalksView) -> dict[str, Any]:
         "chance_range": [low, high],
         "min_walks_for_chance": MIN_PASSES_FOR_CHANCE,
         "activities_compared": view.activities_compared,
+        "along_distances_m": [
+            round(d, 1) for d in along_positions(view.stretch.distance_m)
+        ],
         "walks": [_walk(w) for w in view.walks],
         "left_out": [
             {"track_id": x.track_id, "name": x.name, "reason": x.reason}

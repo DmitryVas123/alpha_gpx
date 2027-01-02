@@ -14,7 +14,7 @@ the code wins, and this document is corrected (CLAUDE.md).
 | §8–9 | Data quality, provenance |
 | §10 | Database tables |
 
-Current versions: algorithm `0.3.1`, report format `51`, schema `10`.
+Current versions: algorithm `0.3.2`, report format `56`, schema `10`.
 
 ## 1. Modelling principles
 
@@ -468,7 +468,7 @@ Implemented in `alpha.domain.analysis`; `analyse(track, params) ->
 Analysis` is a pure function.
 
 ``` python
-ALGORITHM_VERSION = "0.3.1"   # 0.3.1: one point gives unknown, not 0
+ALGORITHM_VERSION = "0.3.2"   # 0.3.2: steps fitted by spreading a shortfall
 
 @dataclass(frozen=True)
 class AnalysisParams:                 # validated in __post_init__
@@ -548,7 +548,8 @@ not.
 
 Every JSON output is built in `alpha.report` and is identical from the
 CLI (`--json`) and the API. Each report carries `format_version`
-(currently `"51"`).
+(currently `"56"`), except the lists that are a bare JSON array
+(`GET /tracks`), whose items are the track records of the reports.
 
 | Report | CLI | API | Contents |
 |---|---|---|---|
@@ -687,6 +688,23 @@ Format history:
 -   51 (Phase 23.3): named stretches and every walk over one (§7.22,
     ADR-053); the stretch report gains `saved_as` with `--save`; the data
     check gains `without_effort_ids` and `without_notes_ids` (§7.13).
+-   52 (Phase 24.1): the pacing report gains `along`, pace along the way
+    (§7.15, ADR-054).
+-   53 (Phase 24.2): time against distance. The named-stretch walks
+    report gains `along_distances_m` and each walk's `moving_s_along`
+    (§7.22); the same-line report the same (§7.16); the plan's points in
+    `plan_against_activity` gain `estimated_range_s` (§7.2).
+-   54 (Phase 24.3): the duration methods along one hike (§7.23,
+    ADR-054).
+-   55 (Phase 24.4): the recorded clock along the way, for a replay
+    (§7.24, ADR-054).
+-   56 (UX session, 2026-12-27): the stored track report (`alpha show ID
+    --json`, `GET /tracks/{id}`) gains `format_version`, which it lacked.
+    The climbs report's `vs_reference_s` and `beyond_chance` compare at
+    the reference climb's size (the walk's speed factor), with a fourth
+    note saying so; the API answers only requests that name this computer
+    (`HOST_NOT_ALLOWED`) and changes only from its own page
+    (`ORIGIN_NOT_ALLOWED`, ADR-055).
 
 The report itself contains:
 
@@ -739,6 +757,10 @@ map of all hikes:
 -   JSON: `format_version`, `spacing_m`, `track_count`, `point_count`,
     `bbox_deg`, and `tracks[]` with `id` and `parts[]` (`lat_deg`,
     `lon_deg`, 5 decimals, about 1 m).
+-   The time slider (Phase 24.6) is the page's own: it filters by each
+    track's start month from the track list (`started_at_utc`), not by
+    anything new in this report. A set range leaves out undated tracks
+    and says how many.
 
 **The offline basemap from the page** (ADR-050; no coordinates):
 
@@ -753,6 +775,31 @@ map of all hikes:
 -   Both take `margin_km` (0 to 50, default 3), `max_zoom` (0 to 15,
     default 15), and `max_mb` (above 0, at most 5000, default 500), the
     defaults of `alpha get-map`.
+
+### 6.3 Command line: output, errors, exit codes
+
+-   **stdout** holds only the result: the text, or with `--json` exactly one
+    JSON document (§6.1). Commands that only write files (`export-data`,
+    `export-plan`, `backup`) have no `--json`.
+-   **stderr** holds errors, `error: <message>`; with `--json` one JSON
+    line in the API's shape, `{"error": {"message": "..."}}`. argparse
+    usage errors are argparse's own text.
+-   **A data folder that does not exist** is an error (exit 4) for every
+    command except those that may start one (`import`, `serve`, `profile`,
+    `get-tiles`, `get-map`, `get-osm`, `backup`) or read only the file
+    given (`inspect`, `analyse`, `model-status`): a mistyped `--data-dir`
+    never becomes an empty library.
+-   `alpha --version` prints the package, algorithm, report format, and
+    database schema versions.
+
+| Exit | Meaning |
+|---|---|
+| 0 | done |
+| 2 | a file cannot be read (or argparse: a usage error); an import with files that failed |
+| 3 | an option value is refused (a range, a weight, a combination of options) |
+| 4 | not found: a track, trip, stretch, profile, or the data folder |
+| 5 | the request contradicts the stored data (an invalid edit, a name taken, a schema mismatch) |
+| 6 | unavailable: a terrain model, a download, or the local model not there |
 
 ## 7. Comparison and scenario contracts
 
@@ -987,7 +1034,10 @@ pass; null: not passed). The points are found in order within
 `OverlapParams.point_distance_m` (100 m), each at least
 `min_along_share` (0.5) of the plan's distance from the previous one along
 the activity, less 100 m. `start_passed` false: recorded times count from
-the activity's start. Empty without timestamps.
+the activity's start. Empty without timestamps. `estimated_range_s[]`
+(Phase 24.2): per estimate, the faster and slower scenario's moving time
+to the point, `[faster, slower]`; the page shades it around the baseline in
+its time-against-distance chart.
 
 **Alternatives side by side** (Phase 14.3, `application.alternatives`): two
 to four tracks in the order given, each with distance, ascent, descent,
@@ -1560,8 +1610,10 @@ def overlap(a: Track, b: Track, params) -> Overlap  # a_on_b, b_on_a, score = mi
 @dataclass(frozen=True)
 class PacingParams:               # not part of AnalysisParams or its hash
     parts: int = 3                # 2-10 equal stretches of distance
+    window_m: float = 250.0       # 100-5000 m: pace along the way (ADR-054)
 
 def pacing(track, analysis, params) -> Pacing | None   # None: no usable time
+def pace_along(track, analysis, params) -> PaceAlong | None
 ```
 
 -   Moving seconds per profile bin: the moving steps of ADR-007
@@ -1585,13 +1637,28 @@ def pacing(track, analysis, params) -> Pacing | None   # None: no usable time
     (`LAST_TO_FIRST_CHANCE`, for 3 parts). `last_to_first_beyond_chance`:
     outside that range; null when the ratio is unknown or `parts` is not
     3 (`chance_range` is then null too).
+-   Pace along the way (`Pacing.along`, ADR-054): per bin, the DIN 33466
+    standard time (the bin's distance and its scaled ascent and descent,
+    as the parts) and moving time; `speed_factor` = Σ standard / Σ moving
+    over the bins whose midpoints are within `window_m / 2`, null without
+    moving time; `walk_speed_factor` = the same over every bin; `ratio` =
+    `speed_factor` / `walk_speed_factor`; `pace` = `slower` below 0.94,
+    `faster` above 1.05, else `usual` (`PACE_ALONG_CHANCE`, synthetic,
+    for the default window only; with another window `pace`,
+    `chance_range`, `slower_m` and `faster_m` are null and `runs` is
+    empty). `runs`: neighbouring bins of the same pace other than usual,
+    merged. Null for a planned route, without moving time, or with any
+    bin of unknown elevation.
 -   JSON (`alpha pacing ID --json`, `GET /tracks/{id}/pacing?parts=`):
     `format_version`, `track`, `provenance` (`calculated`), `analysis`,
     `elevation_series`, `params`, `unknown_reason` (planned route or no
     usable timestamps; then `bands` and `parts` are empty),
     `moving_time_s`, `bands[]`, `parts[]`, `last_to_first`,
-    `last_to_first_beyond_chance`, `chance_range`, `notes`. No
-    coordinates.
+    `last_to_first_beyond_chance`, `chance_range`, `along` (`window_m`,
+    `chance_range`, `walk_speed_factor`, `slower_m`, `faster_m`,
+    `bins[]` with `start_distance_m`, `end_distance_m`, `speed_factor`,
+    `ratio`, `pace`, and `runs[]` with `pace`, `start_distance_m`,
+    `end_distance_m`), `notes`. No coordinates.
 
 ### 7.16 Walks of the same line (Phase 15.3, ADR-034)
 
@@ -1641,7 +1708,13 @@ def compare_line(reference, others, params) -> LineComparison | None
     `reversed`, `share`, `moving_time_s`, outside times,
     `start_distance_m` and `end_distance_m`: the middle of the reference
     bin matched by the walk's first and last bin near the line, along the
-    reference, null when never near it (16.1), `stretches[]`),
+    reference, null when never near it (16.1), `moving_s_along` (Phase
+    24.2: moving seconds on the line up to each of `along_distances_m`,
+    the reference's start and every bin end, summed in the reference's
+    order over the walk's bins matched within `max_distance_m`; null at
+    an edge of a reference bin the walk was not near, and null as a whole
+    for a walk the other way round), `stretches[]`),
+    `along_distances_m`,
     `left_out[]` (followers without timestamps or without the DEM series),
     `notes`. Distances along the reference and times only; no coordinates.
 
@@ -1784,6 +1857,12 @@ def compare_line(reference, others, params) -> LineComparison | None
 -   `alpha trip list --json` and `GET /trips`: `trips[]` with the same
     `trip` fields and `day_tracks[]` (`position`, `planned_track_id`,
     `activity_track_id`).
+-   Editing, each with its command: `POST /trips` (`trip create`),
+    `PATCH`/`DELETE /trips/{id}` (`trip edit`, `trip delete`), `POST
+    /trips/{id}/days` (`trip add`), `PATCH`/`DELETE
+    /trips/{id}/days/{position}` (`trip day`, `trip remove`), and `POST
+    /trips/{id}/days/{position}/move` (`trip move`). Deleting a trip or a
+    day keeps its tracks.
 -   Each day on its own: no tiredness or recovery across days. Never
     coordinates.
 
@@ -1818,7 +1897,7 @@ def stretch(track, analysis, from_m, to_m) -> Stretch   # alpha.domain.stretch
     `provenance` (`calculated`), `analysis`, `elevation_series`,
     `requested` (`from_m`, `to_m`), the fields above with `first_bin` and
     `last_bin`, `warnings[]` (`code`, `count`), `notes`. Invalid ranges:
-    exit code 2, HTTP 422 `INVALID_PARAMS`. No coordinates.
+    exit code 3, HTTP 422 `INVALID_PARAMS`. No coordinates.
 -   Page: dragging across the profile on the Map & profile tab (mouse,
     pen, or a sideways swipe), or typing from and to in km; the stretch is
     shaded on the profile and drawn on the map.
@@ -1834,7 +1913,8 @@ def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application
 -   The stored activities are searched for passes over the stretch's line
     (§5.5, "A walk over a named stretch"). Plans are not walks. An activity
     that passes but has no timestamps, or lacks the chosen DEM series, is
-    listed in `left_out` with the reason.
+    listed in `left_out` with the reason; so is one that passes only the
+    other way round ("walked the other way", Phase 24.5).
 -   Each pass is measured as a stretch of that walk (§7.21), its ends
     snapped to the nearest bin edges, on the chosen elevation series.
 -   Per walk: `moving_s`, `elapsed_s`, `speed_m_s`, `ascent_m_h`,
@@ -1858,8 +1938,14 @@ def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application
         `min_walks_for_chance`, `activities_compared`, `walks[]`
         (`track_id`, `name`, `started_at_utc`, `effort`, `conditions`,
         `from_m`, `to_m`, `distance_m`, `ascent_m`, `descent_m`,
-        `share_walk_on_stretch`, `share_stretch_on_walk`, and the values
-        above), `left_out[]`, `notes`.
+        `share_walk_on_stretch`, `share_stretch_on_walk`, the values
+        above, and `moving_s_along`), `along_distances_m`, `left_out[]`,
+        `notes`. Time against distance (Phase 24.2,
+        `pacing.moving_along`): `along_distances_m` = 0, 50, 100, … m and
+        the stretch's own length; each walk's `moving_s_along` = its
+        moving seconds from `from_m`, at the same fractions of its own
+        `from_m`–`to_m` (so walks over slightly different ranges line up),
+        interpolated within a bin; null without moving time.
 -   No coordinates. Exit codes: unknown stretch 4, a name taken or empty 5,
     a range refused or a stretch under 200 m 3.
 -   API (Phase 23.4): `GET /stretches` (the list), `POST /stretches`
@@ -1878,6 +1964,100 @@ def walks_over(ws, stretch_id, params) -> StretchWalksView   # alpha.application
     as the walks' parts differ a little in length and climb.
 -   It shows where time differed, never why.
 
+### 7.23 The duration methods along one hike (Phase 24.3, ADR-054)
+
+``` python
+def methods_along(analysis, track=None) -> MethodsAlong | None
+def moving_at_bin_ends(analysis, assumptions, speed_multiplier, breakdown)
+def bins_inputs(analysis, start, stop) -> ScenarioInputs | None
+```
+
+-   Every registered method (§7.2, ADR-046) with its own published speeds,
+    DIN 33466 with its standard speeds, multiplier 1, no breaks. Moving
+    time from the start at `distances_m`: 0 and every profile bin's end.
+    Each value is the timeline's rule at that bin: the method applied to
+    the route up to there, with the bins scaled to the route's totals
+    (`moving_at_bin_ends`; `heights` uses the same). The last value
+    equals the scenario's baseline moving time.
+-   `minus_reference_s`: the method's time minus DIN 33466's at each
+    point; `hour_marks_m`: where the time first reaches each full hour,
+    linear within a bin.
+-   A method that refuses the profile (Tobler on a bin steeper than 100 %,
+    ADR-047) is in `left_out` with its reason; null `along` without
+    complete elevation (`unknown_reason`).
+-   `recorded`: an activity's moving time at the same points (ADR-007's
+    moving steps per bin, §7.15), with its own `minus_reference_s` and
+    `hour_marks_m`; null for a plan or without timestamps.
+-   `kilometres`: bins by the kilometre their midpoint lies in (a last
+    piece shorter than 500 m joins the one before). Each method is applied
+    to the kilometre on its own (`bins_inputs`): for DIN 33466
+    max(h, v) + min(h, v) / 2 of the kilometre, not the growth of its time
+    from the start, which after a climb is only half the flat time.
+    `ratio` = slowest / fastest method time, with `fastest` and
+    `slowest`; `spread` = `close` below 1.5, `apart` from 1.5 to 2, `far`
+    from 2 (`SPREAD_CLASSES`).
+-   JSON (`alpha methods-along ID --json`, `GET
+    /tracks/{id}/methods-along`): `format_version`, `track`, `provenance`
+    (`estimated`), `analysis`, `elevation_series`, `unknown_reason`,
+    `along` (`distances_m`, `reference_method`, `methods[]` with
+    `method`, `label`, `provenance`, `moving_s`, `minus_reference_s`,
+    `hour_marks_m`; `left_out[]` with `method`, `reason`; `recorded`
+    with `provenance` (`recorded`), `moving_s`, `minus_reference_s`,
+    `hour_marks_m`; `spread_classes`; `kilometres[]` with
+    `start_distance_m`, `end_distance_m`, `ratio`, `spread`, `fastest`,
+    `slowest`), `notes`. Distances along the profile and times only, no
+    coordinates.
+-   Page (Map & profile): "Colour the track by: how far the duration
+    methods are apart" colours the line per kilometre (one blue ramp,
+    wider where they are further apart) and marks the full hours of one
+    method (chosen in the legend) and, for an activity, the recorded
+    ones. Under the profile, "Duration methods along the way": each
+    method's and the recorded time minus DIN 33466 against distance, with
+    the tables of each method's time, difference, and full hours, and of
+    every kilometre.
+-   It shows where the methods' rules give different times, never which
+    one is right.
+
+### 7.24 The recorded clock along the way, for a replay (Phase 24.4, ADR-054)
+
+``` python
+REPLAY_STEP_M = 25.0   # a sample once the walk moved on 25 m
+STOP_MIN_S = 120.0     # not moving for 2 min or more is listed as a stop
+
+def replay(track, analysis) -> Replay | None   # None: no usable timestamps
+```
+
+-   Recorded values of an activity: per point the time since the start,
+    the moving time (ADR-007's moving steps, as §7.15), and the profile's
+    jitter-filtered distance, which never goes back and is never summed
+    across source segments.
+-   `samples`: the points where the walk moved on `step_m` since the last
+    sample, or started or stopped moving, and the last point. Between two
+    samples the page interpolates; a pair without moving time is a stop,
+    where the clock runs and the distance stays.
+-   `kilometres`: the clocks where the walk first reached each full
+    kilometre (linear within the crossing step). `stops`: runs of
+    not-moving steps of at least `stop_min_s`, with where (`distance_m`),
+    when (`start_elapsed_s`), how long, and `gap` (true when the run has a
+    recording gap: a step longer than the gap threshold or between source
+    segments).
+-   JSON (`alpha replay ID --json`, `GET /tracks/{id}/replay`):
+    `format_version`, `track`, `provenance` (`recorded`), `analysis`,
+    `unknown_reason` (planned route or no usable timestamps), `replay`
+    (`step_m`, `stop_min_s`, `total_elapsed_s`, `total_moving_s`,
+    `samples` with `elapsed_s`, `moving_s`, `distance_m`; `kilometres[]`
+    with `distance_m`, `elapsed_s`, `moving_s`; `stops[]` with
+    `distance_m`, `start_elapsed_s`, `duration_s`, `gap`), `notes`. Times
+    and distances only, no coordinates.
+-   Page (Map & profile, activities with timestamps): "Replay of the walk"
+    under the map with Play/Pause, the speed (×60, ×300, ×900 recorded
+    seconds per second), a scrubber, and the clock (time since the start,
+    moving time, km, "not moving" during a stop). The map's dot is placed
+    by distance on the line `GET /tracks/{id}/geometry` already sent, and
+    the profile's cursor moves with it. Nothing moves before Play; with
+    "reduce motion" the replay steps once a second. The twin: "Times
+    along the way", the clocks at every kilometre and the stops.
+
 ## 8. Data quality
 
 ### 8.1 Read errors (`alpha.gpx.reader.GpxReadError`)
@@ -1891,7 +2071,7 @@ Raised only when nothing can be read. Everything else is a warning.
 | `UNSUPPORTED_ENCODING` | Declared encoding unknown to Python |
 | `DECODE_ERROR` | Bytes invalid for the detected encoding |
 | `INVALID_XML` | Not well-formed XML |
-| `INVALID_GPX` | Well-formed XML that gpxpy rejects (e.g. non-numeric `lat`) |
+| `INVALID_GPX` | Well-formed XML whose root element is not `<gpx>` (a KML renamed `.gpx`), or that gpxpy rejects (e.g. non-numeric `lat`) |
 
 Encoding is taken from the byte-order mark, then the XML declaration,
 else UTF-8. gpxpy itself ignores the declaration, so the reader decodes.

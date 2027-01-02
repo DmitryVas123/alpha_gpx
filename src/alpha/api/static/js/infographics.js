@@ -33,25 +33,42 @@ function titled(node, value) {
 
 // --- one track ---------------------------------------------------------------------------
 
-// Elapsed time split into moving and stopped (an activity's recorded times).
+// Elapsed time split into moving, stopped, and recording gaps (an activity's
+// recorded times; a paused watch records nothing, which is a gap, not a stop).
 export function timeSplit(summary) {
   const elapsed = summary.elapsed_time_s.value, moving = summary.moving_time_s.value;
   const stopped = summary.stopped_time_s.value;
   if (elapsed == null || moving == null || stopped == null || elapsed <= 0) return null;
+  const gap = summary.recording_gap_s?.value > 0 ? summary.recording_gap_s.value : 0;
   const W = 1000, H = 64;
-  const image = svg(W, H, t("Elapsed {elapsed}: moving {moving}, stopped {stopped}",
-    { elapsed: hm(elapsed), moving: hm(moving), stopped: hm(stopped) }));
-  const wMoving = (moving / elapsed) * W;
+  const share = (v) => Math.round((100 * v) / elapsed);
+  const image = svg(W, H, gap
+    ? t("Elapsed {elapsed}: moving {moving}, stopped {stopped}, recording gaps {gaps}",
+      { elapsed: hm(elapsed), moving: hm(moving), stopped: hm(stopped), gaps: hm(gap) })
+    : t("Elapsed {elapsed}: moving {moving}, stopped {stopped}",
+      { elapsed: hm(elapsed), moving: hm(moving), stopped: hm(stopped) }));
+  const wMoving = (moving / elapsed) * W, wStopped = (stopped / elapsed) * W;
   image.append(
     titled(svgEl("rect", { x: 0, y: 8, width: wMoving, height: 30, fill: "var(--accent)", rx: 3 }),
       `${t("Moving time")}: ${hm(moving)}`),
-    titled(svgEl("rect", { x: wMoving, y: 8, width: W - wMoving, height: 30, fill: "var(--line)", rx: 3 }),
+    titled(svgEl("rect", { x: wMoving, y: 8, width: wStopped, height: 30, fill: "var(--line)", rx: 3 }),
       `${t("Stopped time")}: ${hm(stopped)}`),
-    text(4, 58, `${t("moving")} ${hm(moving)} (${Math.round((100 * moving) / elapsed)} %)`, "start"),
-    text(W - 4, 58, `${t("stopped")} ${hm(stopped)} (${Math.round((100 * stopped) / elapsed)} %)`, "end"));
+    text(4, 58, `${t("moving")} ${hm(moving)} (${share(moving)} %)`, "start"));
+  if (gap) {
+    image.append(
+      titled(svgEl("rect", { x: wMoving + wStopped, y: 8, width: Math.max(W - wMoving - wStopped, 0), height: 30,
+        fill: "none", stroke: "var(--muted)", "stroke-dasharray": "6 4", rx: 3 }),
+        `${t("Recording gaps")}: ${hm(gap)}`),
+      text(W / 2, 58, `${t("stopped")} ${hm(stopped)} (${share(stopped)} %)`),
+      text(W - 4, 58, `${t("recording gaps")} ${hm(gap)} (${share(gap)} %)`, "end"));
+  } else {
+    image.append(text(W - 4, 58, `${t("stopped")} ${hm(stopped)} (${share(stopped)} %)`, "end"));
+  }
   const stops = summary.stop_count?.value;
-  return el("div", {}, image, el("p", { class: "muted" }, t("Elapsed {elapsed}; {n} stops.",
-    { elapsed: hm(elapsed), n: stops ?? "?" })));
+  return el("div", {}, image, el("p", { class: "muted" }, gap
+    ? t("Elapsed {elapsed}; {n} stops; the recording has gaps (a paused watch or lost signal), shown dashed.",
+      { elapsed: hm(elapsed), n: stops ?? "?" })
+    : t("Elapsed {elapsed}; {n} stops.", { elapsed: hm(elapsed), n: stops ?? "?" })));
 }
 
 // Distance per gradient band, steep downhill on the left, steep uphill on the right.

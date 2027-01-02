@@ -11,9 +11,11 @@ from alpha.api.errors import ERROR_RESPONSES, ApiError, invalid_params
 from alpha.application.alternatives import compare_alternatives
 from alpha.application.check import check_data
 from alpha.application.climbs import climbs_of
+from alpha.application.methods_along import methods_along_of
 from alpha.application.pacing import pacing_of
 from alpha.application.paths import path_comparison, path_view
 from alpha.application.plans import suggest_activities, suggest_plans
+from alpha.application.replay import replay_of
 from alpha.application.same_line import same_line_of
 from alpha.application.stretch import StretchError, stretch_of
 from alpha.application.tracks import (
@@ -39,12 +41,14 @@ from alpha.report import (
     data_check_report,
     geometry_report,
     list_item_report,
+    methods_along_report,
     pacing_report,
     path_comparison_report,
     path_report,
     plan_suggestions_report,
     previews_report,
     record_report,
+    replay_report,
     same_line_report,
     stored_track_ref,
     stored_track_report,
@@ -140,6 +144,28 @@ def track_pacing(
     except ValueError as exc:
         raise invalid_params(str(exc)) from exc
     return pacing_report(pacing_of(ws, track_id, params, pacing_params))
+
+
+@router.get(
+    "/tracks/{track_id}/methods-along",
+    response_model=schemas.MethodsAlong,
+    responses=ERROR_RESPONSES,
+    summary="Every duration method along the hike (ADR-054); estimated",
+)
+def track_methods_along(
+    track_id: int, ws: WorkspaceDep, params: ParamsDep
+) -> dict[str, Any]:
+    return methods_along_report(methods_along_of(ws, track_id, params))
+
+
+@router.get(
+    "/tracks/{track_id}/replay",
+    response_model=schemas.Replay,
+    responses=ERROR_RESPONSES,
+    summary="The recorded clock along the way, for a replay (ADR-054)",
+)
+def track_replay(track_id: int, ws: WorkspaceDep, params: ParamsDep) -> dict[str, Any]:
+    return replay_report(replay_of(ws, track_id, params))
 
 
 @router.get(

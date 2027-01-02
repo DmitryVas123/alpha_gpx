@@ -178,7 +178,22 @@ def _decode(data: bytes) -> str:
         ) from exc
 
 
+# The first element of an XML text, after the declaration, comments, and a
+# doctype: GPX has <gpx>, with or without a namespace prefix.
+_ROOT = re.compile(r"<(?![?!])(?:[A-Za-z_][\w.-]*:)?([A-Za-z_][\w.-]{0,40})")
+
+
 def _parse(text: str) -> Any:
+    root = _ROOT.search(re.sub(r"<!--.*?-->", "", text, flags=re.S))
+    if root is not None and root.group(1).lower() != "gpx":
+        # gpxpy reads any XML as a GPX with no tracks: say what it is instead.
+        raise GpxReadError(
+            ReadErrorCode.INVALID_GPX,
+            msg(
+                "The file is XML but not GPX: its root element is <{root}>.",
+                root=root.group(1),
+            ),
+        )
     try:
         return gpxpy.parse(text)
     except gpxpy.gpx.GPXXMLSyntaxException as exc:

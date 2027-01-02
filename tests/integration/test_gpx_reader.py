@@ -72,9 +72,15 @@ def test_no_tracks_is_a_warning_not_an_error(body: str) -> None:
     assert [w.code for w in doc.warnings] == [WarningCode.NO_TRACKS]
 
 
-def test_non_gpx_xml_reports_no_tracks() -> None:
-    doc = read_gpx(b"<foo/>")
-    assert [w.code for w in doc.warnings] == [WarningCode.NO_TRACKS]
+def test_xml_that_is_not_gpx_is_refused() -> None:
+    # gpxpy reads any XML as a GPX without tracks; a KML renamed .gpx then
+    # looked like an empty route (UX session 2026-12-27).
+    with pytest.raises(GpxReadError) as refused:
+        read_gpx(b"<foo/>")
+    assert refused.value.code is ReadErrorCode.INVALID_GPX
+    assert "<foo>" in refused.value.message
+    prefixed = b'<gpx:gpx xmlns:gpx="http://www.topografix.com/GPX/1/1" version="1.1"/>'
+    assert [w.code for w in read_gpx(prefixed).warnings] == [WarningCode.NO_TRACKS]
 
 
 # --- tracks, segments, routes ------------------------------------------------

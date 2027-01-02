@@ -4,6 +4,127 @@ Versions of the `alpha-gpx` package. The algorithm, report format, and
 database schema have their own versions (DATA_MODEL.md); they are listed
 with each release.
 
+## Unreleased
+
+Phase 24: seeing the walk.
+
+-   **The rules for every picture** (ADR-054): a static twin for every
+    animation, motion only on Play and never with "reduce motion",
+    recorded and estimated values labelled, coordinates only through the
+    map routes, no new library.
+-   **Pace along the way** (24.1): the profile on Map & profile is
+    coloured by where an activity was slower or faster for its terrain
+    than on the rest of the hike (the speed factor over 250 m around each
+    50 m, against the hike's own; usual 0.94–1.05, measured on generated
+    walks with `scripts/eval_pace_along.py`). The Overview tab and `alpha
+    pacing` list the slower and faster stretches. Report format `52`: the
+    pacing report gains `along`.
+-   **Time against distance** (24.2): distance across, moving time down,
+    for every walk over a named stretch (the latest highlighted), the walks
+    of the same line the same way round, and a plan's estimate (baseline
+    and faster–slower range) against the activity that followed it. Each
+    chart has a table of the same times beside it, a crosshair with the
+    times at the cursor, and colours checked for colour vision
+    deficiency; charts on a track's page now take the width of the
+    details beside the list. Report format `53`.
+-   **The duration methods along one hike** (24.3): `alpha methods-along
+    ID` and `GET /tracks/{id}/methods-along` give each published method's
+    moving time from the start at every 50 m, its full hours, and, for an
+    activity, the recorded moving time. On Map & profile, "Colour the
+    track by: how far the duration methods are apart" colours each
+    kilometre by the slowest method's time over the fastest's (close
+    below 1.5, far from 2) and marks one method's full hours and the
+    recorded ones; under the profile, each method's time minus DIN 33466
+    against distance, with tables of the same values. Report format `54`.
+-   **Replay of a walk** (24.4): on Map & profile, "Replay of the walk"
+    moves a dot along the map line and the profile's cursor by the
+    recorded clock: Play and Pause, ×60, ×300 or ×900, a scrubber, and the
+    time since the start, the moving time, and "not moving" during a stop,
+    where the clock runs and the dot stays. Nothing moves before Play;
+    with "reduce motion" it steps once a second. `alpha replay ID` and
+    `GET /tracks/{id}/replay` give the clocks at every kilometre and the
+    stops of 2 min or more. Report format `55`.
+-   **Racing your walks** (24.5): on a named stretch's page, two to five
+    walks start together and move along the stretch in lanes by their
+    moving time, with the same player; the table under it gives each
+    walk's moving time over the stretch and its gap to the fastest.
+-   **Named stretches easier to read** (24.5, from the UX session): each
+    walk's ascent over its part, "faster than usual here", "slower than
+    usual here" or "as usual here" with the ratio to the median as the
+    detail (also in `alpha stretches show`), the median and the usual
+    range labelled in the chart with which way is faster, and a walk over
+    the stretch the other way round named under "Not included" ("walked
+    the other way") instead of left out silently.
+-   **A time slider on the map of all hikes** (24.6): "From" and "To"
+    choose a range of months, and "Play by month" moves the end month on
+    so the hikes appear in the order they were walked (one month a second
+    with "reduce motion"). "Colour: by year" colours the newest three
+    years in steps of one blue and the older ones together. "Tracks per
+    year" lists the number and distance of the shown tracks for each year.
+-   **From the UX session** (24.7, a hiker and an accessibility tester on
+    invented walks):
+    -   pace along the way no longer prints the hike's own factor beside
+        the parts' factors (it adds DIN 33466 time per 50 m, the parts per
+        part, so the two differ); a note says so, and that the way around
+        a stop can show as faster;
+    -   sliders and scrubbers tell screen readers the month or the clock,
+        not a number; the replay steps a minute and the race ten seconds
+        per arrow key; Pause and the end are said once, and the count line
+        is quiet while the map plays month by month;
+    -   the race keeps every walk's box usable and says why a change is
+        refused, writes its times in one format, says "At the start" and
+        marks the leader; the replay's marker waits at the start;
+    -   German: „Nicht enthalten“, „hier langsamer als üblich“, a stop is
+        a „Rast“, „Abschnitt anzeigen“, full hours separated by " · ";
+    -   the speed select is named by its visible label; a dashed line is
+        dashed in its legend; the methods legend says "the slowest … times
+        the fastest"; the compare summary speaks of "the values both
+        tracks have"; dates do not break in the stretch table on a phone.
+    -   The server-text test no longer lets the explanations' catch-all
+        template hide a missing German entry.
+-   **From the second UX session** (24.7, two hikers, two developers, and
+    a visual reviewer on invented walks in an invented valley). Algorithm
+    `0.3.2`, report format `56`; the golden outputs differ only in
+    `algorithm_version` and `format_version`.
+    -   **Wrong numbers fixed:**
+        -   the duration methods' profile steps no longer turn the small
+            dips inside a mostly uphill walk into cliffs (Tobler refused
+            such a walk, and every method's hour marks moved; ADR-046);
+        -   "Walks of this line" counts only what a walk was matched to:
+            a walk that only went up no longer "covers" the way down of an
+            out-and-back, with times "beyond chance" there;
+        -   "Same climb" compares every walk on the first walk's climb at
+            its own pace (its speed factor), as two sections of one climb
+            can start or end apart;
+        -   a walk's recording gaps (a paused watch) show in "Where the
+            time went" and as a tile on the Overview;
+        -   "Check data" says that a GPS jump's distance stays in the
+            distance, and the Scenarios tab names the efforts personal
+            speeds use as Personal speeds does. GPS jumps stay in the
+            fits: leaving them out did not lower the error (ADR-047).
+    -   **The local API answers only this computer** (ADR-055): requests
+        that name another host get 400 `HOST_NOT_ALLOWED` (a page using
+        DNS rebinding), changes from another site's page 403
+        `ORIGIN_NOT_ALLOWED`. The terrain-model error no longer names the
+        tile, which gave the track's place.
+    -   **Command line for scripts** (DATA_MODEL.md §6.3): errors go to
+        stderr, with `--json` as one JSON line; `export-data` and
+        `export-plan` no longer accept a `--json` they ignored; a data
+        folder that does not exist is an error, not a new empty library;
+        `alpha --version` names the package, algorithm, report format, and
+        schema versions; the exit codes are documented. The stored track
+        report gains `format_version`.
+    -   **Library:** `ClimbSection`, `Direction`, `ElevationSource`,
+        `Inference`, `ProfileBin`, and `QualityWarning` are exported from
+        `alpha.library`; `read_file` given a path says that it takes bytes;
+        an XML file that is not GPX is refused with `INVALID_GPX` instead
+        of reading as no tracks; `llms.txt` names the facts scripts get
+        wrong most often and links `llms-full.txt`.
+-   **The page no longer scrolls as a whole** beside the list and the
+    details on Map & profile and named stretches: the player's hidden
+    status for screen readers sat below the window and made the page
+    taller; the scrolling areas now hold what is positioned inside them.
+
 ## 0.8.0 --- 2026-12-18
 
 Phase 23: named stretches. A stretch of a plan or an activity saved under

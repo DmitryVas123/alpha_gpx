@@ -103,3 +103,22 @@ Measured (2026-12-12):
 With a personal factor the four methods are within a few points of each
 other on both sets; as published they differ by up to 60 points. The
 dataset project will measure this on many hikers.
+
+## Revision (2026-12-28): fitting the profile steps to the totals
+
+The methods that work along the profile (Tobler, Langmuir's corrections,
+and every method's timeline) take the 50 m bins as steps, fitted so that
+their ascent and descent add up to the route's totals. A bin records only
+its net change, so small ups and downs inside a bin cancel out, while the
+3 m hysteresis of the totals counts them. Until now the fit multiplied
+each bin's ascent and descent by total / sum of the bins. On a mostly
+uphill walk of the UX session the bins showed 3.2 m of descent against a
+total of 69 m: every falling bin was multiplied by 21, a 2.7 m dip became
+−115 %, and Tobler refused the walk as "steeper than 100 %".
+
+From algorithm 0.3.2 a shortfall (the bins show less than the total) is
+spread over all bins by their length, as the undulations it stands for
+are; an excess (the bins show more) is still scaled down. A step's net
+change then stays close to the measured one. `_fit_to_total` in
+`alpha.domain.scenarios`; `tests/unit/test_duration_methods.py` has a
+steady 15 % climb with 4 m waves every 40 m, whose steps stay below 35 %.

@@ -19,9 +19,10 @@ only: it shows where one walk took longer than another, never why.
     walk's moving and not-moving time of each matched bin go to the
     stretch of its reference bin; bins farther than ``max_distance_m`` from
     the line go to "outside" (a detour or a different start).
--   **Coverage:** the share of a stretch's reference bins within
-    ``max_distance_m`` of the walk's bins. Below ``min_coverage`` the
-    walk's speed factor for the stretch is unknown.
+-   **Coverage:** the share of a stretch's reference bins the walk's bins
+    were matched to (within ``max_distance_m``), with the few bins a match
+    steps over. Below ``min_coverage`` the walk's speed factor for the
+    stretch is unknown.
 -   **Speed factor:** DIN 33466 standard moving time for the stretch's
     distance, ascent, and descent (of the reference, swapped for a walk the
     other way round) over the walk's moving time there, as ADR-033.
@@ -31,6 +32,7 @@ only: it shows where one walk took longer than another, never why.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 
 import numpy as np
 
@@ -131,6 +133,11 @@ class Walk:
     # begun elsewhere starts away from 0. None: never near the line.
     start_distance_m: float | None = None
     end_distance_m: float | None = None
+    # Time against distance (Phase 24.2): moving seconds on the line up to
+    # each of LineComparison.along_distances_m, in the reference's order;
+    # None at an edge whose bin the walk was not near, and None as a whole
+    # for a walk the other way round.
+    moving_along: tuple[float | None, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +145,8 @@ class LineComparison:
     stretches: tuple[Stretch, ...]
     walks: tuple[Walk, ...]  # the reference first
     params: LineComparisonParams
+    # The reference's profile bin edges: its start, then every bin's end.
+    along_distances_m: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -279,6 +288,24 @@ def _match(
     return forward, False, d[np.arange(len(forward)), forward]
 
 
+def _covered(path: np.ndarray, on: np.ndarray, m: int, max_skip: int) -> np.ndarray:
+    """Reference bins the walk was matched to, and the few it stepped over
+    between two neighbouring matched bins (at most ``max_skip``). Being near
+    is not enough: on an out-and-back line a walk that only went up passes
+    near the way down too, but it was matched to the way up (UX session
+    2026-12-27)."""
+    covered = np.zeros(m, dtype=bool)
+    idx = np.flatnonzero(on)
+    covered[path[idx]] = True
+    for a, b in pairwise(idx.tolist()):
+        if b != a + 1:
+            continue
+        lo, hi = sorted((int(path[a]), int(path[b])))
+        if 1 < hi - lo <= max_skip:
+            covered[lo : hi + 1] = True
+    return covered
+
+
 def _stretches(ref: Recording, of_bin: np.ndarray, n: int) -> tuple[Stretch, ...]:
     bins = ref.analysis.profile
     change = None
@@ -346,13 +373,7 @@ def compare_line(
         else:
             path, reversed_, off = _match(line, ref, p)
         on = off <= p.max_distance_m  # NaN (between source segments) is off
-        near = _distances(ref.xy, line.xy[on]) if on.any() else None
-        covered = (
-            np.zeros(len(ref.bins), dtype=bool)
-            if near is None
-            else np.nanmin(np.where(np.isnan(near), np.inf, near), axis=1)
-            <= p.max_distance_m
-        )
+        covered = _covered(path, on, len(ref.bins), p.max_skip_bins)
         stretch_of_walk_bin = of_bin[path]
         parts = []
         for s in stretches:
@@ -388,6 +409,16 @@ def compare_line(
                     beyond,
                 )
             )
+        along: tuple[float | None, ...] | None = None
+        if not reversed_:
+            per_bin = np.bincount(
+                path[on], weights=line.moving[on], minlength=len(ref.bins)
+            )
+            clock = np.concatenate([[0.0], np.cumsum(per_bin)])
+            known = np.concatenate([[bool(covered[0])], covered])
+            along = tuple(
+                float(v) if k else None for v, k in zip(clock, known, strict=True)
+            )
         matched = np.flatnonzero(on)
         ends = [
             None
@@ -410,6 +441,8 @@ def compare_line(
                 tuple(parts),
                 ends[0],
                 ends[1],
+                along,
             )
         )
-    return LineComparison(stretches, tuple(walks), p)
+    edges = (ref.bins[0].start_distance_m, *(b.end_distance_m for b in ref.bins))
+    return LineComparison(stretches, tuple(walks), p, tuple(float(e) for e in edges))

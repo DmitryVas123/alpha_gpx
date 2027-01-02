@@ -242,6 +242,7 @@ class Route(Strict):
 class TrackAnalysis(Strict):
     """Full analysis of a stored track (``alpha show --json``)."""
 
+    format_version: str
     stored: StoredRef
     elevation_series: ElevationSeries
     track: TrackInfo
@@ -385,6 +386,9 @@ class PlanPoint(Strict):
     kind: str
     distance_m: int
     estimated_s: list[int]  # baseline, aligned with estimates
+    estimated_range_s: list[list[int]] = Field(
+        description="faster and slower scenario, aligned with estimates"
+    )
     recorded: PlanRecorded
     offset_m: float | None
 
@@ -1380,6 +1384,34 @@ class PacingPart(Strict):
     speed_factor: float | None
 
 
+class PaceAlongBin(Strict):
+    start_distance_m: float
+    end_distance_m: float
+    speed_factor: float | None = Field(description="over the window around the bin")
+    ratio: float | None = Field(description="speed_factor / walk_speed_factor")
+    pace: Literal["slower", "usual", "faster"] | None
+
+
+class PaceAlongRun(Strict):
+    pace: Literal["slower", "faster"]
+    start_distance_m: float
+    end_distance_m: float
+
+
+class PaceAlongReport(Strict):
+    """Pace along the way (Phase 24.1, ADR-054); observed, per profile bin."""
+
+    window_m: float
+    chance_range: list[float] | None = Field(
+        description="ratios a steady walk gives; only for the default window"
+    )
+    walk_speed_factor: float
+    slower_m: float | None
+    faster_m: float | None
+    bins: list[PaceAlongBin]
+    runs: list[PaceAlongRun]
+
+
 class Pacing(Strict):
     """Where an activity's time went; descriptive, not a fatigue estimate."""
 
@@ -1396,6 +1428,112 @@ class Pacing(Strict):
     last_to_first: float | None
     last_to_first_beyond_chance: bool | None
     chance_range: list[float] | None
+    along: PaceAlongReport | None
+    notes: list[str]
+
+
+# --- the duration methods along one hike (Phase 24.3, ADR-054) -----------------
+
+
+MethodName = Literal["din33466", "naismith_langmuir", "tobler", "swiss"]
+
+
+class MethodAlongSeries(Strict):
+    method: MethodName
+    label: str
+    provenance: Literal["estimated"]
+    moving_s: list[float]
+    minus_reference_s: list[float] | None
+    hour_marks_m: list[float]
+
+
+class RecordedAlongSeries(Strict):
+    provenance: Literal["recorded"]
+    moving_s: list[float]
+    minus_reference_s: list[float] | None
+    hour_marks_m: list[float]
+
+
+class MethodLeftOut(Strict):
+    method: MethodName
+    reason: str
+
+
+class KilometreSpread(Strict):
+    start_distance_m: float
+    end_distance_m: float
+    ratio: float | None
+    spread: Literal["close", "apart", "far"] | None
+    fastest: MethodName
+    slowest: MethodName
+
+
+class MethodsAlongReport(Strict):
+    distances_m: list[float]
+    reference_method: MethodName | None
+    methods: list[MethodAlongSeries]
+    left_out: list[MethodLeftOut]
+    recorded: RecordedAlongSeries | None
+    spread_classes: list[float]
+    kilometres: list[KilometreSpread]
+
+
+class MethodsAlong(Strict):
+    """Every duration method along one hike (estimated), with an activity's
+    recorded moving time; distances along the profile and times only."""
+
+    format_version: str
+    track: StoredRef
+    provenance: Literal["estimated"]
+    analysis: AnalysisRef
+    elevation_series: ElevationSeries
+    unknown_reason: str | None
+    along: MethodsAlongReport | None
+    notes: list[str]
+
+
+# --- the walk's clock along the way, for a replay (Phase 24.4, ADR-054) ---------
+
+
+class ReplaySamples(Strict):
+    elapsed_s: list[float]
+    moving_s: list[float]
+    distance_m: list[float]
+
+
+class ReplayKilometre(Strict):
+    distance_m: float
+    elapsed_s: float
+    moving_s: float
+
+
+class ReplayStop(Strict):
+    distance_m: float
+    start_elapsed_s: float
+    duration_s: float
+    gap: bool
+
+
+class ReplayClock(Strict):
+    step_m: float
+    stop_min_s: float
+    total_elapsed_s: float
+    total_moving_s: float
+    samples: ReplaySamples
+    kilometres: list[ReplayKilometre]
+    stops: list[ReplayStop]
+
+
+class Replay(Strict):
+    """The recorded clock of an activity along the way; times and distances
+    along the profile only, never coordinates."""
+
+    format_version: str
+    track: StoredRef
+    provenance: Literal["recorded"]
+    analysis: AnalysisRef
+    unknown_reason: str | None
+    replay: ReplayClock | None
     notes: list[str]
 
 
@@ -1487,6 +1625,10 @@ class SameLineWalk(Strict):
         description="where on this line the walk began (16.1); null: not near it"
     )
     end_distance_m: float | None
+    moving_s_along: list[float | None] | None = Field(
+        description="moving seconds on the line up to along_distances_m; "
+        "null for a walk the other way round"
+    )
     stretches: list[SameLineWalkStretch]
 
 
@@ -1502,6 +1644,7 @@ class SameLine(Strict):
     chance_range: list[float] | None
     unknown_reason: str | None
     activities_compared: int
+    along_distances_m: list[float]
     stretches: list[SameLineStretch]
     walks: list[SameLineWalk]
     left_out: list[ProgressLeftOut]
@@ -1853,6 +1996,9 @@ class StretchWalk(Strict):
     speed_factor: float | None = Field(description="DIN 33466 time / moving time")
     ratio_to_median: float | None = Field(description="null with fewer than 3 walks")
     beyond_chance: bool | None
+    moving_s_along: list[float] | None = Field(
+        description="moving seconds from the start at along_distances_m"
+    )
     warnings: list[StretchWarning]
 
 
@@ -1867,6 +2013,7 @@ class StretchWalks(Strict):
     chance_range: list[float]
     min_walks_for_chance: int
     activities_compared: int
+    along_distances_m: list[float]
     walks: list[StretchWalk]
     left_out: list[ProgressLeftOut]
     notes: list[str]

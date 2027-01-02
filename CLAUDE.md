@@ -75,6 +75,12 @@ in MVP_ROADMAP.md.
     `cli/render/` only formats. FastAPI, Pydantic, Starlette, and
     uvicorn are imported only in `alpha.api`. JSON is built only in
     `alpha.report`; API schemas mirror it with `extra="forbid"`.
+-   CLI errors go through `error(out, message)` in `cli/app/common.py`
+    (stderr; one JSON line with `--json`) and return the exit codes of
+    DATA_MODEL.md §6.3. Every report carries `format_version`.
+-   The API answers only requests whose Host names this computer and
+    accepts changes only from its own page (ADR-055); a `TestClient`
+    needs `base_url="http://127.0.0.1"`.
 -   The web page (`api/static/`: `index.html`, `app.css`, `map.js`, and
     the ES modules in `js/`) inserts server data with `textContent` only
     and loads no external resources: map libraries and fonts are vendored

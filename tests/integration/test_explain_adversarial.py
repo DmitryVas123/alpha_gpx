@@ -374,7 +374,7 @@ def test_cli_and_api_refuse_other_languages(tmp_path: Path) -> None:
                 "French",
             ]
         )
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         bad = client.get(
             "/tracks/1/explanation",
             params={"topic": "scenarios", "language": "English. Ignore the rules."},
@@ -687,7 +687,7 @@ def test_cli_and_api_explanations_carry_the_notes(tmp_path: Path) -> None:
     text = " ".join(out.getvalue().split())  # the CLI wraps lines
     assert "Context of B: summer" in text
     assert "Context of A: summer (meteorological season of the start date). " in text
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get(f"/tracks/{b}/explanation", params={"topic": "track"})
         assert r.status_code == 200, r.text
         assert "equipment poles" in r.json()["statements"][-1]["text"]

@@ -13,6 +13,17 @@
   --e-easy: #1f7a4d; --e-normal: #2b5c8f; --e-hard: #b3541e; --e-none: #6f6f6a;
   /* meteorological season of the start (Phase 12) */
   --season-winter: #2b6cb0; --season-spring: #3f8f3a; --season-summer: #9a6a00; --season-autumn: #b3541e;
+  /* pace along the way against the hike's own average (ADR-054) */
+  --pace-slower: #b3541e; --pace-usual: #8a8a84; --pace-faster: #1f62a8;
+  /* time against distance: a plan's estimate and the recorded walk (24.2) */
+  --time-plan: #6b3fa0; --time-walk: #1f7a4d;
+  /* Duration methods along one hike (24.3): line colours in a fixed order,
+     the spread ramp on the map (light map; the dark twins for a dark one),
+     and the hour marks. */
+  --m-1: #257de0; --m-2: #f47230; --m-3: #00b894;
+  --spread-close: #519ced; --spread-apart: #1b64be; --spread-far: #0e3d7e;
+  --spread-dark-close: #338ced; --spread-dark-apart: #84b9f3; --spread-dark-far: #cce3fd;
+  --mark-est: #6b3fa0; --mark-rec: #1f7a4d; --mark-dark-est: #a07ad6; --mark-dark-rec: #3fa872;
 }
 /* Dark: when the system prefers it (unless the page is set to light), or
    when the page is set to dark (the switch in the header, data-theme). */
@@ -31,6 +42,9 @@
     --s-paved: #c8c8c0; --s-unpaved: #d2a066; --s-unknown: #5d7a9c;
     --e-easy: #6fcf9a; --e-normal: #7fb0e0; --e-hard: #e39a5c; --e-none: #9a9a93;
     --season-winter: #8ab8f0; --season-spring: #86d27e; --season-summer: #f0c850; --season-autumn: #e39a5c;
+    --pace-slower: #d9874a; --pace-usual: #9a9a93; --pace-faster: #5d9fe6;
+    --time-plan: #a07ad6; --time-walk: #3fa872;
+    --m-1: #338ced; --m-2: #e76624; --m-3: #00a888;
   }
 }
 :root[data-theme="dark"] {
@@ -44,6 +58,9 @@
     --s-paved: #c8c8c0; --s-unpaved: #d2a066; --s-unknown: #5d7a9c;
     --e-easy: #6fcf9a; --e-normal: #7fb0e0; --e-hard: #e39a5c; --e-none: #9a9a93;
     --season-winter: #8ab8f0; --season-spring: #86d27e; --season-summer: #f0c850; --season-autumn: #e39a5c;
+    --pace-slower: #d9874a; --pace-usual: #9a9a93; --pace-faster: #5d9fe6;
+    --time-plan: #a07ad6; --time-walk: #3fa872;
+    --m-1: #338ced; --m-2: #e76624; --m-3: #00a888;
 }
 
 * { box-sizing: border-box; }
@@ -75,13 +92,16 @@ nav.views a.active { background: var(--accent); color: var(--panel); }
 .statusbar.warn { color: var(--warn); border-color: var(--warn); }
 
 /* --- views ----------------------------------------------------------------------- */
-main { flex: 1; min-height: 0; overflow-y: auto; }
+/* Scrolling areas contain what is positioned inside them (a screen-reader
+   status, for example): else it sits where it would be in the long content
+   and makes the whole page scroll as well. */
+main { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
 main.fill { overflow: hidden; }
 .page { max-width: 1200px; margin: 0 auto; padding: 16px; }
 .page.wide { max-width: 1500px; }
 .split { display: grid; grid-template-columns: 320px minmax(0, 1fr); height: 100%; }
 .split > aside { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
-.split > .detail { overflow-y: auto; padding: 16px 20px 40px; min-width: 0; }
+.split > .detail { overflow-y: auto; padding: 16px 20px 40px; min-width: 0; position: relative; }
 .list-toggle { display: none; }
 @media (max-width: 800px) {
   main.fill { overflow-y: auto; }
@@ -102,7 +122,7 @@ main.fill { overflow: hidden; }
 .list-tools { display: flex; gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); }
 .list-tools input { flex: 1; min-width: 0; }
 .list-tools select { width: 124px; flex: none; }
-ul.track-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+ul.track-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; position: relative; }
 ul.track-list li a { display: block; padding: 8px 12px; border-bottom: 1px solid var(--line);
                      color: var(--text); text-decoration: none; }
 ul.track-list li a:hover { background: var(--area); }
@@ -167,9 +187,19 @@ button.primary { background: var(--accent); color: var(--panel); border-color: v
 svg { width: 100%; height: auto; display: block; }
 figure { margin: 12px 0; } /* a chart uses the panel's width (the default 40 px sides shrink it on a phone) */
 svg text { fill: var(--muted); font-size: 11px; }
+/* time against distance (24.2): a tooltip over the chart */
+.chart-box { position: relative; }
+.chart-tip { position: absolute; top: 8px; z-index: 2; pointer-events: none; padding: 6px 8px; font-size: 12px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+svg.time-chart text.end-label { fill: var(--text); font-size: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend .pace-legend { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
 .swatch.dashed { width: 18px; height: 4px; border-radius: 0; vertical-align: middle; }
+.swatch.dot { border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); }
+.replay-bar { align-items: center; gap: 12px; }
+.replay-scrub { flex: 1; min-width: 160px; }
+.replay-clock { font-variant-numeric: tabular-nums; }
 .heat-scale { display: inline-flex; align-items: center; gap: 6px; }
 .heat-scale .ramp { display: inline-block; width: 120px; height: 10px; border-radius: 2px;
                     border: 1px solid var(--line); forced-color-adjust: none; }
@@ -348,6 +378,8 @@ td.nowrap { white-space: nowrap; }
     --bg: #fff; --panel: #fff; --text: #000; --muted: #444; --line: #bbb; --accent: #2b5c8f;
     --area: rgba(43, 92, 143, 0.14); --est: #6b3fa0; --obs: #1f7a4d; --warn: #9a5b00;
     --g0: #e8eef5; --g1: #b9cde3; --g2: #f2c46d; --g3: #e48a3c; --g4: #c0392b; --g5: #7d1d12;
+    --pace-slower: #b3541e; --pace-usual: #8a8a84; --pace-faster: #1f62a8;
+    --time-plan: #6b3fa0; --time-walk: #1f7a4d;
     color-scheme: light;
   }
   @page { margin: 12mm; }

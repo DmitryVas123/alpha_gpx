@@ -5,9 +5,10 @@
 // Progress). The page only draws the report; it computes nothing.
 
 import { api, state } from "./api.js";
-import { button, el, hm, num, showError, table } from "./dom.js";
+import { button, el, hm, km, num, showError, table } from "./dom.js";
 import { t } from "./i18n.js";
 import { noteText } from "./notes.js";
+import { timeAt, timeChart, timeLegend } from "./time_chart.js";
 
 const opened = new Set(); // track IDs whose comparison was asked for
 
@@ -53,12 +54,39 @@ function render(r) {
   out.push(el("p", { class: "muted" }, t("Each cell: moving time on the stretch, the speed factor for the walk's "
     + "direction (above ×1 faster than a standard hiker), and for walks the same way round how much faster or "
     + "slower than this activity. – where a walk covered less than 80 % of the stretch.") + range));
+  out.push(...timeSection(r));
   if (r.left_out.length) {
     out.push(el("h4", {}, t("Not included")), el("ul", { class: "notes" }, ...r.left_out.map((x) =>
       el("li", {}, `#${x.track_id} ${x.name || t("(unnamed)")}: ${noteText(x.reason)}`))));
   }
   out.push(el("ul", { class: "notes" }, ...r.notes.map((n) => el("li", {}, noteText(n)))));
   return out;
+}
+
+// Time against distance (Phase 24.2): the moving time on the line up to each
+// point of this activity's line, for the walks the same way round. Twin: the
+// times at the ends of the stretches above.
+function timeSection(r) {
+  const walks = r.walks.filter((w) => w.moving_s_along);
+  if (walks.length < 2 || !r.along_distances_m.length) return [];
+  const name = (w) => (w.reference ? t("this activity")
+    : `${w.started_at_utc ? w.started_at_utc.slice(0, 10) : t("undated")} #${w.track_id}`);
+  const chart = timeChart({
+    label: t("Moving time against distance along this line, one line per walk the same way round"),
+    series: walks.map((w) => ({ label: name(w), distances: r.along_distances_m, values: w.moving_s_along,
+      style: w.reference ? "main" : "other" })),
+  });
+  const at = r.stretches.map((s) => s.end_distance_m);
+  const rows = walks.map((w) => el("tr", {}, el("td", {}, w.reference ? el("strong", {}, name(w)) : name(w)),
+    ...timeAt(r.along_distances_m, w.moving_s_along, at).map((v) => el("td", { class: "num" }, hm(v)))));
+  return [
+    el("h4", {}, t("Time against distance") + " ", el("span", { class: "tag observed" }, t("observed"))),
+    chart,
+    timeLegend([["main", t("this activity")], ["other", t("other walks the same way round")]]),
+    el("p", { class: "muted" }, t("Distance across, moving time down: a steeper line is a slower part. Time counts "
+      + "where a walk was within reach of this line; a gap where it was not.")),
+    el("div", { class: "scroll" }, table([[t("Walk")], ...at.map((d) => [km(d), true])], rows)),
+  ].filter(Boolean);
 }
 
 // Two short lines: where the stretch is, and its climb (no "−0").

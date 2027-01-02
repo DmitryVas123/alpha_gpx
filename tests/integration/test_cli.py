@@ -317,4 +317,43 @@ def test_help_of_every_command() -> None:
 def test_the_report_format_version_is_pinned() -> None:
     # The one place the value is written in the tests: change it on purpose,
     # with the format history in DATA_MODEL.md §6.1 and the goldens.
-    assert REPORT_FORMAT_VERSION == "51"
+    assert REPORT_FORMAT_VERSION == "56"
+
+
+def test_errors_go_to_stderr_and_with_json_as_one_json_line(tmp_path: Path) -> None:
+    # stdout holds only the result, so `> report.json` never saves an error
+    # (UX session 2026-12-27).
+    out, err = io.StringIO(), io.StringIO()
+    code = main(["--data-dir", str(tmp_path), "show", "7", "--json"], out=out, err=err)
+    assert code == EXIT_NOT_FOUND and out.getvalue() == ""
+    assert json.loads(err.getvalue()) == {"error": {"message": "no track with id 7"}}
+    out, err = io.StringIO(), io.StringIO()
+    code = main(["--data-dir", str(tmp_path), "show", "7"], out=out, err=err)
+    assert code == EXIT_NOT_FOUND and out.getvalue() == ""
+    assert err.getvalue() == "error: no track with id 7\n"
+
+
+def test_a_data_folder_that_does_not_exist_is_not_an_empty_library(
+    tmp_path: Path,
+) -> None:
+    typo = tmp_path / "dtaa"
+    code, text = run_in(typo, "list")
+    assert code == EXIT_NOT_FOUND and "no ALPHA data in" in text
+    assert not typo.exists()  # nothing was created
+    code, _ = run_in(typo, "import", str(FIXTURES / "route_only.gpx"))
+    assert code == EXIT_OK and typo.exists()  # import starts a library
+
+
+def test_version_names_every_version(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as stop:
+        main(["--version"])
+    assert stop.value.code == 0
+    printed = capsys.readouterr().out
+    assert f"report format {REPORT_FORMAT_VERSION}" in printed
+    assert printed.startswith("alpha-gpx ") and "algorithm " in printed
+
+
+def test_export_commands_have_no_json_option(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit) as stop:
+        run_in(tmp_path, "export-data", "--out", str(tmp_path / "x"), "--json")
+    assert stop.value.code == 2  # argparse: an unknown option

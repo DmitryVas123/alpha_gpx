@@ -232,7 +232,7 @@ def test_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         return FakeResponse(archive_json())
 
     monkeypatch.setattr(openmeteo, "_default_open", fake_open)
-    with TestClient(create_app(tmp_path)) as client:
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as client:
         r = client.get(f"/tracks/{track_id}/weather")
         assert r.status_code == 200, r.text
         assert r.json()["stored"] is False and not urls

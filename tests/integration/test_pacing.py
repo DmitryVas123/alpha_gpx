@@ -53,6 +53,9 @@ def test_cli_json_and_api(stored: Path) -> None:
     text = out.getvalue()
     assert "By gradient" in text and "Along the way (3 parts" in text
     assert "Last part against the first" in text
+    # Pace along the way (ADR-054): a steady walk is usual everywhere.
+    assert "Pace along the way (250 m around each 50 m" in text
+    assert "Slower: nowhere" in text and "Faster: nowhere" in text
 
     out = io.StringIO()
     argv = ["--data-dir", str(stored), "pacing", "1", "--parts", "4", "--json"]
@@ -63,6 +66,11 @@ def test_cli_json_and_api(stored: Path) -> None:
     assert report["elevation_series"]["source"] == "recorded"
     assert report["params"] == {"parts": 4} and len(report["parts"]) == 4
     assert report["bands"][-1]["band"] == "unknown"
+    along = report["along"]
+    assert along["window_m"] == 250 and along["chance_range"] == [0.94, 1.05]
+    assert len(along["bins"]) == 21 and along["runs"] == []
+    assert {b["pace"] for b in along["bins"]} == {"usual"}
+    assert along["slower_m"] == along["faster_m"] == 0
     assert f"{LAT0:.4f}" not in out.getvalue()  # no coordinates
 
     out = io.StringIO()
@@ -74,11 +82,13 @@ def test_cli_json_and_api(stored: Path) -> None:
         argv = ["--data-dir", str(stored), "pacing", "1", "--parts", bad]
         assert main(argv, out=out) == EXIT_BAD_PARAMS
 
-    with TestClient(create_app(stored)) as client:
+    with TestClient(create_app(stored), base_url="http://127.0.0.1") as client:
         r = client.get("/tracks/1/pacing", params={"parts": 5})
         assert r.status_code == 200, r.text
         assert len(r.json()["parts"]) == 5
+        assert len(r.json()["along"]["bins"]) == 21
         r = client.get("/tracks/2/pacing")
         assert r.status_code == 200 and r.json()["parts"] == []
+        assert r.json()["along"] is None
         assert client.get("/tracks/1/pacing", params={"parts": 1}).status_code == 422
         assert client.get("/tracks/99/pacing").status_code == 404
