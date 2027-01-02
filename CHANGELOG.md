@@ -6,7 +6,13 @@ with each release.
 
 ## Unreleased
 
-Phase 24: seeing the walk.
+Nothing yet.
+
+## 0.9.0 --- 2027-01-02
+
+Phase 24: seeing the walk. 0.8.0 was tagged but not uploaded to PyPI; this
+release contains it, so an upgrade from 0.7.0 also brings the changes
+listed under 0.8.0.
 
 -   **The rules for every picture** (ADR-054): a static twin for every
     animation, motion only on Play and never with "reduce motion",
